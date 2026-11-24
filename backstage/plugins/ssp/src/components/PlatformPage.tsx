@@ -31,6 +31,8 @@ export const PlatformPage = () => {
           ))}
           <Tile to="/ssp/clusters" icon={Icons.cluster} title="Clusters" text="Requested clusters, their phase and add-ons." meta="KubernetesCluster · fleet-np" />
         </Tiles>
+        <ModulesSection />
+        <Slot name="platform.section" ctx={{}} wrap="cards" />
       </Content>
     </Page>
   );

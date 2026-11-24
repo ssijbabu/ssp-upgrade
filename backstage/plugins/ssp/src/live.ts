@@ -28,7 +28,7 @@ export function refreshAll(later: number[] = [3000, 10000]) {
 // ---- Notices pushed by the backend -------------------------------------------------------------
 
 /** A change the backend saw (see the backend's events.ts). */
-export type Notice = { source: string; kind: string; type: string; namespace?: string; name?: string; application?: string };
+export type Notice = { source: string; kind: string; type: string; namespace?: string; name?: string; application?: string; module?: string };
 
 /** One server-sent event. */
 export type StreamEvent = { event: string; data: string };

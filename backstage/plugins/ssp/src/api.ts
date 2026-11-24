@@ -86,6 +86,9 @@ export type ComponentReleases = {
     /** Resolved dependencies (plan week 19). */
     connections: { application?: string; component?: string; endpoint?: string; state?: string; url?: string; envName?: string; message?: string }[];
     history: { release: string; since: string }[];
+    /** Module sections of the binding (ADR-013): what modules add and report. */
+    specExtensions?: Record<string, any>;
+    statusExtensions?: Record<string, any>;
   }[];
   builds: { name: string; revision: string; phase: string; image?: string; message?: string; started?: string; finished?: string }[];
 };
@@ -153,7 +156,7 @@ export interface SspApi {
   getApplication(name: string): Promise<Application>;
   listRequests(): Promise<{ items: RequestStatus[]; note?: string }>;
   listComponents(application: string): Promise<ComponentReleases[]>;
-  promote(application: string, component: string, from: string, to: string): Promise<{ release: string; pullRequest: string }>; revision: string }>; container: string; log: string }[]>;
+  promote(application: string, component: string, from: string, to: string): Promise<{ release: string; pullRequest: string }>;
   deploy(application: string, component: string, environment: string): Promise<{ pullRequest: string }>;
   setState(application: string, component: string, environment: string, state: 'Active' | 'Undeploy'): Promise<{ pullRequest: string }>;
   /** Back to the release the environment ran before: a pull request to the application's repository. */
@@ -255,16 +258,7 @@ export class SspClient implements SspApi {
     return this.get<Application>(`/applications/${encodeURIComponent(name)}`);
   }
 
-  /** GET that reports the backend's error message (observer, build logs). */
-  private async getOrError<T>(path: string): Promise<T> {
-    const base = await this.options.discoveryApi.getBaseUrl('ssp');
-    const res = await this.options.fetchApi.fetch(`${base}${path}`);
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(body.error?.message ?? body.error ?? `SSP backend returned ${res.status} for ${path}`);
-    }
-    return body as T;
-  }
+
 
   private async post<T>(path: string, data: unknown): Promise<T> {
     const base = await this.options.discoveryApi.getBaseUrl('ssp');
