@@ -1,0 +1,21 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: production-stack.production-page}
+spec:
+  slot: page@v1
+  title: Production
+  path: production
+  nav: {title: Production, icon: shield, order: 50}
+  data:
+    rows: {api: "/view", live: {interval: 30}}
+  layout:
+    - type: table
+      from: rows
+      empty: Nothing runs in production yet.
+      columns:
+        - {title: Application, value: "{application}", link: "/ssp/applications/{application}"}
+        - {title: Component, value: "{component}"}
+        - {title: Runs, value: "{release}", format: code}
+        - {title: Waiting, value: "{pendingRelease}", format: code}
+        - {title: State, value: "{state}", format: status}
+        - {title: Message, value: "{message}"}

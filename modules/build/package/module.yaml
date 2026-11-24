@@ -1,0 +1,54 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: build
+spec:
+  version: 1.0.0
+  displayName: Builds
+  description: Builds components from source on the build plane; each built image becomes a release.
+  owner: platform-team
+  maturity: stable
+  stacks: [np, pr]
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: observability, version: ">=1.0.0", optional: true}
+  config:
+    schema: chart/values.schema.json
+    defaults:
+      env:
+        SSP_BUILD_GIT_URL_REWRITE: "gitea-http.gitea.svc.cluster.local:3000=hub-control-plane:30300"
+  planes:
+    control:
+      chart: chart/
+      crds: [buildruns.build.ssp.io, buildtemplates.build.ssp.io]
+      api: {service: ssp-build, port: 8080, basePath: /build/v1}
+      extensions:
+        sections:
+          - {kind: Component, name: build, schema: extensions/component-build.schema.yaml}
+      renderHooks:
+        - {name: freeze, phase: Freeze, when: "has(component.spec.extensions) && has(component.spec.extensions.build)", order: 10}
+      notices:
+        - {group: build.ssp.io, version: v1beta2, resource: buildruns}
+    build:
+      addOns:
+        - {name: ssp-argo-workflows, template: addons/ssp-argo-workflows.yaml, clusterTypes: [local-build]}
+    observability:
+      alertRules: [observability/alert-rules/*.yaml]
+    experience:
+      views: [portal/views/*.yaml]
+      forms: [portal/forms/*.yaml]
+      cli: cli/commands.yaml
+      docs: docs/
+  platform:
+    kinds: [platform/build-templates/*.yaml]
+  uninstall:
+    blockWhile:
+      - {group: build.ssp.io, version: v1beta2, resource: buildruns, phase: Running}
+    keep: [buildruns.build.ssp.io]
+  rollbackTo: ">=1.0.0"
+  privileged:
+    - reason: Builds run on the build cluster as its ssp-builder through OCM ManifestWorks.
+      apiGroups: [work.open-cluster-management.io]
+      resources: [manifestworks]
+      verbs: [get, list, watch, create, update, patch, delete, execute-as]

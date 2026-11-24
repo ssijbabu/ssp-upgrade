@@ -1,0 +1,30 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: networking.dependencies-tab}
+spec:
+  slot: component.tab@v1
+  title: Dependencies
+  path: dependencies
+  order: 50
+  data:
+    rows: {api: "/applications/{application}/components/{component}/endpoints", live: {interval: 30}}
+  layout:
+    - type: graph
+      from: rows
+      flatten: connections
+      source: "{component}"
+      target: "{application}/{component}"
+      label: "{endpoint}"
+      state: "{state}"
+    - type: table
+      from: rows
+      flatten: connections
+      empty: The component calls no other component.
+      columns:
+        - {title: Environment, value: "{environment}"}
+        - {title: Calls, value: "{application}/{component}"}
+        - {title: Endpoint, value: "{endpoint}"}
+        - {title: State, value: "{state}", format: status}
+        - {title: Variable, value: "{envName}", format: code}
+        - {title: Address, value: "{url}", format: url}
+        - {title: Message, value: "{message}"}

@@ -1,0 +1,18 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: portal
+spec:
+  version: 1.0.0
+  displayName: Portal
+  description: The Backstage app with the SSP plugins - shell, slots, view renderer, module proxy.
+  owner: platform-team
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+  config:
+    secretRefs:
+      - {name: backend-secret, description: "Backstage backend auth secret"}
+  planes:
+    control:
+      chart: chart/

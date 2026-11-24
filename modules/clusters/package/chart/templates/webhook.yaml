@@ -1,0 +1,31 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ssp-clusters-selfsigned
+  namespace: {{ .Values.ssp.namespace }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ssp-clusters-webhook
+  namespace: {{ .Values.ssp.namespace }}
+spec:
+  secretName: ssp-clusters-webhook-tls
+  duration: 24h
+  renewBefore: 8h
+  dnsNames:
+    - ssp-clusters-webhook.{{ .Values.ssp.namespace }}.svc
+  issuerRef: {kind: Issuer, name: ssp-clusters-selfsigned}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ssp-clusters-webhook
+  namespace: {{ .Values.ssp.namespace }}
+spec:
+  selector:
+    app.kubernetes.io/name: ssp-clusters
+  ports:
+    - {name: https, port: 443, targetPort: 8443}

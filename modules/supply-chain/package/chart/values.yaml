@@ -1,0 +1,23 @@
+# Defaults of the supply-chain module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: supply-chain
+  version: "1.0.0"
+  namespace: ssp-module-supply-chain
+  modules: ""
+image:
+  repository: ssp/ssp-module-supply-chain
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [supplychain.ssp.io]
+      resources: ["*"]
+      verbs: ["*"]
+    - apiGroups: [build.ssp.io]
+      resources: [buildruns]
+      verbs: [get, list, watch, create]

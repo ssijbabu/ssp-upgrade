@@ -1,0 +1,11 @@
+# The clusters-local module on this hub (ADR-012). Change the version in a pull request to upgrade it;
+# set enabled: false (or delete this file) to remove it.
+apiVersion: ssp.io/v1alpha1
+kind: Module
+metadata:
+  name: clusters-local
+spec:
+  source:
+    oci: oci://kind-registry:5000/ssp-modules/clusters-local
+    version: 1.0.0
+  enabled: true

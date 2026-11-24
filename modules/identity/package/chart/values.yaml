@@ -1,0 +1,24 @@
+# Defaults of the identity module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: identity
+  version: "1.0.0"
+  namespace: ssp-module-identity
+  modules: ""
+image:
+  repository: ssp/ssp-module-identity
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [spire.spiffe.io]
+      resources: [clusterstaticentries]
+      verbs: ["*"]
+    - apiGroups: [cluster.open-cluster-management.io]
+      resources: [managedclusters]
+      verbs: [get, list, watch]
+trustDomain: np.ssp.internal

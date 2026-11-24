@@ -1,5 +1,7 @@
 package io.ssp.modules.alerts;
 
+import io.ssp.sdk.Events;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.ssp.api.v1alpha1.ComponentRelease;
@@ -15,7 +17,7 @@ import org.jboss.logging.Logger;
 
 /**
  * Incidents from alerts (plan week 23, S3): the stack's Alertmanager posts firing alerts here.
- * Where the environment turns incidents on ({@code spec.alerting.incidents}), each alert of a
+ * Where the environment's AlertingPolicy turns incidents on, each alert of a
  * component becomes a Warning event "Incident" on its binding, which {@code kubectl describe},
  * Backstage and the incident tooling pick up. Reachable only inside the hub (no route, no
  * credential: Alertmanager calls the Service).
@@ -48,8 +50,7 @@ public class IncidentResource {
       if (app == null || component == null || environment == null || !app.matches("^[a-z0-9-]+$")) {
         continue;
       }
-      Environment env = client.resources(Environment.class).withName(environment).get();
-      if (env == null || env.getSpec().alerting == null || !env.getSpec().alerting.incidentsOn()) {
+      if (!Policies.forEnvironment(client, environment).incidentsOn()) {
         continue;
       }
       ReleaseBinding binding = binding("app-" + app, component, environment);

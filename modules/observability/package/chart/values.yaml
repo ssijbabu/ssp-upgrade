@@ -1,0 +1,20 @@
+# Defaults of the observability module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: observability
+  version: "1.0.0"
+  namespace: ssp-module-observability
+  modules: ""
+image:
+  repository: ssp/ssp-module-observability
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    []
+stores:
+  mode: bundled

@@ -1,0 +1,12 @@
+# What tools/conformance checks for resources (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: resources
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true
+contracts:
+  sections: [workload.resources]
+  hooks: [resources.uses]
+  gates: [resources.ssp.io/ResourcesReady]

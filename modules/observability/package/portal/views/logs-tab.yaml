@@ -1,0 +1,15 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: observability.logs-tab}
+spec:
+  slot: component.tab@v1
+  title: Logs
+  path: logs
+  order: 60
+  params:
+    - {name: environment, type: environment}
+    - {name: since, type: select, options: [15m, 1h, 6h, 24h], default: 1h}
+  data:
+    logs: {api: "/applications/{application}/components/{component}/logs?environment={environment}&since={since}&limit=500", live: {interval: 5}}
+  layout:
+    - {type: logs, from: logs, empty: "No logs in this period."}

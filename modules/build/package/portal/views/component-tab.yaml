@@ -1,0 +1,30 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: build.component-tab}
+spec:
+  slot: component.tab@v1
+  title: Build
+  path: build
+  order: 20
+  when: "component.extensions.build != null"
+  data:
+    builds: {api: "/applications/{application}/components/{component}/builds", live: {notices: [buildruns], interval: 30}}
+  layout:
+    - type: actions
+      items:
+        - {label: Build latest commit, icon: play, action: {method: POST, api: "/applications/{application}/components/{component}/builds", body: {}}}
+    - type: table
+      from: builds
+      empty: No builds yet. Start one from the latest commit.
+      columns:
+        - {title: Build, value: "{name}", link: "?build={name}"}
+        - {title: Commit, value: "{revision}", format: short}
+        - {title: State, value: "{phase}", format: status}
+        - {title: Started, value: "{startedAt}", format: relative-time}
+        - {title: Image, value: "{image}", format: code}
+    - type: detail
+      param: build
+      data:
+        logs: {api: "/applications/{application}/builds/{build}/logs", live: {interval: 3}}
+      layout:
+        - {type: logs, from: logs, title: "Build {build}"}

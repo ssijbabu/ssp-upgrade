@@ -1,0 +1,38 @@
+# Defaults of the clusters module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: clusters
+  version: "1.0.0"
+  namespace: ssp-module-clusters
+  modules: ""
+image:
+  repository: ssp/ssp-module-clusters
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+rbac:
+  rules:
+    - apiGroups: [clusters.ssp.io]
+      resources: ["*"]
+      verbs: ["*"]
+    - apiGroups: [cluster.x-k8s.io, controlplane.cluster.x-k8s.io, bootstrap.cluster.x-k8s.io, infrastructure.cluster.x-k8s.io, addons.cluster.x-k8s.io]
+      resources: ["*"]
+      verbs: ["*"]
+    - apiGroups: [cluster.open-cluster-management.io, addon.open-cluster-management.io, work.open-cluster-management.io]
+      resources: ["*"]
+      verbs: ["*"]
+    - apiGroups: [""]
+      resources: [namespaces, secrets, configmaps]
+      verbs: ["*"]
+    - apiGroups: [rbac.authorization.k8s.io]
+      resources: [roles, rolebindings]
+      verbs: ["*"]
+extraVolumes:
+  - name: tls
+    secret: {secretName: ssp-clusters-webhook-tls}
+extraVolumeMounts:
+  - {name: tls, mountPath: /etc/ssp/tls, readOnly: true}
+env:
+  SSP_ADMISSION_CLUSTER_WRITERS: "system:serviceaccount:flux-system:flux-fleet,system:serviceaccount:ssp-module-clusters:ssp-module-clusters"

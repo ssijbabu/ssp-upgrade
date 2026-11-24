@@ -1,5 +1,7 @@
 package io.ssp.modules.clusters;
 
+import io.ssp.sdk.Apply;
+
 import io.fabric8.kubernetes.api.model.ConfigMap;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.HasMetadata;
@@ -50,6 +52,7 @@ import org.jboss.logging.Logger;
  * ClusterImporter} matches it to the Cluster API cluster ({@code <name>/<name>}) and installs the
  * klusterlet. The cluster is Ready when it is available in OCM and its type's add-ons are healthy.
  */
+@io.quarkiverse.operatorsdk.annotations.RBACRule(apiGroups = "clusters.ssp.io", resources = "*", verbs = "*")
 @ControllerConfiguration(name = "kubernetescluster")
 // Each cluster's SPIRE server gets a downstream entry on the hub (plan week 11).
 @RBACRule(apiGroups = "spire.spiffe.io", resources = "clusterstaticentries", verbs = RBACRule.ALL)

@@ -1,0 +1,20 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: clusters-aks
+spec:
+  version: 1.0.0
+  displayName: Clusters provider (aks)
+  description: The aks provider of the clusters module (ADR-013 contract 7).
+  owner: platform-team
+  maturity: beta
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: clusters, version: ">=1.0.0"}
+  planes:
+    control:
+      chart: chart/
+      api: {service: ssp-clusters-aks, port: 8080, basePath: /clusters/v1}
+  platform:
+    kinds: [platform/**/*.yaml]

@@ -1,0 +1,35 @@
+# Defaults of the build module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: build
+  version: "1.0.0"
+  namespace: ssp-module-build
+  modules: ""
+image:
+  repository: ssp/ssp-module-build
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [build.ssp.io]
+      resources: ["*"]
+      verbs: ["*"]
+    - apiGroups: [ssp.io]
+      resources: [workloads]
+      verbs: [patch, update]
+    - apiGroups: [source.toolkit.fluxcd.io]
+      resources: [gitrepositories]
+      verbs: [get, list, watch]
+    - apiGroups: [work.open-cluster-management.io]
+      resources: [manifestworks]
+      verbs: [get, list, watch, create, update, patch, delete, execute-as]
+    - apiGroups: [cluster.open-cluster-management.io]
+      resources: [managedclusters]
+      verbs: [get, list, watch]
+    - apiGroups: [""]
+      resources: [secrets]
+      verbs: [get]

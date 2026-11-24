@@ -34,14 +34,48 @@ public class ModuleApiFilter implements ContainerRequestFilter {
     Caller caller =
         SignedUser.verify(
             ctx.getHeaderString(SignedUser.HEADER), key(), System.currentTimeMillis() / 1000);
+    String token = ctx.getHeaderString(TOKEN_HEADER);
+    if ((caller == null || !caller.known()) && token != null && !token.isBlank()) {
+      caller = tokenReview(token);
+    }
     if (caller == null || !caller.known()) {
       ctx.abortWith(
           Response.status(Response.Status.UNAUTHORIZED)
-              .entity("{\"error\":\"a signed X-SSP-User header is required\"}")
+              .entity(
+                  "{\"error\":\"send the portal's signed X-SSP-User header, or your hub token in"
+                      + " X-SSP-Token\"}")
               .build());
       return;
     }
     ctx.setProperty(CALLER, caller);
+  }
+
+  /** CLI users send their hub bearer token (the API server's proxy drops Authorization). */
+  public static final String TOKEN_HEADER = "X-SSP-Token";
+
+  @jakarta.inject.Inject io.fabric8.kubernetes.client.KubernetesClient client;
+
+  private Caller tokenReview(String token) {
+    var review =
+        client
+            .resource(
+                new io.fabric8.kubernetes.api.model.authentication.TokenReviewBuilder()
+                    .withNewSpec()
+                    .withToken(token)
+                    .endSpec()
+                    .build())
+            .create();
+    if (review.getStatus() == null || !Boolean.TRUE.equals(review.getStatus().getAuthenticated())) {
+      return null;
+    }
+    var user = review.getStatus().getUser();
+    return new Caller(user.getUsername(), user.getGroups() == null ? java.util.List.of() : user.getGroups());
+  }
+
+  /** The verified caller of the current request. */
+  public static Caller caller(ContainerRequestContext ctx) {
+    Object c = ctx.getProperty(CALLER);
+    return c instanceof Caller caller ? caller : Caller.ANONYMOUS;
   }
 
   private byte[] key() {

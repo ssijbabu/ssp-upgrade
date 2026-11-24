@@ -1,0 +1,13 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: progressive-delivery.environment-fact}
+spec:
+  slot: environment.card.fact@v1
+  order: 40
+  when: "binding.status.extensions.progressive-delivery != null"
+  layout:
+    - type: facts
+      from: "$context.binding.status.extensions.progressive-delivery"
+      items:
+        - {label: Canary, value: "{canaryRelease}", format: code}
+        - {label: Canary traffic, value: "{canaryWeight} %"}

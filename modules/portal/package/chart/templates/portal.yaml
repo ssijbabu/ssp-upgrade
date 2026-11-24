@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ssp-portal
+  namespace: {{ .Values.ssp.namespace }}
+  labels: {ssp.io/module: portal}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: ssp-portal}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: ssp-portal, ssp.io/module: portal}
+    spec:
+      serviceAccountName: ssp-portal
+      containers:
+        - name: backstage
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Values.ssp.version }}"
+          ports: [{name: http, containerPort: 7007}]
+          env:
+            - {name: SSP_PORTAL_USER_KEY_FILE, value: /etc/ssp/portal-user-key/key}
+          volumeMounts:
+            - {name: portal-user-key, mountPath: /etc/ssp/portal-user-key, readOnly: true}
+          # The portal writes its own sign-in sessions; content security allows module bundles only
+          # from the module asset route (ADR-014).
+      volumes:
+        - name: portal-user-key
+          secret: {secretName: ssp-portal-user-signing}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ssp-portal
+  namespace: {{ .Values.ssp.namespace }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ssp-portal
+  namespace: {{ .Values.ssp.namespace }}
+spec:
+  selector: {app.kubernetes.io/name: ssp-portal}
+  ports: [{name: http, port: 7007, targetPort: http}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ssp-portal-viewer
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ssp-viewer}
+subjects:
+  - {kind: ServiceAccount, name: ssp-portal, namespace: "{{ .Values.ssp.namespace }}"}

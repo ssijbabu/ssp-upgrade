@@ -1,0 +1,8 @@
+type: object
+properties:
+  traffic:
+    type: object
+    required: [canaryRelease, canaryWeight]
+    properties:
+      canaryRelease: {type: string}
+      canaryWeight: {type: integer, minimum: 0, maximum: 100}

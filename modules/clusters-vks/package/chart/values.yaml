@@ -1,0 +1,22 @@
+# Defaults of the clusters-vks module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: clusters-vks
+  version: "1.0.0"
+  namespace: ssp-module-clusters-vks
+  modules: ""
+image:
+  repository: ssp/ssp-module-clusters-vks
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [clusters.ssp.io]
+      resources: [clusterproviderregistrations]
+      verbs: [get, list, create, update, patch]
+network:
+  allowFrom: [ssp-module-clusters]

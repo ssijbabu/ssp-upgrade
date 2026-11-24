@@ -1,0 +1,18 @@
+# Defaults of the portal module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: portal
+  version: "1.0.0"
+  namespace: ssp-module-portal
+  modules: ""
+image:
+  repository: ssp/ssp-module-portal
+  tag: ""
+replicas: 1
+controller:
+  enabled: false
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    []

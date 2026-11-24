@@ -1,5 +1,8 @@
 package io.ssp.modules.clusters.aks;
 
+import io.ssp.modules.clusters.api.ClusterProvider;
+import io.ssp.modules.clusters.vks.VksProvider;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

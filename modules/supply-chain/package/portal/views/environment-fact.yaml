@@ -1,0 +1,14 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: supply-chain.environment-fact}
+spec:
+  slot: environment.card.fact@v1
+  order: 50
+  when: "binding.status.extensions.supply-chain != null"
+  layout:
+    - type: facts
+      from: "$context.binding.status.extensions.supply-chain.rebuild"
+      items:
+        - {label: Rebuild, value: "{phase}", format: status}
+        - {label: Rebuilt image, value: "{image}", format: code}
+        - {label: Reproducible, value: "{reproducible}"}

@@ -8,7 +8,7 @@ import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.ssp.modules.build.api.BuildRun;
 import io.ssp.modules.build.api.BuildTemplateSpec;
-import io.ssp.api.v1alpha1.ComponentSpec;
+import io.ssp.modules.build.api.BuildSpec;
 import io.ssp.api.v1alpha1.Constants;
 import io.ssp.template.Budget;
 import io.ssp.template.Schemas;
@@ -46,7 +46,7 @@ public final class Builds {
   public record Input(
       String application,
       BuildRun run,
-      ComponentSpec.Build build,
+      BuildSpec build,
       String repositoryUrl,
       BuildTemplateSpec template,
       BuildSettings settings) {}

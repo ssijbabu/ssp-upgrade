@@ -1,0 +1,18 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: resources-postgres-azure
+spec:
+  version: 1.0.0
+  displayName: resources-postgres-azure
+  description: Azure Database for PostgreSQL (Flexible Server).
+  owner: platform-team
+  maturity: beta
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: resources, version: ">=1.0.0"}
+  planes:
+    control: {}
+  platform:
+    kinds: [platform/resource-types/*.yaml]

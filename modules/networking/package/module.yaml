@@ -1,0 +1,43 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: networking
+spec:
+  version: 1.0.0
+  displayName: Networking
+  description: Endpoint exposure through gateways per environment, and dependencies between components.
+  owner: platform-team
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: observability, version: ">=1.0.0", optional: true}
+      - {name: identity, version: ">=1.0.0", optional: true}
+  planes:
+    control:
+      chart: chart/
+      crds: [clusterendpointtypes.networking.ssp.io, environmentgateways.networking.ssp.io]
+      api: {service: ssp-networking, port: 8080, basePath: /networking/v1}
+      extensions:
+        sections:
+          - {kind: Workload, name: networking, schema: extensions/workload-networking.schema.yaml}
+          - {kind: ComponentRelease, name: networking, schema: extensions/componentrelease-networking.schema.yaml}
+      readinessGates:
+        - condition: networking.ssp.io/DependenciesResolved
+          when: "has(release.spec.workload.extensions) && has(release.spec.workload.extensions.networking)"
+      renderHooks:
+        - {name: freeze, phase: Freeze, order: 20}
+        - {name: dependencies, phase: PreRender, order: 30}
+        - {name: endpoints, phase: PostRender, order: 100}
+      notices:
+        - {group: networking.ssp.io, version: v1, resource: environmentgateways}
+    data:
+      addOns:
+        - {name: ssp-gateway, template: addons/ssp-gateway.yaml}
+    experience:
+      views: [portal/views/*.yaml]
+      forms: [portal/forms/*.yaml]
+      cli: cli/commands.yaml
+      docs: docs/
+  platform:
+    kinds: [platform/endpoint-types/*.yaml]

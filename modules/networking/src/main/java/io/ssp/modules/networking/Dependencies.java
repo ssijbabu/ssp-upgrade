@@ -2,9 +2,9 @@ package io.ssp.modules.networking;
 
 import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.ReleaseBinding;
-import io.ssp.api.v1alpha1.ReleaseBindingStatus;
-import io.ssp.api.v1alpha1.ReleaseBindingStatus.Connection;
 import io.ssp.api.v1alpha1.WorkloadSpec;
+import io.ssp.modules.networking.Sections.Connection;
+import io.ssp.sdk.Extensions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,13 +38,13 @@ public final class Dependencies {
    */
   public static List<Connection> resolve(
       String application,
-      List<WorkloadSpec.Dependency> dependencies,
+      List<Sections.Dependency> dependencies,
       BiFunction<String, String, Target> lookup) {
     List<Connection> out = new ArrayList<>();
     if (dependencies == null) {
       return out;
     }
-    for (WorkloadSpec.Dependency d : dependencies) {
+    for (Sections.Dependency d : dependencies) {
       Connection c = new Connection();
       c.application =
           d.application == null || d.application.isBlank() ? application : d.application;
@@ -106,11 +106,15 @@ public final class Dependencies {
 
   /** The target binding's address for an endpoint, in the first visibility it has. */
   static Optional<String> address(ReleaseBinding target, String endpoint, List<String> preference) {
-    if (target == null || target.getStatus() == null || target.getStatus().endpoints == null) {
+    Sections.Status st =
+        target == null || target.getStatus() == null
+            ? null
+            : Extensions.get(target.getStatus().extensions, Sections.MODULE, Sections.Status.class);
+    if (st == null || st.endpoints == null) {
       return Optional.empty();
     }
     for (String v : preference) {
-      for (ReleaseBindingStatus.EndpointAddress a : target.getStatus().endpoints) {
+      for (Sections.Address a : st.endpoints) {
         if (endpoint.equals(a.name) && v.equals(a.visibility)) {
           return Optional.ofNullable(a.url);
         }
@@ -120,7 +124,7 @@ public final class Dependencies {
   }
 
   /** The variable that receives the address: envName, or COMPONENT_ENDPOINT_URL. */
-  static String envName(WorkloadSpec.Dependency d) {
+  static String envName(Sections.Dependency d) {
     if (d.envName != null && !d.envName.isBlank()) {
       return d.envName;
     }

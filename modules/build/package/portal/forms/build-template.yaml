@@ -1,0 +1,34 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-build-template
+  title: Build template
+  description: A way to build components (an Argo workflow on the build plane). Opens a pull request to the platform repository.
+  tags: [ssp, build]
+spec:
+  owner: group:default/platform-engineers
+  type: platform
+  parameters:
+    - title: Build template
+      required: [name, definition]
+      properties:
+        name: {title: Name, type: string, pattern: '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'}
+        definition:
+          title: Definition (YAML)
+          type: string
+          ui:widget: textarea
+          ui:options: {rows: 30}
+  steps:
+    - id: pr
+      name: Open a pull request to the platform repository
+      action: ssp:gitea:pull-request
+      input:
+        repo: platform
+        branch: build-template-${{ parameters.name }}
+        title: Add build template ${{ parameters.name }}
+        kustomize: true
+        path: build-templates/${{ parameters.name }}.yaml
+        content: ${{ parameters.definition }}
+  output:
+    links:
+      - {title: Pull request, url: "${{ steps.pr.output.remoteUrl }}"}

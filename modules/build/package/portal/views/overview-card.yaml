@@ -1,0 +1,19 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: build.overview-card}
+spec:
+  slot: component.overview.card@v1
+  title: Latest build
+  order: 10
+  when: "component.extensions.build != null"
+  data:
+    builds: {api: "/applications/{application}/components/{component}/builds", live: {notices: [buildruns], interval: 60}}
+  layout:
+    - type: facts
+      from: builds[0]
+      empty: Not built yet.
+      items:
+        - {label: Build, value: "{name}"}
+        - {label: Commit, value: "{revision}", format: short}
+        - {label: State, value: "{phase}", format: status}
+        - {label: Finished, value: "{completedAt}", format: relative-time}

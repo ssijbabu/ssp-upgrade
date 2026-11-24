@@ -1,0 +1,8 @@
+groups:
+  - name: ssp-build
+    rules:
+      - alert: SspBuildsFailing
+        expr: sum by (ssp_application, ssp_component) (increase(ssp_build_failed_total[1h])) > 0 and sum by (ssp_application, ssp_component) (increase(ssp_build_succeeded_total[1h])) == 0
+        for: 1h
+        labels: {severity: warning}
+        annotations: {summary: "Every build of {{ $labels.ssp_component }} failed in the last hour"}

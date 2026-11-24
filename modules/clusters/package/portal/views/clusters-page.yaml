@@ -1,0 +1,34 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: clusters.clusters-page}
+spec:
+  slot: page@v1
+  title: Clusters
+  path: clusters
+  nav: {title: Clusters, icon: cluster, order: 60, persona: platform}
+  data:
+    clusters: {api: "/clusters", live: {notices: [kubernetesclusters], interval: 30}}
+  layout:
+    - type: table
+      from: clusters
+      empty: No cluster requests yet.
+      columns:
+        - {title: Cluster, value: "{metadata.name}", link: "?cluster={metadata.name}"}
+        - {title: Team, value: "{spec.team}"}
+        - {title: Environment, value: "{spec.environment}"}
+        - {title: Type, value: "{spec.type}"}
+        - {title: Version, value: "{spec.kubernetesVersion}"}
+        - {title: Phase, value: "{status.phase}", format: status}
+        - {title: Message, value: "{status.message}"}
+    - type: detail
+      param: cluster
+      data:
+        addons: {api: "/clusters/{cluster}/addons", live: {interval: 30}}
+      layout:
+        - type: table
+          title: "Add-ons on {cluster}"
+          from: addons
+          columns:
+            - {title: Add-on, value: "{metadata.name}"}
+            - {title: Available, value: "{status.conditions[type=Available].status}", format: status}
+            - {title: Message, value: "{status.conditions[type=Available].message}"}

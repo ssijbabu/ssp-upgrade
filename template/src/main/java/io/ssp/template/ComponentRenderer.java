@@ -41,6 +41,36 @@ public final class ComponentRenderer {
       WorkloadSpec workload,
       ReleaseBindingSpec.Overrides overrides) {}
 
+  /**
+   * The input for a release, from its frozen type and traits (never the live ones). Core and modules
+   * that render a release (canaries) use the same.
+   */
+  public static Input inputOf(
+      io.ssp.api.v1alpha1.ComponentRelease release,
+      String application,
+      String environment,
+      ReleaseBindingSpec.Overrides overrides) {
+    io.ssp.api.v1alpha1.ComponentReleaseSpec s = release.getSpec();
+    ClusterComponentTypeSpec type =
+        Values.MAPPER.convertValue(s.componentType.spec, ClusterComponentTypeSpec.class);
+    Map<String, ClusterTraitSpec> traits = new LinkedHashMap<>();
+    for (io.ssp.api.v1alpha1.ComponentReleaseSpec.FrozenTrait t : s.traits) {
+      traits.put(t.name, Values.MAPPER.convertValue(t.spec, ClusterTraitSpec.class));
+    }
+    List<TraitInstance> instances = s.traitInstances == null ? List.of() : s.traitInstances;
+    return new Input(
+        application,
+        s.component,
+        environment,
+        s.componentType.name,
+        type,
+        traits,
+        s.parameters,
+        instances,
+        s.workload,
+        overrides);
+  }
+
   /** The same input for another component name (canaries, release lines). */
   public static Input renamed(Input in, String component) {
     return new Input(

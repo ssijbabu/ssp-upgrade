@@ -1,0 +1,35 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: resources
+spec:
+  version: 1.0.0
+  displayName: Managed resources
+  description: Databases, caches and queues teams declare next to their components, bound through uses.
+  owner: platform-team
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+  planes:
+    control:
+      chart: chart/
+      crds: [resources.resources.ssp.io, clusterresourcetypes.resources.ssp.io]
+      api: {service: ssp-resources, port: 8080, basePath: /resources/v1}
+      extensions:
+        sections:
+          - {kind: Workload, name: resources, schema: extensions/workload-resources.schema.yaml}
+      readinessGates:
+        - condition: resources.ssp.io/ResourcesReady
+          when: "has(release.spec.workload.extensions) && has(release.spec.workload.extensions.resources)"
+      renderHooks:
+        - {name: uses, phase: PreRender, order: 10}
+      notices:
+        - {group: resources.ssp.io, version: v1beta2, resource: resources}
+    experience:
+      views: [portal/views/*.yaml]
+      cli: cli/commands.yaml
+      docs: docs/
+  uninstall:
+    blockWhile:
+      - {group: resources.ssp.io, version: v1beta2, resource: resources}
+    keep: [resources.resources.ssp.io]

@@ -1,0 +1,21 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: networking.endpoints-tab}
+spec:
+  slot: component.tab@v1
+  title: Endpoints
+  path: endpoints
+  order: 40
+  data:
+    rows: {api: "/applications/{application}/components/{component}/endpoints", live: {interval: 30}}
+  layout:
+    - type: table
+      from: rows
+      flatten: endpoints
+      empty: The component has no endpoints, or it is not deployed yet.
+      columns:
+        - {title: Environment, value: "{environment}"}
+        - {title: Endpoint, value: "{name}"}
+        - {title: Visibility, value: "{visibility}"}
+        - {title: Type, value: "{type}"}
+        - {title: Address, value: "{url}", format: url}

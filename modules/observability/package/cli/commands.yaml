@@ -1,0 +1,16 @@
+apiVersion: cli.ssp.io/v1
+kind: Commands
+module: observability
+commands:
+  - name: logs
+    summary: Logs of a component, every cluster it runs on
+    args: [{name: component, required: true}]
+    flags: [{name: environment, short: e}, {name: since, default: 1h}]
+    request: {method: GET, api: "/applications/{app}/components/{component}/logs?environment={environment}&since={since}"}
+    output: {logs: {prefix: "{environment}/{pod}"}}
+  - name: metrics
+    summary: CPU and memory of a component by cluster
+    args: [{name: component, required: true}]
+    flags: [{name: environment, short: e}]
+    request: {method: GET, api: "/applications/{app}/components/{component}/metrics?environment={environment}"}
+    output: {table: {columns: [cluster, cpu, memoryBytes]}}

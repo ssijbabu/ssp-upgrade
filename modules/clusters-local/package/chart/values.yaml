@@ -1,0 +1,22 @@
+# Defaults of the clusters-local module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: clusters-local
+  version: "1.0.0"
+  namespace: ssp-module-clusters-local
+  modules: ""
+image:
+  repository: ssp/ssp-module-clusters-local
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [clusters.ssp.io]
+      resources: [clusterproviderregistrations]
+      verbs: [get, list, create, update, patch]
+network:
+  allowFrom: [ssp-module-clusters]

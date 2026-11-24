@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ssp-core
+description: SSP core - applications, releases, delivery, promotion, the template engine, admission and the module manager (ADR-010).
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

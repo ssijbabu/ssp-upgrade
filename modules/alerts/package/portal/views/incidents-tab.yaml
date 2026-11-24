@@ -1,0 +1,21 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: alerts.incidents-tab}
+spec:
+  slot: component.tab@v1
+  title: Incidents
+  path: incidents
+  order: 90
+  data:
+    incidents: {api: "/incidents?application={application}", live: {notices: [events], interval: 30}}
+  layout:
+    - type: table
+      from: incidents
+      filter: "component == '{component}'"
+      empty: No incidents.
+      columns:
+        - {title: Severity, value: "{severity}", format: severity}
+        - {title: Environment, value: "{environment}"}
+        - {title: Message, value: "{message}"}
+        - {title: Count, value: "{count}"}
+        - {title: Last seen, value: "{lastSeen}", format: relative-time}

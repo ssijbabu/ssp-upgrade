@@ -1,0 +1,36 @@
+# Release binding overrides against the release they run (plan week 8).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: ssp-core
+  annotations:
+    cert-manager.io/inject-ca-from: {{ .Release.Namespace }}/ssp-webhook
+webhooks:
+  - name: releasebindings.ssp.io
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+    rules:
+      - apiGroups: ["ssp.io"]
+        apiVersions: ["*"]
+        resources: ["releasebindings"]
+        operations: ["CREATE", "UPDATE"]
+        scope: Namespaced
+    clientConfig:
+      service: {name: ssp-core, namespace: {{ .Release.Namespace }}, path: /admission/releasebindings, port: 443}
+  # Module sections and module status ownership (ADR-013 contracts 1 and 4).
+  - name: extensions.ssp.io
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+    rules:
+      - apiGroups: ["ssp.io"]
+        apiVersions: ["*"]
+        resources: ["applications", "components", "workloads", "componentreleases", "releasebindings", "environments",
+                    "applications/status", "components/status", "workloads/status", "releasebindings/status", "environments/status"]
+        operations: ["CREATE", "UPDATE"]
+        scope: "*"
+    clientConfig:
+      service: {name: ssp-core, namespace: {{ .Release.Namespace }}, path: /admission/extensions, port: 443}

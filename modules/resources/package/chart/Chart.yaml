@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ssp-module-resources
+description: Managed resources (SSP resources module).
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+dependencies:
+  - name: ssp-module-lib
+    version: 1.0.0
+    repository: file://../../../../charts/ssp-module-lib

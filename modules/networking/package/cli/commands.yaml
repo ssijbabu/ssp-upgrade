@@ -1,0 +1,12 @@
+apiVersion: cli.ssp.io/v1
+kind: Commands
+module: networking
+commands:
+  - name: endpoint list
+    args: [{name: component, required: true}]
+    request: {method: GET, api: "/applications/{app}/components/{component}/endpoints"}
+    output: {table: {flatten: endpoints, columns: [environment, name, visibility, url]}}
+  - name: dependency list
+    args: [{name: component, required: true}]
+    request: {method: GET, api: "/applications/{app}/components/{component}/endpoints"}
+    output: {table: {flatten: connections, columns: [environment, component, endpoint, state, envName]}}

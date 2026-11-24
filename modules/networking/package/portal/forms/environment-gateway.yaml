@@ -1,0 +1,45 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-environment-gateway
+  title: Environment gateway
+  description: The gateways endpoints of an environment attach to. Opens a pull request to the platform repository.
+  tags: [ssp, networking]
+spec:
+  owner: group:default/platform-engineers
+  type: platform
+  parameters:
+    - title: Environment gateway
+      required: [environment]
+      properties:
+        environment:
+          title: Environment
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$'
+        body:
+          title: Gateways
+          type: string
+          ui:widget: textarea
+          default: "  gateway: {name: ssp-gateway, namespace: ssp-gateway, host: example.local}\n  internalGateway: {name: ssp-internal, namespace: ssp-gateway, host: internal.example.local}"
+  steps:
+    - id: pr
+      name: Open a pull request to the platform repository
+      action: ssp:gitea:pull-request
+      input:
+        repo: platform
+        branch: environment-gateway-${{ parameters.environment }}
+        title: Environment gateway for ${{ parameters.environment }}
+        kustomize: true
+        path: environment-gateways/${{ parameters.environment }}.yaml
+        content: |
+          apiVersion: networking.ssp.io/v1
+          kind: EnvironmentGateway
+          metadata:
+            name: ${{ parameters.environment }}
+          spec:
+            targetRef: {kind: Environment, name: ${{ parameters.environment }}}
+${{ parameters.body | dump }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}

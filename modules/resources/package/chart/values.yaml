@@ -1,0 +1,26 @@
+# Defaults of the resources module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: resources
+  version: "1.0.0"
+  namespace: ssp-module-resources
+  modules: ""
+image:
+  repository: ssp/ssp-module-resources
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [resources.ssp.io]
+      resources: ["*"]
+      verbs: ["*"]
+    - apiGroups: [cluster.open-cluster-management.io]
+      resources: [placements, placementdecisions]
+      verbs: ["*"]
+    - apiGroups: [work.open-cluster-management.io]
+      resources: [manifestworkreplicasets, manifestworks]
+      verbs: ["*"]

@@ -1,0 +1,22 @@
+# Defaults of the clusters-aks module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: clusters-aks
+  version: "1.0.0"
+  namespace: ssp-module-clusters-aks
+  modules: ""
+image:
+  repository: ssp/ssp-module-clusters-aks
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [clusters.ssp.io]
+      resources: [clusterproviderregistrations]
+      verbs: [get, list, create, update, patch]
+network:
+  allowFrom: [ssp-module-clusters]

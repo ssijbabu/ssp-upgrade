@@ -1,0 +1,21 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: alerts.incidents-page}
+spec:
+  slot: page@v1
+  title: Incidents
+  path: incidents
+  nav: {title: Incidents, icon: alert, order: 40}
+  data:
+    incidents: {api: "/incidents", live: {notices: [events], interval: 30}}
+  layout:
+    - type: table
+      from: incidents
+      empty: No incidents.
+      columns:
+        - {title: Severity, value: "{severity}", format: severity}
+        - {title: Application, value: "{application}", link: "/ssp/applications/{application}"}
+        - {title: Component, value: "{component}"}
+        - {title: Environment, value: "{environment}"}
+        - {title: Message, value: "{message}"}
+        - {title: Last seen, value: "{lastSeen}", format: relative-time}

@@ -160,7 +160,8 @@ public class Pipeline {
       for (ObjectNode m : manifests) {
         String k = key(m);
         boolean mayChange =
-            hook.getSpec().kinds.contains(kind(m))
+            hook.getSpec().kinds.contains("*")
+                || hook.getSpec().kinds.contains(kind(m))
                 || module.equals(m.path("metadata").path("annotations").path(Constants.ANNOTATION_RENDERED_BY).asText());
         if (!mayChange) {
           if (!after.contains(k)) {

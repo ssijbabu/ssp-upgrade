@@ -1,0 +1,16 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: identity.overview-card}
+spec:
+  slot: component.overview.card@v1
+  title: Identity
+  order: 50
+  data:
+    ids: {api: "/applications/{application}/components/{component}"}
+  layout:
+    - type: table
+      from: ids
+      empty: Not deployed yet.
+      columns:
+        - {title: Environment, value: "{environment}"}
+        - {title: SPIFFE ID, value: "{spiffeId}", format: code}

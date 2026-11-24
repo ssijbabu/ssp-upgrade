@@ -1,5 +1,9 @@
 package io.ssp.core.registration;
 
+import io.ssp.modules.clusters.RegistrationStatus;
+import io.ssp.sdk.ApplicationPlacements;
+import io.ssp.sdk.OcmObjects;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;

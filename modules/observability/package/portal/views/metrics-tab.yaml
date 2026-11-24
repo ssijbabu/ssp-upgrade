@@ -1,0 +1,24 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: observability.metrics-tab}
+spec:
+  slot: component.tab@v1
+  title: Metrics
+  path: metrics
+  order: 70
+  params:
+    - {name: environment, type: environment}
+  data:
+    usage: {api: "/applications/{application}/components/{component}/metrics?environment={environment}", live: {interval: 15}}
+  layout:
+    - type: chart
+      from: usage
+      title: CPU (cores) by cluster
+      x: "{cluster}"
+      y: "{cpu}"
+    - type: chart
+      from: usage
+      title: Memory by cluster
+      x: "{cluster}"
+      y: "{memoryBytes}"
+      format: bytes

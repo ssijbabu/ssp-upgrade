@@ -1,5 +1,6 @@
 package io.ssp.api.modules;
 
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.fabric8.generator.annotation.Required;
 import java.util.ArrayList;

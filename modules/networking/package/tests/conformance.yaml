@@ -1,0 +1,12 @@
+# What tools/conformance checks for networking (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: networking
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true
+contracts:
+  sections: [workload.networking]
+  hooks: [networking.freeze, networking.dependencies, networking.endpoints]
+  gates: [networking.ssp.io/DependenciesResolved]

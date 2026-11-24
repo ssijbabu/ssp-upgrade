@@ -1,0 +1,282 @@
+package io.ssp.modules.production;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.fabric8.kubernetes.api.model.Secret;
+import io.fabric8.kubernetes.client.Config;
+import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.KubernetesClientBuilder;
+import io.fabric8.kubernetes.client.utils.Serialization;
+import io.ssp.api.v1alpha1.Application;
+import io.ssp.api.v1alpha1.ComponentRelease;
+import io.ssp.api.v1alpha1.Conditions;
+import io.ssp.api.v1alpha1.ReleaseBinding;
+import io.ssp.modules.production.api.ProductionLink;
+import io.ssp.sdk.Access;
+import io.ssp.sdk.Caller;
+import io.ssp.sdk.Extensions;
+import io.ssp.sdk.ModuleApiFilter;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.ServiceUnavailableException;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The production-stack API (ADR-009, ADR-013 contract 9), which was the portal backend's
+ * production.ts and export.ts: what runs and waits in production (read from the pr hub), exporting
+ * a release, and rolling production back. Changes are pull requests to the releases repository that
+ * an Operator approves.
+ */
+@Path("/production/v1")
+@Produces(MediaType.APPLICATION_JSON)
+public class ProductionResource {
+  static final String EXPORT_SCHEMA = "1";
+
+  private final KubernetesClient client;
+
+  @Context ContainerRequestContext request;
+
+  public ProductionResource(KubernetesClient client) {
+    this.client = client;
+  }
+
+  public record Row(
+      String application, String component, String binding, String environment, String release,
+      String pendingRelease, String previousRelease, String state, String message,
+      List<Map<String, String>> clusters, JsonNode extensions) {}
+
+  public record Result(String release, String pullRequest) {}
+
+  public record ExportRequest(String release, String from) {}
+
+  @GET
+  @Path("/view")
+  public List<Row> view(@QueryParam("application") String application) {
+    Caller caller = ModuleApiFilter.caller(request);
+    ProductionLink link = link();
+    List<Row> out = new ArrayList<>();
+    try (KubernetesClient pr = productionHub(link)) {
+      for (ReleaseBinding b : pr.resources(ReleaseBinding.class).inAnyNamespace().list().getItems()) {
+        String ns = b.getMetadata().getNamespace();
+        if (!link.getSpec().environment.equals(b.getSpec().environment) || !ns.startsWith("app-")) {
+          continue;
+        }
+        if (application != null && !application.isBlank() && !ns.equals("app-" + application)) {
+          continue;
+        }
+        // Visible to whoever may read the application on this (np) hub.
+        if (!Access.allowed(client, caller, "get", "ssp.io", "releasebindings", ns)) {
+          continue;
+        }
+        out.add(row(b));
+      }
+    }
+    out.sort(java.util.Comparator.comparing((Row r) -> r.pendingRelease() == null ? 1 : 0)
+        .thenComparing(Row::application).thenComparing(Row::component));
+    return out;
+  }
+
+  static Row row(ReleaseBinding b) {
+    var st = b.getStatus();
+    var ready = st == null ? null : Conditions.find(st.conditions, Conditions.READY).orElse(null);
+    var rendered = st == null ? null : Conditions.find(st.conditions, Conditions.RENDERED).orElse(null);
+    boolean failed = rendered != null && "False".equals(rendered.getStatus());
+    String state = ready != null && "True".equals(ready.getStatus()) ? "Ready"
+        : failed ? rendered.getReason() : ready == null ? "Unknown" : ready.getReason();
+    List<Map<String, String>> clusters = new ArrayList<>();
+    if (st != null) {
+      st.clusters.forEach(c -> clusters.add(Map.of("name", c.name, "state", c.state == null ? "Unknown" : c.state)));
+    }
+    return new Row(
+        b.getMetadata().getNamespace().substring(4), b.getSpec().component, b.getMetadata().getName(),
+        b.getSpec().environment, st == null ? null : st.release, st == null ? null : st.pendingRelease,
+        previous(b), state, failed ? rendered.getMessage() : ready == null ? "" : ready.getMessage(), clusters,
+        st == null ? null : Extensions.tree(st.extensions));
+  }
+
+  /** The release the binding ran before the current one: the target of a rollback. */
+  static String previous(ReleaseBinding b) {
+    if (b.getStatus() == null || b.getStatus().history == null) {
+      return null;
+    }
+    String current = b.getStatus().release;
+    var h = b.getStatus().history;
+    for (int i = h.size() - 1; i >= 0; i--) {
+      if (!h.get(i).release.equals(current)) {
+        return h.get(i).release;
+      }
+    }
+    return null;
+  }
+
+  /** Exports a release that runs Ready in {@code from} (te): a pull request to the releases repository. */
+  @POST
+  @Path("/applications/{application}/components/{component}/export")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Result export(@PathParam("application") String application, @PathParam("component") String component, ExportRequest body) {
+    String ns = "app-" + application;
+    Access.require(client, ModuleApiFilter.caller(request), "update", "ssp.io", "releasebindings", ns);
+    String from = body == null || body.from() == null ? "te" : body.from();
+    ReleaseBinding source = client.resources(ReleaseBinding.class).inNamespace(ns).list().getItems().stream()
+        .filter(b -> from.equals(b.getSpec().environment) && component.equals(b.getSpec().component))
+        .findFirst().orElseThrow(() -> new BadRequestException(component + " has no binding in " + from));
+    String release = body != null && body.release() != null ? body.release() : source.getStatus() == null ? null : source.getStatus().release;
+    ComponentRelease r = release == null ? null : client.resources(ComponentRelease.class).inNamespace(ns).withName(release).get();
+    if (r == null) {
+      throw new BadRequestException("release " + release + " not found");
+    }
+    if (!release.equals(source.getStatus().release) || !Conditions.isTrue(source.getStatus().conditions, Conditions.READY)) {
+      throw new BadRequestException("release " + release + " is not running Ready in " + from);
+    }
+    JsonNode build = r.getSpec().extensions == null ? null : r.getSpec().extensions.get("build");
+    if (r.getSpec().sourceCommit == null || build == null || !build.hasNonNull("repository")) {
+      throw new BadRequestException("release " + release + " has no recorded commit, build or repository, so production cannot rebuild it");
+    }
+    ProductionLink link = link();
+    String env = link.getSpec().environment;
+    String dir = "apps/" + application + "/";
+    String releaseYaml = exportedRelease(r);
+    try {
+      GitHost git = git(link);
+      var pr = git.pullRequest(link.getSpec().git.releasesRepository, "export/" + component + "-" + release,
+          List.of(
+              new GitHost.Change(dir + "releases/" + release + ".yaml", existing -> existing != null ? existing : releaseYaml),
+              new GitHost.Change(dir + "bindings/" + component + "-" + env + ".yaml", existing -> binding(existing, ns, component, env, release)),
+              new GitHost.Change(dir + "evidence/" + release + ".md", existing -> evidence(r, source, application, from, env))),
+          "Export " + release + " to " + env,
+          evidence(r, source, application, from, env));
+      return new Result(release, pr.url());
+    } catch (java.io.IOException e) {
+      throw new BadRequestException(e.getMessage());
+    }
+  }
+
+  /** Rolls production back to the release it ran before: a pull request to the releases repository. */
+  @POST
+  @Path("/applications/{application}/components/{component}/rollback")
+  public Result rollback(@PathParam("application") String application, @PathParam("component") String component) {
+    String ns = "app-" + application;
+    Access.require(client, ModuleApiFilter.caller(request), "update", "ssp.io", "releasebindings", ns);
+    ProductionLink link = link();
+    String env = link.getSpec().environment;
+    ReleaseBinding b;
+    try (KubernetesClient pr = productionHub(link)) {
+      b = pr.resources(ReleaseBinding.class).inNamespace(ns).withName(component + "-" + env).get();
+    }
+    String prev = b == null ? null : previous(b);
+    if (prev == null) {
+      throw new BadRequestException(component + " has no earlier release in " + env);
+    }
+    String dir = "apps/" + application + "/";
+    try {
+      GitHost git = git(link);
+      if (git.file(link.getSpec().git.releasesRepository, dir + "releases/" + prev + ".yaml") == null) {
+        throw new BadRequestException("release " + prev + " is not in " + link.getSpec().git.releasesRepository);
+      }
+      var pr = git.pullRequest(link.getSpec().git.releasesRepository, "rollback/" + component + "-" + env + "-" + prev,
+          List.of(new GitHost.Change(dir + "bindings/" + component + "-" + env + ".yaml", existing -> binding(existing, ns, component, env, prev))),
+          "Roll back " + component + " in " + env + " to " + prev,
+          "Rolls `" + component + "` in `" + env + "` back to `" + prev + "`, the release it ran before.");
+      return new Result(prev, pr.url());
+    } catch (java.io.IOException e) {
+      throw new BadRequestException(e.getMessage());
+    }
+  }
+
+  static String exportedRelease(ComponentRelease r) {
+    var out = Serialization.jsonMapper().createObjectNode();
+    out.put("apiVersion", "ssp.io/v1beta2");
+    out.put("kind", "ComponentRelease");
+    var meta = out.putObject("metadata");
+    meta.put("name", r.getMetadata().getName());
+    meta.put("namespace", r.getMetadata().getNamespace());
+    if (r.getMetadata().getLabels() != null) {
+      meta.set("labels", Serialization.jsonMapper().valueToTree(r.getMetadata().getLabels()));
+    }
+    var ann = meta.putObject("annotations");
+    ann.put("ssp.io/exported-from", "np");
+    ann.put("ssp.io/export-schema", EXPORT_SCHEMA);
+    if (r.getSpec().workload != null && r.getSpec().workload.container != null && r.getSpec().workload.container.image != null) {
+      ann.put("ssp.io/exported-image", r.getSpec().workload.container.image);
+    }
+    out.set("spec", Serialization.jsonMapper().valueToTree(r.getSpec()));
+    return "# Exported (as kubectl ssp release export); production rebuilds sourceCommit.\n" + Serialization.asYaml(out).replaceFirst("^---\n", "");
+  }
+
+  static String binding(String existing, String ns, String component, String env, String release) {
+    if (existing != null && !existing.isBlank()) {
+      var m = java.util.regex.Pattern.compile("(?m)^([ \\t]+)release:[ \\t]*\\S+[ \\t]*$").matcher(existing);
+      if (m.find()) {
+        return m.replaceFirst(m.group(1) + "release: " + release);
+      }
+    }
+    return String.join("\n",
+        "# Exported (as kubectl ssp release export).",
+        "apiVersion: ssp.io/v1beta2",
+        "kind: ReleaseBinding",
+        "metadata:",
+        "  name: " + component + "-" + env,
+        "  namespace: " + ns,
+        "spec:",
+        "  component: " + component,
+        "  environment: " + env,
+        "  release: " + release,
+        "");
+  }
+
+  static String evidence(ComponentRelease r, ReleaseBinding source, String application, String from, String to) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("## Release ").append(r.getMetadata().getName()).append("\n\n| | |\n|---|---|\n");
+    sb.append("| Application | ").append(application).append(" |\n");
+    sb.append("| Component | ").append(r.getSpec().component).append(" |\n");
+    sb.append("| Source commit | `").append(r.getSpec().sourceCommit).append("` |\n");
+    sb.append("| Image in ").append(from).append(" | `").append(r.getSpec().workload == null || r.getSpec().workload.container == null ? "" : r.getSpec().workload.container.image).append("` |\n");
+    sb.append("| Target | environment `").append(to).append("`; production rebuilds the commit |\n\n");
+    sb.append("### Health in ").append(from).append("\n\n| Cluster | State |\n|---|---|\n");
+    source.getStatus().clusters.forEach(c -> sb.append("| ").append(c.name).append(" | ").append(c.state).append(" |\n"));
+    sb.append("\nApproving merges the release; production applies it in its next change window, after rebuilding the commit.\n");
+    return sb.toString();
+  }
+
+  ProductionLink link() {
+    ProductionLink link = client.resources(ProductionLink.class).withName("production").get();
+    if (link == null) {
+      throw new ServiceUnavailableException("no ProductionLink \"production\" on this hub");
+    }
+    return link;
+  }
+
+  KubernetesClient productionHub(ProductionLink link) {
+    String kubeconfig = secretValue(link.getSpec().hub.kubeconfigSecret, "value");
+    return new KubernetesClientBuilder().withConfig(Config.fromKubeconfig(kubeconfig)).build();
+  }
+
+  GitHost git(ProductionLink link) {
+    return new GitHost(link.getSpec().git.url, link.getSpec().git.org, secretValue(link.getSpec().git.tokenSecret, "token"));
+  }
+
+  private String secretValue(String ref, String key) {
+    String[] p = ref.split("/");
+    Secret s = client.secrets().inNamespace(p[0]).withName(p[1]).get();
+    if (s == null || s.getData() == null || !s.getData().containsKey(key)) {
+      throw new ServiceUnavailableException("secret " + ref + " has no " + key);
+    }
+    return new String(Base64.getDecoder().decode(s.getData().get(key)), StandardCharsets.UTF_8);
+  }
+
+  static Application unused() {
+    return null;
+  }
+}

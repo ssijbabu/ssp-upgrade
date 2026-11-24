@@ -1,5 +1,7 @@
 package io.ssp.core.admission;
 
+import io.ssp.modules.clusters.api.KubernetesCluster;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;

@@ -1,0 +1,20 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: clusters.health-page}
+spec:
+  slot: page@v1
+  title: Fleet health
+  path: health
+  nav: {title: Health, icon: heart, order: 61, persona: platform}
+  data:
+    addons: {api: "/addons", live: {notices: [managedclusteraddons], interval: 30}}
+  layout:
+    - type: table
+      from: addons
+      empty: No add-ons.
+      columns:
+        - {title: Cluster, value: "{cluster}"}
+        - {title: Add-on, value: "{name}"}
+        - {title: Available, value: "{available}", format: status}
+        - {title: Degraded, value: "{degraded}"}
+        - {title: Message, value: "{message}"}

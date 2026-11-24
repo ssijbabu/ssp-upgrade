@@ -1,0 +1,15 @@
+# Where this hub accepts modules from (plan architecture 07). Local development: the kind registry,
+# signed with the local key (hack/kind-up.sh creates it); the out-of-tree autoscaling module from
+# its own path with its own key.
+apiVersion: ssp.io/v1alpha1
+kind: ModuleTrust
+metadata:
+  name: local
+spec:
+  sources:
+    - registry: oci://kind-registry:5000/ssp-modules/
+      key: {name: ssp-module-signing, namespace: ssp-system, key: cosign.pub}
+    - registry: oci://kind-registry:5000/ssp-modules-external/autoscaling
+      key: {name: ssp-module-signing-autoscaling, namespace: ssp-system, key: cosign.pub}
+  privileged: [build, clusters, identity]
+  requireNpAttestation: false

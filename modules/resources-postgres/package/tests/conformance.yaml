@@ -1,0 +1,8 @@
+# What tools/conformance checks for resources-postgres (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: resources-postgres
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true

@@ -1,0 +1,29 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: identity
+spec:
+  version: 1.0.0
+  displayName: Workload identity
+  description: SPIFFE identities from SPIRE for every workload and cluster, one trust domain per stack.
+  owner: security
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+  config:
+    defaults:
+      trustDomain: np.ssp.internal
+  planes:
+    control:
+      chart: chart/
+      api: {service: ssp-identity, port: 8080, basePath: /identity/v1}
+    data:
+      addOns:
+        - {name: ssp-spire, template: addons/ssp-spire.yaml}
+    experience:
+      views: [portal/views/*.yaml]
+  privileged:
+    - reason: Registers each cluster's SPIRE server with the hub SPIRE server.
+      apiGroups: [spire.spiffe.io]
+      resources: [clusterstaticentries]
+      verbs: ["*"]

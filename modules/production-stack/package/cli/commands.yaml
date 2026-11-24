@@ -1,0 +1,16 @@
+apiVersion: cli.ssp.io/v1
+kind: Commands
+module: production-stack
+commands:
+  - name: production status
+    request: {method: GET, api: "/view?application={app}"}
+    output: {table: {columns: [component, release, pendingRelease, state]}}
+  - name: production export
+    args: [{name: component, required: true}]
+    flags: [{name: release}, {name: from, default: te}]
+    request: {method: POST, api: "/applications/{app}/components/{component}/export", body: {release: "{release}", from: "{from}"}}
+    output: {table: {columns: [release, pullRequest]}}
+  - name: production rollback
+    args: [{name: component, required: true}]
+    request: {method: POST, api: "/applications/{app}/components/{component}/rollback"}
+    output: {table: {columns: [release, pullRequest]}}

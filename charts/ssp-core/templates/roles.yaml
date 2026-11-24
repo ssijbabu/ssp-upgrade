@@ -1,0 +1,144 @@
+# Hub RBAC baseline (plan week 5, KEP "Access Control"). Groups are identity-provider groups
+# (Entra ID); locally they are given with kubectl --as-group (see docs/dev/hub-access.md).
+#
+# ssp-application-team is bound by SSP in each app-<application> namespace to the groups in the
+# Application's spec.owner.groups. Verbs are explicit everywhere ("*" would include OCM's
+# execute-as on manifestworks).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-application-team
+  labels: {ssp.io/managed: "true"}
+rules:
+  - apiGroups: [ssp.io]
+    resources: [components, workloads, releasebindings, resources]
+    verbs: [get, list, watch, create, update, patch, delete]
+  # kubectl ssp build run (plan week 10).
+  - apiGroups: [ssp.io]
+    resources: [buildruns]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [ssp.io]
+    resources: [componentreleases, components/status, workloads/status, releasebindings/status, buildruns/status, resources/status]
+    verbs: [get, list, watch]
+  - apiGroups: [cluster.open-cluster-management.io]
+    resources: [placements, placementdecisions, managedclustersetbindings]
+    verbs: [get, list, watch]
+  - apiGroups: [work.open-cluster-management.io]
+    resources: [manifestworkreplicasets]
+    verbs: [get, list, watch]
+  - apiGroups: ["", events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+---
+# Platform engineers: write the cluster-scoped SSP kinds (in practice through Git), read
+# everything SSP and OCM show. Cluster requests are refused outside Git by SSP's webhook.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-platform-engineer
+  labels: {ssp.io/managed: "true"}
+rules:
+  - apiGroups: [ssp.io]
+    resources: [applications, applicationtypes, environments, promotionpaths,
+                clustercomponenttypes, clustertraits, clustertypes, buildtemplates,
+                clusterendpointtypes, clusterresourcetypes]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+# Read-only view of SSP, OCM and Cluster API objects (no Secrets): SREs, Operators, and
+# platform engineers together with Kubernetes' built-in "view".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-viewer
+  labels: {ssp.io/managed: "true"}
+rules:
+  - apiGroups: [ssp.io, cluster.open-cluster-management.io, work.open-cluster-management.io,
+                addon.open-cluster-management.io, cluster.x-k8s.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ssp-platform-engineers
+  labels: {ssp.io/managed: "true"}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ssp-platform-engineer}
+subjects:
+  - {kind: Group, name: sg-platform-engineers, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ssp-viewers
+  labels: {ssp.io/managed: "true"}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ssp-viewer}
+subjects:
+  - {kind: Group, name: sg-platform-engineers, apiGroup: rbac.authorization.k8s.io}
+  - {kind: Group, name: sg-sre, apiGroup: rbac.authorization.k8s.io}
+  - {kind: Group, name: sg-operators, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ssp-viewers-kubernetes-view
+  labels: {ssp.io/managed: "true"}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view}
+subjects:
+  - {kind: Group, name: sg-platform-engineers, apiGroup: rbac.authorization.k8s.io}
+  - {kind: Group, name: sg-sre, apiGroup: rbac.authorization.k8s.io}
+  - {kind: Group, name: sg-operators, apiGroup: rbac.authorization.k8s.io}
+---
+# Flux for an application's own repository (plan week 7): bound by SSP to the ServiceAccount
+# flux-application in app-<application> only, so the repository can write nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-flux-application
+  labels: {ssp.io/managed: "true"}
+rules:
+  - apiGroups: [ssp.io]
+    resources: [components, workloads, releasebindings, resources]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+# The observer API (plan week 22) through the API server's service proxy: anyone signed in may
+# reach it; SSP then checks the caller's token and allows only the applications they may read.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ssp-observer-proxy
+  namespace: ssp-system
+  labels: {ssp.io/managed: "true"}
+rules:
+  - apiGroups: [""]
+    resources: [services/proxy]
+    resourceNames: [ssp-core, "http:ssp-core:http"]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ssp-observer-proxy
+  namespace: ssp-system
+  labels: {ssp.io/managed: "true"}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ssp-observer-proxy}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: "system:authenticated"}
+---
+# The portal (Backstage) reads logs and metrics through the observer API with short-lived tokens
+# of this service account (TokenRequest, ten minutes): it sees what a viewer sees. Until the portal
+# calls the hub as the signed-in user (ADR-003, threat model T12), everyone using the portal does.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ssp-portal
+  namespace: ssp-system
+  labels: {ssp.io/managed: "true"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ssp-portal-viewer
+  labels: {ssp.io/managed: "true"}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ssp-viewer}
+subjects:
+  - {kind: ServiceAccount, name: ssp-portal, namespace: ssp-system}

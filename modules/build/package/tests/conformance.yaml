@@ -1,0 +1,13 @@
+# What tools/conformance checks for build (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: build
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true
+contracts:
+  sections: [component.build]
+  hooks: [build.freeze]
+api:
+  openapi: /q/openapi

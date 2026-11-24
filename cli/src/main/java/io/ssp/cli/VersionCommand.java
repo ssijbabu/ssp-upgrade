@@ -1,5 +1,7 @@
 package io.ssp.cli;
 
+import io.ssp.modules.clusters.api.Provider;
+
 import org.eclipse.microprofile.config.ConfigProvider;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.IVersionProvider;

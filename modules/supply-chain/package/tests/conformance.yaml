@@ -1,0 +1,11 @@
+# What tools/conformance checks for supply-chain (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: supply-chain
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true
+contracts:
+  hooks: [supply-chain.rebuild]
+  gates: [supplychain.ssp.io/Rebuilt]

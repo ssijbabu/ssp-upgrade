@@ -1,0 +1,45 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-rebuild-policy
+  title: Rebuild policy
+  description: Rebuild images from source before they run in an environment (production). Opens a pull request to the platform repository.
+  tags: [ssp, supply-chain]
+spec:
+  owner: group:default/platform-engineers
+  type: platform
+  parameters:
+    - title: Rebuild policy
+      required: [environment]
+      properties:
+        environment:
+          title: Environment
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$'
+        body:
+          title: Settings
+          type: string
+          ui:widget: textarea
+          default: "  requireReproducible: false"
+  steps:
+    - id: pr
+      name: Open a pull request to the platform repository
+      action: ssp:gitea:pull-request
+      input:
+        repo: platform
+        branch: rebuild-policy-${{ parameters.environment }}
+        title: Rebuild policy for ${{ parameters.environment }}
+        kustomize: true
+        path: rebuild-policies/${{ parameters.environment }}.yaml
+        content: |
+          apiVersion: supplychain.ssp.io/v1
+          kind: RebuildPolicy
+          metadata:
+            name: ${{ parameters.environment }}
+          spec:
+            targetRef: {kind: Environment, name: ${{ parameters.environment }}}
+${{ parameters.body | dump }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}

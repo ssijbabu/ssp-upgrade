@@ -1,0 +1,11 @@
+# What tools/conformance checks for production-stack (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: production-stack
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true
+contracts:
+  sections: [releasebinding.production-stack]
+  hooks: [production-stack.line, production-stack.adopt]

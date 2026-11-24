@@ -1,0 +1,11 @@
+type: object
+properties:
+  uses:
+    type: array
+    maxItems: 16
+    items:
+      type: object
+      required: [resource]
+      properties:
+        resource: {type: string}
+        envPrefix: {type: string, pattern: "^[A-Z_][A-Z0-9_]*$"}

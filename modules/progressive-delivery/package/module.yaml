@@ -1,0 +1,30 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: progressive-delivery
+spec:
+  version: 1.0.0
+  displayName: Progressive delivery
+  description: Canary releases with a share of the gateway traffic.
+  owner: platform-team
+  maturity: beta
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: networking, version: ">=1.0.0"}
+  planes:
+    control:
+      chart: chart/
+      api: {service: ssp-progressive-delivery, port: 8080, basePath: /delivery/v1}
+      extensions:
+        sections:
+          - {kind: ReleaseBinding, name: progressive-delivery, schema: extensions/releasebinding.schema.yaml}
+      renderHooks:
+        - name: canary
+          phase: PostRender
+          order: 200
+          when: "has(binding.spec.extensions) && has(binding.spec.extensions['progressive-delivery'])"
+          kinds: [gateway.networking.k8s.io/v1/HTTPRoute, gateway.networking.k8s.io/v1/GRPCRoute, gateway.networking.k8s.io/v1alpha2/TCPRoute, gateway.networking.k8s.io/v1alpha2/UDPRoute]
+    experience:
+      views: [portal/views/*.yaml]
+      docs: docs/

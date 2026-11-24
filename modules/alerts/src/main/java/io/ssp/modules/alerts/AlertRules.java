@@ -106,6 +106,9 @@ public class AlertRules {
           data.put(
               cm.getMetadata().getNamespace() + "_" + cm.getMetadata().getName() + ".yaml",
               cm.getData().get("rules.yaml"));
+        } else if (cm.getMetadata().getNamespace().startsWith("ssp-module-") && cm.getData() != null) {
+          // Rules a module ships (observability.alertRules in its module.yaml).
+          cm.getData().forEach((file, rules) -> data.put(cm.getMetadata().getNamespace() + "_" + file, rules));
         }
       }
       String hash = Integer.toHexString(data.hashCode());

@@ -1,0 +1,13 @@
+# The identity module on this hub (ADR-012). Change the version in a pull request to upgrade it;
+# set enabled: false (or delete this file) to remove it.
+apiVersion: ssp.io/v1alpha1
+kind: Module
+metadata:
+  name: identity
+spec:
+  source:
+    oci: oci://kind-registry:5000/ssp-modules/identity
+    version: 1.0.0
+  enabled: true
+  config:
+    trustDomain: np.ssp.internal

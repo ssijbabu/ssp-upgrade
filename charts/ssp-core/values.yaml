@@ -1,0 +1,14 @@
+# SSP core (ADR-010). Installed by hack/kind-up.sh (local) or by Flux from the platform repository.
+image:
+  repository: ssp/ssp-core
+  tag: dev
+replicas: 2
+stack: np
+# Cut-over (migration/cutover.md): take over the objects of the earlier install instead of
+# creating them (Helm adoption annotations are added by hack/cutover/adopt.sh first).
+adopt: false
+# Rewrite every stored object as v1beta2 (run once per hub, after the module migrations).
+migrateStorage: false
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 768Mi}

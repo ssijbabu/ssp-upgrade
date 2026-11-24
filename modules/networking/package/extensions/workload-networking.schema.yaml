@@ -1,0 +1,13 @@
+type: object
+properties:
+  dependencies:
+    type: array
+    maxItems: 32
+    items:
+      type: object
+      required: [component, endpoint]
+      properties:
+        application: {type: string, description: "Another application (the target endpoint must allow it)"}
+        component: {type: string}
+        endpoint: {type: string}
+        envName: {type: string, pattern: "^[A-Z_][A-Z0-9_]*$"}

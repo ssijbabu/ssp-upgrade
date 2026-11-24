@@ -1,0 +1,27 @@
+{{- if .Values.migrateStorage }}
+# Rewrites every stored ssp.io object, so that etcd holds only v1beta2 (migration/api-changes.md).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssp-storage-migration-{{ .Release.Revision }}
+  namespace: {{ .Release.Namespace }}
+  annotations: {helm.sh/hook: post-upgrade, helm.sh/hook-delete-policy: before-hook-creation}
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      serviceAccountName: ssp-core
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: bitnami/kubectl:1.33
+          command: [sh, -ec]
+          args:
+            - |
+              for r in applications components workloads componentreleases releasebindings environments promotionpaths clustercomponenttypes clustertraits applicationtypes; do
+                kubectl get "$r.ssp.io" -A -o json | kubectl replace -f - >/dev/null && echo "migrated $r"
+              done
+              for crd in $(kubectl get crd -o name | grep '\.ssp\.io$'); do
+                kubectl patch "$crd" --subresource=status --type=merge -p '{"status":{"storedVersions":["v1beta2"]}}' || true
+              done
+{{- end }}

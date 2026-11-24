@@ -1,0 +1,25 @@
+# Defaults of the alerts module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: alerts
+  version: "1.0.0"
+  namespace: ssp-module-alerts
+  modules: ""
+image:
+  repository: ssp/ssp-module-alerts
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+network:
+  allowFrom: []
+env: {}
+rbac:
+  rules:
+    - apiGroups: [alerts.ssp.io]
+      resources: ["*"]
+      verbs: ["*"]
+    - apiGroups: [""]
+      resources: [configmaps]
+      verbs: [get, list, watch, create, update, patch, delete]
+network:
+  allowFrom: [ssp-observe]

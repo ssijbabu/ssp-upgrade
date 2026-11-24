@@ -1,0 +1,35 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: clusters
+spec:
+  version: 1.0.0
+  displayName: Clusters
+  description: Teams request clusters through Git; SSP provisions them with Cluster API providers and registers them with OCM.
+  owner: platform-team
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: identity, version: ">=1.0.0", optional: true}
+  planes:
+    control:
+      chart: chart/
+      crds: [kubernetesclusters.clusters.ssp.io, clustertypes.clusters.ssp.io, clusterproviderregistrations.clusters.ssp.io]
+      api: {service: ssp-clusters, port: 8080, basePath: /clusters/v1}
+      notices:
+        - {group: clusters.ssp.io, version: v1beta2, resource: kubernetesclusters}
+        - {group: clusters.ssp.io, version: v1beta2, resource: clustertypes}
+        - {group: addon.open-cluster-management.io, version: v1alpha1, resource: managedclusteraddons}
+    experience:
+      views: [portal/views/*.yaml]
+      docs: docs/
+  uninstall:
+    blockWhile:
+      - {group: clusters.ssp.io, version: v1beta2, resource: kubernetesclusters}
+    keep: [kubernetesclusters.clusters.ssp.io, clustertypes.clusters.ssp.io]
+  privileged:
+    - reason: Creates Cluster API objects, OCM managed clusters and cluster sets, and the importer's access.
+      apiGroups: [cluster.x-k8s.io, controlplane.cluster.x-k8s.io, bootstrap.cluster.x-k8s.io, addons.cluster.x-k8s.io, cluster.open-cluster-management.io, rbac.authorization.k8s.io]
+      resources: ["*"]
+      verbs: ["*"]

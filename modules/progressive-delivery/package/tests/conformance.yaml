@@ -1,0 +1,11 @@
+# What tools/conformance checks for progressive-delivery (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: progressive-delivery
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true
+contracts:
+  sections: [releasebinding.progressive-delivery]
+  hooks: [progressive-delivery.canary]

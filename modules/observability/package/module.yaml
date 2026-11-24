@@ -1,0 +1,28 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: observability
+spec:
+  version: 1.0.0
+  displayName: Observability
+  description: Logs and metrics from every cluster, by application, component and environment.
+  owner: sre
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+  config:
+    defaults:
+      stores: {mode: bundled}
+  planes:
+    control:
+      chart: chart/
+      api: {service: ssp-observability, port: 8080, basePath: /observability/v1}
+    data:
+      addOns:
+        - {name: ssp-telemetry, template: addons/ssp-telemetry.yaml}
+    experience:
+      views: [portal/views/*.yaml]
+      cli: cli/commands.yaml
+      docs: docs/
+  uninstall:
+    blockWhile: []

@@ -1,0 +1,38 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: production-stack
+spec:
+  version: 1.0.0
+  displayName: Production stack
+  description: Production on its own hub - release export and import, release lines, adoption, the production view.
+  owner: operators
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: supply-chain, version: ">=1.0.0", optional: true}
+      - {name: clusters, version: ">=1.0.0", optional: true}
+  config:
+    secretRefs:
+      - {name: pr-hub-reader, description: "Read-only kubeconfig of the pr hub (key value)"}
+      - {name: git-token, description: "Git host token that may open pull requests to the releases repository (key token)"}
+  planes:
+    control:
+      chart: chart/
+      crds: [productionlinks.production.ssp.io]
+      api: {service: ssp-production-stack, port: 8080, basePath: /production/v1}
+      extensions:
+        sections:
+          - {kind: ReleaseBinding, name: production-stack, schema: extensions/releasebinding.schema.yaml}
+      renderHooks:
+        - {name: line, phase: PreRender, order: 5, when: "has(binding.spec.extensions) && has(binding.spec.extensions['production-stack'])"}
+        - name: adopt
+          phase: PostRender
+          order: 900
+          when: "has(binding.spec.extensions) && has(binding.spec.extensions['production-stack'])"
+          kinds: ["*"]
+    experience:
+      views: [portal/views/*.yaml]
+      cli: cli/commands.yaml
+      docs: docs/

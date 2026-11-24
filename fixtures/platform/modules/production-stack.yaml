@@ -1,0 +1,14 @@
+# The production-stack module on this hub (ADR-012). Change the version in a pull request to upgrade it;
+# set enabled: false (or delete this file) to remove it.
+apiVersion: ssp.io/v1alpha1
+kind: Module
+metadata:
+  name: production-stack
+spec:
+  source:
+    oci: oci://kind-registry:5000/ssp-modules/production-stack
+    version: 1.0.0
+  enabled: true
+  secretRefs:
+    pr-hub-reader: {name: pr-hub-reader, namespace: ssp-system}
+    git-token: {name: gitea-operator-token, namespace: ssp-system}

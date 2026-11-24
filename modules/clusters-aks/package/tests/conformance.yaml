@@ -1,0 +1,8 @@
+# What tools/conformance checks for clusters-aks (plan architecture 08).
+apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: clusters-aks
+install:
+  timeoutSeconds: 300
+removal:
+  refusedWhileInUse: true

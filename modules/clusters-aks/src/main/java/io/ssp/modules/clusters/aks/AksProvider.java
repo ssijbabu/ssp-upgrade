@@ -1,5 +1,8 @@
 package io.ssp.modules.clusters.aks;
 
+import io.ssp.modules.clusters.api.CapiObjects;
+import io.ssp.modules.clusters.api.ClusterProvider;
+
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.ssp.modules.clusters.api.ClusterSize;

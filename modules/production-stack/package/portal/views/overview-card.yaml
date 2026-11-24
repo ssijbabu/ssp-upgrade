@@ -1,0 +1,23 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: production-stack.overview-card}
+spec:
+  slot: component.overview.card@v1
+  title: Production
+  order: 20
+  data:
+    rows: {api: "/view?application={application}", live: {interval: 30}}
+  layout:
+    - type: facts
+      from: rows
+      filter: "component == '{component}'"
+      empty: Not in production.
+      items:
+        - {label: Runs, value: "{release}", format: code}
+        - {label: Waiting, value: "{pendingRelease}", format: code}
+        - {label: Previous, value: "{previousRelease}", format: code}
+        - {label: State, value: "{state}", format: status}
+    - type: actions
+      items:
+        - {label: Export te's release to production, icon: upload, confirm: "Open a pull request that exports the release running in te?", action: {method: POST, api: "/applications/{application}/components/{component}/export", body: {from: te}}}
+        - {label: Roll back production, icon: undo, confirm: "Open a pull request that rolls production back to the previous release?", action: {method: POST, api: "/applications/{application}/components/{component}/rollback"}}

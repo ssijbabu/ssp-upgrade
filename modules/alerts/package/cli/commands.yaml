@@ -1,0 +1,12 @@
+apiVersion: cli.ssp.io/v1
+kind: Commands
+module: alerts
+commands:
+  - name: alerts list
+    args: [{name: component, required: true}]
+    flags: [{name: environment, short: e}]
+    request: {method: GET, api: "/applications/{app}/components/{component}/alerts?environment={environment}"}
+    output: {table: {columns: [state, name, environment, severity, summary]}}
+  - name: incidents list
+    request: {method: GET, api: "/incidents?application={app}"}
+    output: {table: {columns: [severity, component, environment, message, lastSeen]}}

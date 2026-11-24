@@ -1,0 +1,64 @@
+# Hub write limits for application delivery (KEP "From ReleaseBinding to ManifestWork", plan
+# week 5). In every app-<application> namespace:
+#   1. only SSP may create, change or delete Placements and ManifestWorkReplicaSets
+#      (OCM's hub controllers may update them, for finalizers; Kubernetes may delete them with
+#      the namespace);
+#   2. a ManifestWorkReplicaSet's executor must be the ServiceAccount ssp-app-<application> in the
+#      application's namespace on the cluster.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: ssp-app-namespace-delivery
+  labels: {ssp.io/managed: "true"}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cluster.open-cluster-management.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE, DELETE]
+        resources: [placements]
+      - apiGroups: [work.open-cluster-management.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE, DELETE]
+        resources: [manifestworkreplicasets]
+  matchConditions:
+    - name: application-namespace
+      expression: "request.namespace.startsWith('app-')"
+  variables:
+    - name: application
+      expression: "request.namespace.substring(4)"
+    - name: user
+      expression: "request.userInfo.username"
+    - name: isSSP
+      expression: "variables.user == 'system:serviceaccount:ssp-system:ssp-core'"
+    - name: isSystem
+      expression: >-
+        variables.user.startsWith('system:serviceaccount:open-cluster-management-hub:')
+        || variables.user == 'system:serviceaccount:kube-system:namespace-controller'
+        || variables.user == 'system:serviceaccount:kube-system:generic-garbage-collector'
+  validations:
+    - expression: "variables.isSSP || (variables.isSystem && request.operation != 'CREATE')"
+      messageExpression: >-
+        'only SSP may write ' + request.kind.kind + 's in application namespaces; '
+        + variables.user + ' may not (change the application through Git instead)'
+      reason: Forbidden
+    - expression: >-
+        request.operation == 'DELETE' || request.kind.kind != 'ManifestWorkReplicaSet'
+        || (has(object.spec.manifestWorkTemplate) && has(object.spec.manifestWorkTemplate.executor)
+            && object.spec.manifestWorkTemplate.executor.subject.type == 'ServiceAccount'
+            && object.spec.manifestWorkTemplate.executor.subject.serviceAccount.name == 'ssp-app-' + variables.application
+            && object.spec.manifestWorkTemplate.executor.subject.serviceAccount.namespace == variables.application)
+      messageExpression: >-
+        'a ManifestWorkReplicaSet in ' + request.namespace + ' must run as ServiceAccount '
+        + variables.application + '/ssp-app-' + variables.application
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: ssp-app-namespace-delivery
+  labels: {ssp.io/managed: "true"}
+spec:
+  policyName: ssp-app-namespace-delivery
+  validationActions: [Deny]

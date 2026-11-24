@@ -1,0 +1,37 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: supply-chain
+spec:
+  version: 1.0.0
+  displayName: Supply chain
+  description: Signed images, image policy on clusters, and reproducible rebuilds before production.
+  owner: security
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+    modules:
+      - {name: build, version: ">=1.0.0"}
+  planes:
+    control:
+      chart: chart/
+      crds: [rebuildpolicies.supplychain.ssp.io]
+      api: {service: ssp-supply-chain, port: 8080, basePath: /supply-chain/v1}
+      readinessGates:
+        - {condition: supplychain.ssp.io/Rebuilt, when: "binding.spec.environment == 'pr'", timeoutSeconds: 3600}
+      renderHooks:
+        - {name: rebuild, phase: PreRender, order: 20, timeoutSeconds: 10}
+      notices:
+        - {group: supplychain.ssp.io, version: v1, resource: rebuildpolicies}
+    data:
+      addOns:
+        - {name: ssp-image-policy, template: addons/ssp-image-policy.yaml}
+    build:
+      addOns:
+        - {name: ssp-build-signing, template: addons/ssp-build-signing.yaml, clusterTypes: [local-build]}
+    experience:
+      views: [portal/views/*.yaml]
+      forms: [portal/forms/*.yaml]
+  uninstall:
+    blockWhile:
+      - {group: supplychain.ssp.io, version: v1, resource: rebuildpolicies}

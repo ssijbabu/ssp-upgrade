@@ -3,8 +3,6 @@ package io.ssp.modules.identity;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
-import io.ssp.modules.clusters.api.KubernetesCluster;
-import io.ssp.modules.clusters.api.CapiObjects;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,16 +47,14 @@ public final class IdentityObjects {
   }
 
   /** The hub's registration entry for a cluster's SPIRE server. */
-  public static GenericKubernetesResource spireServerEntry(
-      KubernetesCluster cluster, String trustDomain) {
-    String name = cluster.getMetadata().getName();
+  public static GenericKubernetesResource spireServerEntry(String name, String trustDomain) {
     GenericKubernetesResource entry = new GenericKubernetesResource();
     entry.setApiVersion("spire.spiffe.io/v1alpha1");
     entry.setKind("ClusterStaticEntry");
     entry.setMetadata(
         new ObjectMetaBuilder()
             .withName(entryName(name))
-            .withLabels(new LinkedHashMap<>(CapiObjects.labels(cluster)))
+            .withLabels(new LinkedHashMap<>(java.util.Map.of("ssp.io/cluster", name, "ssp.io/module", "identity")))
             .build());
     Map<String, Object> spec = new LinkedHashMap<>();
     spec.put("spiffeID", serverId(trustDomain, name));

@@ -1,0 +1,21 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: build.builds-page}
+spec:
+  slot: page@v1
+  title: Builds
+  path: builds
+  nav: {title: Builds, icon: build, order: 30}
+  data:
+    builds: {api: "/builds", live: {notices: [buildruns], interval: 30}}
+  layout:
+    - type: table
+      from: builds
+      empty: No builds yet.
+      columns:
+        - {title: Application, value: "{application}", link: "/ssp/applications/{application}"}
+        - {title: Component, value: "{component}", link: "/ssp/applications/{application}/components/{component}/m/build/build"}
+        - {title: Build, value: "{name}"}
+        - {title: Commit, value: "{revision}", format: short}
+        - {title: State, value: "{phase}", format: status}
+        - {title: Started, value: "{startedAt}", format: relative-time}

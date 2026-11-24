@@ -1,12 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Core's platform content, and the modules this hub enables (ADR-012). Every other platform kind,
+# add-on and cluster type comes with the module that owns it.
 resources:
-  - cluster-classes
-  - cluster-types
   - addons
   - component-types
   - traits
   - application-types
-  - build-templates
-  - endpoint-types
-  - resource-types
+  - modules

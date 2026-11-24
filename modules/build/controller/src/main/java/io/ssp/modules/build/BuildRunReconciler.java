@@ -1,5 +1,8 @@
 package io.ssp.modules.build;
 
+import io.ssp.modules.build.api.BuildSpec;
+import io.ssp.sdk.Extensions;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -21,8 +24,6 @@ import io.ssp.modules.build.api.BuildRun;
 import io.ssp.modules.build.api.BuildRunStatus;
 import io.ssp.modules.build.api.BuildTemplate;
 import io.ssp.api.v1alpha1.Component;
-import io.ssp.api.v1alpha1.ComponentSpec;
-import io.ssp.api.v1alpha1.ComponentStatus;
 import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.Constants;
 import io.ssp.api.v1alpha1.Workload;
@@ -44,7 +45,15 @@ import org.jboss.logging.Logger;
 @ControllerConfiguration(name = "buildrun")
 @RBACRule(
     apiGroups = Constants.GROUP,
-    resources = {"buildtemplates", "workloads", "components", "applications"},
+    resources = {"workloads", "components", "applications"},
+    verbs = {"get", "list", "watch"})
+@RBACRule(
+    apiGroups = "build.ssp.io",
+    resources = {"buildtemplates", "buildruns", "buildruns/status"},
+    verbs = {"get", "list", "watch", "create", "patch", "update"})
+@RBACRule(
+    apiGroups = "source.toolkit.fluxcd.io",
+    resources = "gitrepositories",
     verbs = {"get", "list", "watch"})
 @RBACRule(
     apiGroups = Constants.GROUP,
@@ -127,12 +136,14 @@ public class BuildRunReconciler implements Reconciler<BuildRun>, Cleaner<BuildRu
     Component component =
         client.resources(Component.class).inNamespace(ns).withName(run.getSpec().component).get();
     // A rebuild of an exported release carries its build; there is no Component in this stack.
-    ComponentSpec.Build build =
+    BuildSpec build =
         run.getSpec().build != null
             ? run.getSpec().build
-            : component == null ? null : component.getSpec().build;
+            : component == null
+                ? null
+                : Extensions.get(component.getSpec().extensions, BuildSpec.SECTION, BuildSpec.class);
     if (build == null) {
-      return failed(run, "component " + run.getSpec().component + " has no spec.build");
+      return failed(run, "component " + run.getSpec().component + " has no spec.extensions.build");
     }
     BuildTemplate template = client.resources(BuildTemplate.class).withName(build.template).get();
     if (template == null) {
@@ -289,7 +300,7 @@ public class BuildRunReconciler implements Reconciler<BuildRun>, Cleaner<BuildRu
     patch.setAdditionalProperty(
         "spec", Map.of("component", run.getSpec().component, "container", Map.of("image", image)));
     client
-        .genericKubernetesResources("ssp.io/v1alpha1", "Workload")
+        .genericKubernetesResources("ssp.io/v1beta2", "Workload")
         .inNamespace(ns)
         .resource(patch)
         .fieldManager(FIELD_MANAGER)
@@ -303,11 +314,7 @@ public class BuildRunReconciler implements Reconciler<BuildRun>, Cleaner<BuildRu
 
   private void setLatest(Component component, BuildRun run) {
     try {
-      ComponentStatus cs =
-          component.getStatus() == null ? new ComponentStatus() : component.getStatus();
-      cs.latestBuild = run.getMetadata().getName();
-      component.setStatus(cs);
-      client.resource(component).patchStatus();
+      BuildStatus.update(client, component, s -> s.latestBuild = run.getMetadata().getName());
     } catch (RuntimeException e) {
       LOG.debugf(
           "could not record the latest build of %s: %s",

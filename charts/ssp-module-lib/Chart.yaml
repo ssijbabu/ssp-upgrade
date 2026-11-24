@@ -1,0 +1,5 @@
+apiVersion: v2
+name: ssp-module-lib
+description: What every SSP module chart is made of (ADR-011) - controller, service, permissions, network policy.
+type: library
+version: 1.0.0

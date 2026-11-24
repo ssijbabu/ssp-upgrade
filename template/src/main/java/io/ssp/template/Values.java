@@ -18,9 +18,9 @@ import java.util.TreeMap;
 /** Converts between Jackson trees and the Java values cel-java evaluates over. */
 public final class Values {
 
-  static final JsonNodeFactory JSON = JsonNodeFactory.instance;
+  public static final JsonNodeFactory JSON = JsonNodeFactory.instance;
 
-  static final ObjectMapper MAPPER = new ObjectMapper();
+  public static final ObjectMapper MAPPER = new ObjectMapper();
 
   private Values() {}
 

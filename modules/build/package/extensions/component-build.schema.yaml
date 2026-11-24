@@ -1,0 +1,8 @@
+type: object
+required: [template]
+properties:
+  template: {type: string, description: "The BuildTemplate"}
+  repository: {type: string, description: "Git URL the build cluster can read; the application's repository when omitted"}
+  path: {type: string, description: "Folder of the source (the build context)"}
+  branch: {type: string, description: "Branch to build on every push (default main)"}
+  parameters: {type: object, x-kubernetes-preserve-unknown-fields: true}

@@ -2,10 +2,6 @@ package io.ssp.modules.observability;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.fabric8.kubernetes.api.model.authentication.TokenReview;
-import io.fabric8.kubernetes.api.model.authentication.TokenReviewBuilder;
-import io.fabric8.kubernetes.api.model.authorization.v1.SubjectAccessReview;
-import io.fabric8.kubernetes.api.model.authorization.v1.SubjectAccessReviewBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -35,12 +31,12 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 /**
  * The observer API (plan week 22): a component's logs and metrics across every cluster it runs on,
  * from the stack's observability backends (Loki, Prometheus), for people allowed to see the
- * application. The caller sends its own bearer token in {@code X-SSP-Token} (the API server's
- * service proxy does not pass {@code Authorization} on); SSP checks it (TokenReview) and asks the
- * hub whether that user may read the application's release bindings (SubjectAccessReview). Hub RBAC
+ * application. The caller is the portal user (signed header) or a hub user (bearer token in {@code
+ * X-SSP-Token}); the module asks the hub whether that user may read the application's release
+ * bindings (SubjectAccessReview). Hub RBAC
  * therefore decides who sees which logs.
  */
-@Path("/observer/v1/applications/{application}/components/{component}")
+@Path("/observability/v1/applications/{application}/components/{component}")
 @Produces(MediaType.APPLICATION_JSON)
 public class ObserverResource {
 
@@ -140,83 +136,6 @@ public class ObserverResource {
     return out;
   }
 
-  /**
-   * One alert rule of the component in one environment, as the stack's Prometheus evaluates it:
-   * inactive, pending (the condition holds, not yet for long enough) or firing.
-   */
-  public record AlertRule(
-      String name,
-      String environment,
-      String expr,
-      Double forSeconds,
-      String severity,
-      String summary,
-      String state,
-      String health,
-      String lastError,
-      String activeAt,
-      String value) {}
-
-  /** The component's alert rules (from its alert-rules trait) and their state now. */
-  @GET
-  @Path("/alerts")
-  public List<AlertRule> alerts(
-      @HeaderParam("X-SSP-Token") String token,
-      @PathParam("application") String application,
-      @PathParam("component") String component,
-      @QueryParam("environment") String environment) {
-    authorize(token, application);
-    check(component);
-    if (environment != null && !environment.isBlank()) {
-      check(environment);
-    }
-    return alertRules(
-        get(prometheus + "/api/v1/rules?type=alert"), application, component, environment);
-  }
-
-  /** The rules of Prometheus' /api/v1/rules answer that belong to the component. */
-  static List<AlertRule> alertRules(
-      JsonNode rules, String application, String component, String environment) {
-    List<AlertRule> out = new ArrayList<>();
-    for (JsonNode group : rules.path("data").path("groups")) {
-      for (JsonNode r : group.path("rules")) {
-        JsonNode l = r.path("labels");
-        if (!application.equals(l.path("ssp_application").asText())
-            || !component.equals(l.path("ssp_component").asText())) {
-          continue;
-        }
-        String env = l.path("ssp_environment").asText();
-        if (environment != null && !environment.isBlank() && !environment.equals(env)) {
-          continue;
-        }
-        // The most advanced instance decides: firing over pending.
-        String activeAt = null;
-        String value = null;
-        for (JsonNode a : r.path("alerts")) {
-          if (activeAt == null || "firing".equals(a.path("state").asText())) {
-            activeAt = a.path("activeAt").asText(null);
-            value = a.path("value").asText(null);
-          }
-        }
-        out.add(
-            new AlertRule(
-                r.path("name").asText(),
-                env,
-                r.path("query").asText(),
-                r.has("duration") ? r.path("duration").asDouble() : null,
-                l.path("severity").asText(null),
-                r.path("annotations").path("summary").asText(null),
-                r.path("state").asText("inactive"),
-                r.path("health").asText(null),
-                r.path("lastError").asText(null),
-                activeAt,
-                value));
-      }
-    }
-    out.sort(java.util.Comparator.comparing(AlertRule::environment).thenComparing(AlertRule::name));
-    return out;
-  }
-
   /** Loki and Prometheus label selector (OTLP attributes with dots become underscores). */
   static String selector(String application, String component, String environment, String op) {
     check(application);
@@ -248,43 +167,21 @@ public class ObserverResource {
     return out;
   }
 
-  /** The caller must be allowed to read the application's release bindings on the hub. */
-  void authorize(String token, String application) {
+  @jakarta.ws.rs.core.Context jakarta.ws.rs.container.ContainerRequestContext request;
+
+  /**
+   * The caller (verified by the SDK's filter: portal user or hub token) must be allowed to read the
+   * application's release bindings on the hub.
+   */
+  void authorize(String unusedToken, String application) {
     check(application);
-    if (token == null || token.isBlank()) {
-      throw new WebApplicationException(
-          "send your bearer token in X-SSP-Token", Response.Status.UNAUTHORIZED);
-    }
-    TokenReview review =
-        client
-            .resource(new TokenReviewBuilder().withNewSpec().withToken(token).endSpec().build())
-            .create();
-    if (review.getStatus() == null || !Boolean.TRUE.equals(review.getStatus().getAuthenticated())) {
-      throw new WebApplicationException("the token is not valid", Response.Status.UNAUTHORIZED);
-    }
-    var user = review.getStatus().getUser();
-    SubjectAccessReview sar =
-        client
-            .resource(
-                new SubjectAccessReviewBuilder()
-                    .withNewSpec()
-                    .withUser(user.getUsername())
-                    .withGroups(user.getGroups())
-                    .withUid(user.getUid())
-                    .withNewResourceAttributes()
-                    .withNamespace("app-" + application)
-                    .withGroup("ssp.io")
-                    .withResource("releasebindings")
-                    .withVerb("get")
-                    .endResourceAttributes()
-                    .endSpec()
-                    .build())
-            .create();
-    if (sar.getStatus() == null || !Boolean.TRUE.equals(sar.getStatus().getAllowed())) {
-      throw new WebApplicationException(
-          user.getUsername() + " may not read application " + application,
-          Response.Status.FORBIDDEN);
-    }
+    io.ssp.sdk.Access.require(
+        client,
+        io.ssp.sdk.ModuleApiFilter.caller(request),
+        "get",
+        "ssp.io",
+        "releasebindings",
+        "app-" + application);
   }
 
   private JsonNode get(String url) {

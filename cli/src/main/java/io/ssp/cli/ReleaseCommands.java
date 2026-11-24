@@ -1,5 +1,7 @@
 package io.ssp.cli;
 
+import io.ssp.modules.resources.api.Resource;
+
 import io.fabric8.kubernetes.api.model.ObjectMeta;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;

@@ -1,0 +1,45 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-alerting-policy
+  title: Alerting policy
+  description: Whether alert rules are evaluated in an environment and whether firing alerts open incidents. Opens a pull request to the platform repository.
+  tags: [ssp, alerts]
+spec:
+  owner: group:default/platform-engineers
+  type: platform
+  parameters:
+    - title: Alerting policy
+      required: [environment]
+      properties:
+        environment:
+          title: Environment
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$'
+        body:
+          title: Settings
+          type: string
+          ui:widget: textarea
+          default: "  rules: true\n  incidents: false"
+  steps:
+    - id: pr
+      name: Open a pull request to the platform repository
+      action: ssp:gitea:pull-request
+      input:
+        repo: platform
+        branch: alerting-policy-${{ parameters.environment }}
+        title: Alerting policy for ${{ parameters.environment }}
+        kustomize: true
+        path: alerting-policies/${{ parameters.environment }}.yaml
+        content: |
+          apiVersion: alerts.ssp.io/v1
+          kind: AlertingPolicy
+          metadata:
+            name: ${{ parameters.environment }}
+          spec:
+            targetRef: {kind: Environment, name: ${{ parameters.environment }}}
+${{ parameters.body | dump }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}

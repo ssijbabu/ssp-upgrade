@@ -1,0 +1,19 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: resources.application-section}
+spec:
+  slot: application.section@v1
+  title: Resources
+  order: 20
+  data:
+    resources: {api: "/applications/{application}/resources", live: {notices: [resources], interval: 30}}
+  layout:
+    - type: table
+      from: resources
+      empty: The application declares no resources.
+      columns:
+        - {title: Resource, value: "{name}"}
+        - {title: Type, value: "{type}"}
+        - {title: Environment, value: "{environment}"}
+        - {title: State, value: "{state}", format: status}
+        - {title: Message, value: "{message}"}

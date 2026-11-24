@@ -1,0 +1,7 @@
+apiVersion: cli.ssp.io/v1
+kind: Commands
+module: resources
+commands:
+  - name: resource list
+    request: {method: GET, api: "/applications/{app}/resources"}
+    output: {table: {columns: [name, type, environment, state]}}

@@ -1,0 +1,25 @@
+# Checks every cluster request against its ClusterType (was core's webhook).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: ssp-module-clusters
+  annotations:
+    cert-manager.io/inject-ca-from: {{ .Values.ssp.namespace }}/ssp-clusters-webhook
+webhooks:
+  - name: kubernetesclusters.clusters.ssp.io
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+    rules:
+      - apiGroups: ["clusters.ssp.io"]
+        apiVersions: ["*"]
+        resources: ["kubernetesclusters"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        scope: Cluster
+    clientConfig:
+      service:
+        name: ssp-clusters-webhook
+        namespace: {{ .Values.ssp.namespace }}
+        path: /admission/kubernetesclusters
+        port: 443

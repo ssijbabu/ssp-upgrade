@@ -1,5 +1,7 @@
 package io.ssp.modules.clusters;
 
+import io.ssp.sdk.SemVer;
+
 import io.ssp.modules.clusters.api.ClusterType;
 import io.ssp.api.v1alpha1.Constants;
 import io.ssp.modules.clusters.api.KubernetesCluster;

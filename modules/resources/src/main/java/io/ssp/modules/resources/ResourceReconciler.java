@@ -24,7 +24,6 @@ import io.ssp.sdk.Apply;
 import io.ssp.sdk.OcmObjects;
 import io.ssp.template.ApplicationRenderer;
 import io.ssp.template.Budget;
-import io.ssp.template.ResourceTypeRenderer;
 import io.ssp.template.TemplateException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -46,9 +45,9 @@ import org.jboss.logging.Logger;
 @RBACRule(apiGroups = "authentication.k8s.io", resources = "tokenreviews", verbs = "create")
 @RBACRule(apiGroups = "authorization.k8s.io", resources = "subjectaccessreviews", verbs = "create")
 @RBACRule(
-    apiGroups = Constants.GROUP,
-    resources = {"clusterresourcetypes"},
-    verbs = {"get", "list", "watch"})
+    apiGroups = "resources.ssp.io",
+    resources = {"clusterresourcetypes", "resources", "resources/status"},
+    verbs = {"get", "list", "watch", "patch", "update"})
 @io.javaoperatorsdk.operator.processing.retry.GradualRetry(
     maxAttempts = 50,
     initialInterval = 2000,

@@ -1,5 +1,8 @@
 package io.ssp.e2e;
 
+import io.ssp.modules.clusters.api.ClusterType;
+import io.ssp.modules.clusters.api.KubernetesCluster;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

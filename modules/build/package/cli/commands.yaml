@@ -1,0 +1,20 @@
+apiVersion: cli.ssp.io/v1
+kind: Commands
+module: build
+commands:
+  - name: build run
+    summary: Start a build of a component (at a commit, or the latest one Flux fetched)
+    args: [{name: component, required: true}]
+    flags: [{name: revision, description: Commit to build}]
+    request: {method: POST, api: "/applications/{app}/components/{component}/builds", body: {revision: "{revision}"}}
+    output: {table: {columns: [name, revision, phase]}}
+  - name: build list
+    summary: Builds of the application, newest first
+    args: [{name: component, required: true}]
+    request: {method: GET, api: "/applications/{app}/components/{component}/builds"}
+    output: {table: {columns: [name, revision, phase, startedAt, image]}}
+  - name: build logs
+    summary: Logs of a build's workflow pods
+    args: [{name: build, required: true}]
+    request: {method: GET, api: "/applications/{app}/builds/{build}/logs"}
+    output: {logs: {from: log, prefix: "{pod}/{container}"}}

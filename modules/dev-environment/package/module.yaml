@@ -1,0 +1,17 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: dev-environment
+spec:
+  version: 1.0.0
+  displayName: Local development
+  description: Local registry and demo data for a laptop hub. Never on a shared hub.
+  owner: platform-team
+  maturity: stable
+  stacks: [local]
+  requires:
+    core: ">=1.0.0 <2.0.0"
+  planes:
+    data:
+      addOns:
+        - {name: ssp-local-registry, template: addons/ssp-local-registry.yaml}

@@ -329,6 +329,13 @@ public class ReleaseBindingReconciler implements Reconciler<ReleaseBinding> {
     toRender = withEnv(toRender, pre.env);
     String deployed = pre.rename != null ? pre.rename : component;
     name = Delivery.name(deployed, b.getSpec().environment);
+    // PostRender hooks render under the same name (release lines).
+    pre.inputs.put(
+        "core",
+        io.fabric8.kubernetes.client.utils.Serialization.jsonMapper()
+            .createObjectNode()
+            .put("deployedAs", deployed)
+            .put("component", component));
 
     status.release = releaseName;
     status.pendingRelease = null;

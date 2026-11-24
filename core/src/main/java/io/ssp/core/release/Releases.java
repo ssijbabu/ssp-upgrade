@@ -161,25 +161,7 @@ public final class Releases {
       String application,
       String environment,
       ReleaseBindingSpec.Overrides overrides) {
-    ComponentReleaseSpec s = release.getSpec();
-    ClusterComponentTypeSpec type =
-        CANONICAL.convertValue(s.componentType.spec, ClusterComponentTypeSpec.class);
-    Map<String, ClusterTraitSpec> traits = new LinkedHashMap<>();
-    for (ComponentReleaseSpec.FrozenTrait t : s.traits) {
-      traits.put(t.name, CANONICAL.convertValue(t.spec, ClusterTraitSpec.class));
-    }
-    List<TraitInstance> instances = s.traitInstances == null ? List.of() : s.traitInstances;
-    return new ComponentRenderer.Input(
-        application,
-        s.component,
-        environment,
-        s.componentType.name,
-        type,
-        traits,
-        s.parameters,
-        instances,
-        s.workload,
-        overrides);
+    return ComponentRenderer.inputOf(release, application, environment, overrides);
   }
 
   /** Object sections merge field by field (the hook's fields win); anything else is replaced. */
