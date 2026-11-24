@@ -6,6 +6,6 @@ metadata:
   name: alerts
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/alerts
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/alerts
     version: 1.0.0
   enabled: true

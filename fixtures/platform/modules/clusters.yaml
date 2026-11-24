@@ -6,6 +6,6 @@ metadata:
   name: clusters
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/clusters
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/clusters
     version: 1.0.0
   enabled: true

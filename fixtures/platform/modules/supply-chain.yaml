@@ -6,6 +6,6 @@ metadata:
   name: supply-chain
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/supply-chain
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/supply-chain
     version: 1.0.0
   enabled: true

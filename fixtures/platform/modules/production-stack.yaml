@@ -6,7 +6,7 @@ metadata:
   name: production-stack
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/production-stack
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/production-stack
     version: 1.0.0
   enabled: true
   secretRefs:

@@ -6,6 +6,6 @@ metadata:
   name: observability
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/observability
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/observability
     version: 1.0.0
   enabled: true

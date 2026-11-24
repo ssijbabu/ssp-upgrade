@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""ssp-module: package, publish, sign, check and start SSP modules (ADR-011).
+
+  ssp-module init <name> [--dir DIR]           a new module from the template (out of tree too)
+  ssp-module verify <package-dir>               static checks of module.yaml and the files it names
+  ssp-module package <package-dir> [--build]    chart (with CRDs) and folder layers in dist/
+  ssp-module push <package-dir> <oci-repo>      oras push of what package made; prints the digest
+  ssp-module sign <oci-repo>@<digest> --key K   cosign sign
+  ssp-module core-chart                         core's CRDs (v1alpha1, v1beta1 served; v1beta2) into charts/ssp-core/crds
+
+A module package is the folder with module.yaml (modules/<name>/package in this repository).
+Needs: python3 with PyYAML, helm, oras, cosign (sign), mvn (package --build).
+"""
+import argparse
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+
+import yaml
+
+MANIFEST = 'application/vnd.ssp.module.manifest.v1+yaml'
+CHART = 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
+FOLDER = 'application/vnd.ssp.module.folder.v1.tar+gzip'
+FOLDERS = ['addons', 'platform', 'portal', 'cli', 'observability', 'docs', 'tests', 'extensions', 'migrations']
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SLOTS = {'nav.item', 'page', 'home.card', 'application.section', 'component.tab', 'component.overview.card',
+         'environment.card.fact', 'environment.card.action', 'release.row.fact', 'cluster.tab',
+         'platform.section', 'create.template', 'header.action'}
+BLOCKS = {'facts', 'table', 'status', 'logs', 'chart', 'graph', 'actions', 'callout', 'markdown', 'tabs',
+          'section', 'columns', 'detail'}
+
+
+def run(*cmd, cwd=None):
+    print('+', ' '.join(cmd), file=sys.stderr)
+    return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def load(pkg):
+    with open(os.path.join(pkg, 'module.yaml')) as f:
+        return yaml.safe_load(f)
+
+
+def expand(pkg, patterns):
+    out = []
+    for p in patterns or []:
+        out += sorted(glob.glob(os.path.join(pkg, p), recursive=True))
+    return out
+
+
+def verify(pkg):
+    """Problems with a package, as a list of strings (empty: fine)."""
+    problems = []
+    try:
+        d = load(pkg)
+    except (OSError, yaml.YAMLError) as e:
+        return [f'module.yaml: {e}']
+    if d.get('kind') != 'ModuleDefinition':
+        problems.append('module.yaml: kind must be ModuleDefinition')
+    spec = d.get('spec') or {}
+    import re
+    if not re.match(r'^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$', str(spec.get('version', ''))):
+        problems.append('spec.version must be semver')
+    planes = spec.get('planes') or {}
+    control = planes.get('control') or {}
+    if control.get('chart') and not os.path.isdir(os.path.join(pkg, control['chart'])):
+        problems.append(f"planes.control.chart: {control['chart']} not found")
+    for s in (control.get('extensions') or {}).get('sections', []):
+        if s.get('schema') and not os.path.exists(os.path.join(pkg, s['schema'])):
+            problems.append(f"section {s['kind']}.{s['name']}: schema {s['schema']} not found")
+    group_prefixes = set()
+    for g in control.get('readinessGates', []):
+        if '/' not in g.get('condition', ''):
+            problems.append(f"readiness gate {g.get('condition')} must be prefixed with the module's API group")
+        group_prefixes.add(g['condition'].split('/')[0])
+    for h in control.get('renderHooks', []):
+        if h.get('phase') not in ('Freeze', 'PreRender', 'PostRender'):
+            problems.append(f"render hook {h.get('name')}: phase must be Freeze, PreRender or PostRender")
+        if not control.get('api'):
+            problems.append(f"render hook {h.get('name')} needs planes.control.api")
+    for plane in ('data', 'build'):
+        for a in (planes.get(plane) or {}).get('addOns', []):
+            if not os.path.exists(os.path.join(pkg, a['template'])):
+                problems.append(f"add-on {a['name']}: {a['template']} not found")
+    exp = planes.get('experience') or {}
+    for v in expand(pkg, exp.get('views')):
+        problems += [f'{os.path.relpath(v, pkg)}: {p}' for p in verify_view(yaml.safe_load(open(v)))]
+    for f in expand(pkg, exp.get('forms')):
+        t = yaml.safe_load(open(f))
+        if t.get('kind') != 'Template':
+            problems.append(f'{os.path.relpath(f, pkg)}: forms are scaffolder Templates')
+    if exp.get('cli'):
+        c = os.path.join(pkg, exp['cli'])
+        if not os.path.exists(c):
+            problems.append(f"experience.cli: {exp['cli']} not found")
+        else:
+            for cmd in (yaml.safe_load(open(c)) or {}).get('commands', []):
+                if 'name' not in cmd or ('request' not in cmd and 'exec' not in cmd):
+                    problems.append(f"{exp['cli']}: every command needs a name and a request or exec")
+    for k in expand(pkg, (spec.get('platform') or {}).get('kinds')):
+        for doc in yaml.safe_load_all(open(k)):
+            if doc and not doc.get('kind'):
+                problems.append(f'{os.path.relpath(k, pkg)}: a document without kind')
+    return problems
+
+
+def verify_view(v):
+    problems = []
+    if (v or {}).get('kind') != 'View':
+        return ['kind must be View']
+    s = v.get('spec') or {}
+    slot = str(s.get('slot', '')).split('@')[0]
+    if slot not in SLOTS:
+        problems.append(f'unknown slot {s.get("slot")}')
+    def blocks(layout, where):
+        for b in layout or []:
+            if b.get('type') not in BLOCKS:
+                problems.append(f'{where}: unknown block {b.get("type")}')
+            for k in ('layout', 'blocks'):
+                if k in b:
+                    blocks(b[k], where + '/' + b.get('type', '?'))
+    blocks(s.get('layout'), 'layout')
+    return problems
+
+
+def package(pkg, build):
+    d = load(pkg)
+    name = d['metadata']['name']
+    version = d['spec']['version']
+    dist = os.path.join(pkg, 'dist')
+    shutil.rmtree(dist, ignore_errors=True)
+    os.makedirs(dist)
+    problems = verify(pkg)
+    if problems:
+        sys.exit('\n'.join(['refusing to package:'] + problems))
+    module_dir = os.path.dirname(os.path.abspath(pkg))
+    if build and os.path.exists(os.path.join(module_dir, 'pom.xml')):
+        run(os.path.join(ROOT, 'mvnw'), '-q', '-f', os.path.join(module_dir, 'pom.xml'), '-am', '-DskipTests',
+            'package', '-Dquarkus.container-image.build=true', cwd=ROOT)
+    chart = (d['spec'].get('planes', {}).get('control') or {}).get('chart')
+    if chart:
+        chart_dir = os.path.join(pkg, chart)
+        for crd in glob.glob(os.path.join(module_dir, '**', 'target', 'kubernetes', '*-v1.yml'), recursive=True):
+            group = os.path.basename(crd).split('.', 1)[1].rsplit('-v1.yml', 1)[0]
+            if not group.startswith('ssp.io'):
+                shutil.copy(crd, os.path.join(chart_dir, 'crds', os.path.basename(crd)))
+        run('helm', 'dependency', 'build', chart_dir)
+        run('helm', 'package', chart_dir, '--version', version, '--app-version', version, '-d', dist)
+    shutil.copy(os.path.join(pkg, 'module.yaml'), os.path.join(dist, 'module.yaml'))
+    annotations = {}
+    for folder in FOLDERS:
+        src = os.path.join(pkg, folder)
+        if os.path.isdir(src):
+            out = os.path.join(dist, f'{folder}.tgz')
+            with tarfile.open(out, 'w:gz') as tar:
+                tar.add(src, arcname=folder)
+            annotations[f'{folder}.tgz'] = {'io.ssp.folder': folder}
+    with open(os.path.join(dist, 'annotations.json'), 'w') as f:
+        json.dump(annotations, f)
+    print(f'packaged {name} {version} in {dist}')
+
+
+def push(pkg, repo):
+    d = load(pkg)
+    version = d['spec']['version']
+    dist = os.path.join(pkg, 'dist')
+    files = [f'module.yaml:{MANIFEST}']
+    for t in glob.glob(os.path.join(dist, '*.tgz')):
+        base = os.path.basename(t)
+        files.append(f'{base}:{FOLDER if base[:-4] in FOLDERS else CHART}')
+    import re
+    host = repo.split('/', 1)[0]
+    plain = bool(re.match(r'^(localhost|[0-9.]+|[A-Za-z0-9-]+)(:[0-9]+)?$', host)) or '.svc' in host or host.endswith('.local')
+    args = ['oras', 'push', f'{repo}:{version}', '--artifact-type', 'application/vnd.ssp.module.v1',
+            '--annotation-file', 'annotations.json'] + (['--plain-http'] if plain else []) + files
+    out = run(*args, cwd=dist)
+    for line in out.splitlines():
+        if line.startswith('Digest:'):
+            print(line.split()[1])
+            return
+    print(out)
+
+
+def sign(ref, key):
+    run('cosign', 'sign', '--yes', '--key', key, '--tlog-upload=false', ref)
+
+
+INIT_FILES = {
+    'package/module.yaml': '''apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: {name}
+spec:
+  version: 0.1.0
+  displayName: {name}
+  description: What the {name} module does.
+  maturity: experimental
+  requires:
+    core: ">=1.0.0 <2.0.0"
+  planes:
+    control:
+      chart: chart/
+      api: {{service: ssp-{name}, port: 8080, basePath: /{name}/v1}}
+    experience:
+      views: [portal/views/*.yaml]
+''',
+    'package/chart/Chart.yaml': '''apiVersion: v2
+name: ssp-module-{name}
+type: application
+version: 0.1.0
+dependencies:
+  - name: ssp-module-lib
+    version: 1.0.0
+    repository: oci://ghcr.io/ssp/charts
+''',
+    'package/chart/values.yaml': '''ssp: {{module: {name}, version: "0.1.0", namespace: ssp-module-{name}, modules: ""}}
+image: {{repository: ssp/ssp-module-{name}, tag: ""}}
+controller: {{enabled: true}}
+network: {{allowFrom: []}}
+env: {{}}
+rbac: {{rules: []}}
+''',
+    'package/chart/templates/module.yaml': '{{{{ include "ssp-module.all" . }}}}\n',
+    'package/chart/crds/.keep': '',
+    'package/portal/views/overview-card.yaml': '''apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {{name: {name}.overview-card}}
+spec:
+  slot: component.overview.card@v1
+  title: {name}
+  data:
+    info: {{api: "/applications/{{application}}/components/{{component}}"}}
+  layout:
+    - {{type: facts, from: info, items: [{{label: Status, value: "{{status}}", format: status}}]}}
+''',
+    'package/tests/conformance.yaml': '''apiVersion: conformance.ssp.io/v1
+kind: Conformance
+module: {name}
+install: {{timeoutSeconds: 300}}
+''',
+    'src/main/java/io/ssp/modules/{pkg}/Resource.java': '''package io.ssp.modules.{pkg};
+
+import io.fabric8.kubernetes.client.KubernetesClient;
+import io.ssp.sdk.Access;
+import io.ssp.sdk.ModuleApiFilter;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import java.util.Map;
+
+/** The {name} module API (ADR-013 contract 9). */
+@Path("/{name}/v1")
+@Produces(MediaType.APPLICATION_JSON)
+public class Resource {{
+  private final KubernetesClient client;
+
+  @Context ContainerRequestContext request;
+
+  public Resource(KubernetesClient client) {{
+    this.client = client;
+  }}
+
+  @GET
+  @Path("/applications/{{application}}/components/{{component}}")
+  public Map<String, String> info(@PathParam("application") String application, @PathParam("component") String component) {{
+    Access.readApplication(client, ModuleApiFilter.caller(request), application);
+    return Map.of("status", "Ready");
+  }}
+}}
+''',
+    'src/main/resources/application.properties': '''quarkus.application.name=ssp-module-{name}
+quarkus.http.port=8080
+quarkus.container-image.group=ssp
+quarkus.container-image.name=ssp-module-{name}
+ssp.module.user-key-file=/etc/ssp/portal-user-key/key
+''',
+    'pom.xml': '''<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.ssp.modules</groupId>
+  <artifactId>ssp-module-{name}</artifactId>
+  <version>0.1.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <quarkus.version>3.39.5</quarkus.version>
+    <ssp.sdk.version>1.0.0</ssp.sdk.version>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>io.quarkus.platform</groupId><artifactId>quarkus-bom</artifactId><version>${{quarkus.version}}</version><type>pom</type><scope>import</scope></dependency>
+      <dependency><groupId>io.quarkus.platform</groupId><artifactId>quarkus-operator-sdk-bom</artifactId><version>${{quarkus.version}}</version><type>pom</type><scope>import</scope></dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency><groupId>io.ssp</groupId><artifactId>ssp-module-sdk</artifactId><version>${{ssp.sdk.version}}</version></dependency>
+    <dependency><groupId>io.ssp</groupId><artifactId>ssp-api</artifactId><version>${{ssp.sdk.version}}</version></dependency>
+    <dependency><groupId>io.quarkiverse.operatorsdk</groupId><artifactId>quarkus-operator-sdk</artifactId></dependency>
+    <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-rest-jackson</artifactId></dependency>
+    <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-smallrye-health</artifactId></dependency>
+    <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-container-image-jib</artifactId></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>io.quarkus.platform</groupId><artifactId>quarkus-maven-plugin</artifactId><version>${{quarkus.version}}</version>
+        <extensions>true</extensions>
+        <executions><execution><goals><goal>build</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
+''',
+    '.github/workflows/module.yaml': '''name: module
+on: {{push: {{tags: ["v*"]}}}}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions: {{id-token: write, packages: write, contents: read}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./mvnw -q package -Dquarkus.container-image.push=true
+      - run: ssp-module package package && ssp-module push package oci://ghcr.io/${{{{ github.repository_owner }}}}/ssp-modules/{name}
+      - run: ssp-module conformance package
+''',
+}
+
+
+def init(name, where):
+    pkg = name.replace('-', '')
+    root = os.path.join(where, f'ssp-module-{name}')
+    for path, text in INIT_FILES.items():
+        p = os.path.join(root, path.format(name=name, pkg=pkg))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w') as f:
+            f.write(text.format(name=name, pkg=pkg))
+    print(f'created {root}')
+
+
+def core_chart():
+    crds = sorted(glob.glob(os.path.join(ROOT, 'core', 'target', 'kubernetes', '*.ssp.io-v1.yml')))
+    if not crds:
+        sys.exit('build core first: ./mvnw -pl core -am package')
+    out = os.path.join(ROOT, 'charts', 'ssp-core', 'crds')
+    subprocess.run([sys.executable, os.path.join(ROOT, 'hack', 'v1beta2-crds.py'), *crds,
+                    '--legacy', os.path.join(ROOT, 'config', 'crd-legacy'), '--out', out], check=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='ssp-module')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    p = sub.add_parser('init'); p.add_argument('name'); p.add_argument('--dir', default='.')
+    p = sub.add_parser('verify'); p.add_argument('package')
+    p = sub.add_parser('package'); p.add_argument('package'); p.add_argument('--build', action='store_true')
+    p = sub.add_parser('push'); p.add_argument('package'); p.add_argument('repository')
+    p = sub.add_parser('sign'); p.add_argument('reference'); p.add_argument('--key', required=True)
+    sub.add_parser('core-chart')
+    a = ap.parse_args()
+    if a.cmd == 'init':
+        init(a.name, a.dir)
+    elif a.cmd == 'verify':
+        problems = verify(a.package)
+        print('\n'.join(problems) if problems else 'ok')
+        sys.exit(1 if problems else 0)
+    elif a.cmd == 'package':
+        package(a.package, a.build)
+    elif a.cmd == 'push':
+        push(a.package, a.repository.removeprefix('oci://'))
+    elif a.cmd == 'sign':
+        sign(a.reference.removeprefix('oci://'), a.key)
+    elif a.cmd == 'core-chart':
+        core_chart()
+
+
+if __name__ == '__main__':
+    main()

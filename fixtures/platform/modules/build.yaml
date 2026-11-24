@@ -6,6 +6,6 @@ metadata:
   name: build
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/build
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/build
     version: 1.0.0
   enabled: true

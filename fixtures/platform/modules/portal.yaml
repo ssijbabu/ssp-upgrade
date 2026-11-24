@@ -6,6 +6,6 @@ metadata:
   name: portal
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/portal
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/portal
     version: 1.0.0
   enabled: true

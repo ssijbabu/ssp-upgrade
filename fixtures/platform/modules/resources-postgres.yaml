@@ -6,6 +6,6 @@ metadata:
   name: resources-postgres
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/resources-postgres
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/resources-postgres
     version: 1.0.0
   enabled: true

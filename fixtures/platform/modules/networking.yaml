@@ -6,6 +6,6 @@ metadata:
   name: networking
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/networking
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/networking
     version: 1.0.0
   enabled: true

@@ -6,7 +6,7 @@ metadata:
   name: progressive-delivery
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/progressive-delivery
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/progressive-delivery
     version: 1.0.0
   enabled: true
   allowCode: true

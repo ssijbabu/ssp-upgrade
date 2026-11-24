@@ -6,6 +6,6 @@ metadata:
   name: dev-environment
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/dev-environment
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/dev-environment
     version: 1.0.0
   enabled: true

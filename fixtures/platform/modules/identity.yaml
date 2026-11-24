@@ -6,7 +6,7 @@ metadata:
   name: identity
 spec:
   source:
-    oci: oci://kind-registry:5000/ssp-modules/identity
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/identity
     version: 1.0.0
   enabled: true
   config:

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Creates the local hub and everything SSP needs on it:
+# Creates the local hub: prerequisites, SSP core, and the modules the platform repository lists
+# (ADR-010, ADR-012):
 #   kind cluster "hub" -> OCM hub (ClusterImporter, ManifestWorkReplicaSet) -> Cluster API with the
-#   Docker provider (and cert-manager) -> Gitea with the fixture repositories -> Flux -> SSP.
+#   Docker provider (and cert-manager; the clusters-local module needs it) -> Gitea with the fixture
+#   repositories -> local registry -> Flux -> core chart -> module artifacts published and signed ->
+#   Flux applies modules/*.yaml from the platform repository -> the module manager installs them.
 # Rerunning it is safe; finished steps are skipped or reapplied.
-#   --no-ssp   stop before building and deploying SSP (for working on SSP with quarkus:dev)
+#   --no-ssp            stop before core (for working on SSP with quarkus:dev)
+#   --modules a,b,c     enable only these modules (core-only: --modules core)
 # SSP_STACK=pr hack/kind-up.sh creates the production hub pr-hub instead (plan week 12); the np hub
 # must exist, because its Gitea holds every repository.
 source "$(dirname "$0")/lib.sh"
@@ -11,7 +15,15 @@ source "$(dirname "$0")/lib.sh"
 need kind kubectl clusteradm clusterctl flux docker git
 
 deploy_ssp=true
-[[ ${1:-} == --no-ssp ]] && deploy_ssp=false
+modules=""
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --no-ssp) deploy_ssp=false ;;
+    --modules) modules=$2; shift ;;
+    *) die "unknown option $1" ;;
+  esac
+  shift
+done
 
 if ! kind get clusters | grep -qx "$HUB_CLUSTER"; then
   log "Creating kind cluster $HUB_CLUSTER ($KIND_NODE_IMAGE)"
@@ -62,16 +74,18 @@ else
 fi
 log "Local image registry (builds push here; clusters pull it as localhost:5000)"
 hub apply -f "$ROOT/hack/manifests/registry.yaml" >/dev/null
-"$ROOT/hack/identity.sh"
-"$ROOT/hack/observe.sh"
 "$ROOT/hack/flux.sh"
 if $deploy_ssp; then
-  "$ROOT/hack/deploy-ssp.sh"
-  # Flux applies the platform (ClusterTypes, ClusterClasses, add-ons) on its own schedule; wait for
-  # it so that the end-to-end tests can start as soon as this script returns.
+  "$ROOT/hack/deploy-core.sh"
+  "$ROOT/hack/publish-modules.sh"
+  [[ -n $modules ]] && "$ROOT/hack/select-modules.sh" "$modules"
+  # Flux applies the platform repository (core's kinds and modules/*.yaml) on its own schedule;
+  # wait for it and for every enabled module, so the end-to-end tests can start right away.
   log "Waiting for Flux to apply the platform repository"
   hub wait -n flux-system kustomization/platform --for=condition=Ready --timeout=10m >/dev/null
-  [[ $STACK == pr ]] && "$ROOT/hack/pr-stack.sh"
+  log "Waiting for the modules"
+  hub wait module --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m >/dev/null || \
+    warn "not every module is Ready: kubectl get modules"
 fi
 
 log "Local $STACK hub ready (context $HUB_CONTEXT). Gitea: http://localhost:${GITEA_HOST_PORT} (credentials in .local/gitea.env)"
