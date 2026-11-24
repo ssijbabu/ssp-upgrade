@@ -34,6 +34,13 @@ public final class StatusExtensions {
         target.getMetadata().getNamespace() == null
             ? ops.resource(patch)
             : ops.inNamespace(target.getMetadata().getNamespace()).resource(patch);
-    ref.subresource("status").fieldManager("ssp-module-" + module).forceConflicts().serverSideApply();
+    ref.subresource("status")
+        .patch(
+            new io.fabric8.kubernetes.client.dsl.base.PatchContext.Builder()
+                .withPatchType(io.fabric8.kubernetes.client.dsl.base.PatchType.SERVER_SIDE_APPLY)
+                .withFieldManager("ssp-module-" + module)
+                .withForce(true)
+                .build(),
+            patch);
   }
 }

@@ -176,7 +176,6 @@ public final class ComponentCommands {
                         component.getSpec().parameters,
                         component.getSpec().traits,
                         workload == null ? null : workload.getSpec(),
-                        env == null ? null : env.getSpec().gateway,
                         rb == null ? null : rb.getSpec().overrides),
                     budget);
         for (ObjectNode o : out) {

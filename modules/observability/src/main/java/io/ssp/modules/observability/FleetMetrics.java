@@ -7,7 +7,6 @@ import io.micrometer.core.instrument.MultiGauge;
 import io.micrometer.core.instrument.Tags;
 import io.quarkus.scheduler.Scheduled;
 import io.ssp.api.v1alpha1.Conditions;
-import io.ssp.modules.clusters.api.KubernetesCluster;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.sdk.OcmObjects;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -66,12 +65,18 @@ public class FleetMetrics {
   void refresh() {
     try {
       Map<List<String>, Integer> byPhase = new TreeMap<>(FleetMetrics::compare);
-      for (KubernetesCluster c : client.resources(KubernetesCluster.class).list().getItems()) {
-        String phase =
-            c.getStatus() == null || c.getStatus().getPhase() == null
-                ? "Unknown"
-                : c.getStatus().getPhase().name();
-        byPhase.merge(List.of(phase), 1, Integer::sum);
+      // Cluster requests are the clusters module's; none when it is not enabled.
+      try {
+        for (GenericKubernetesResource c :
+            client.genericKubernetesResources("clusters.ssp.io/v1beta2", "KubernetesCluster").list().getItems()) {
+          Object st = c.getAdditionalProperties().get("status");
+          Object phase = st instanceof Map<?, ?> m ? m.get("phase") : null;
+          byPhase.merge(List.of(phase == null ? "Unknown" : String.valueOf(phase)), 1, Integer::sum);
+        }
+      } catch (io.fabric8.kubernetes.client.KubernetesClientException e) {
+        if (e.getCode() != 404) {
+          throw e;
+        }
       }
       clusters.register(rows(byPhase, "phase"), true);
 

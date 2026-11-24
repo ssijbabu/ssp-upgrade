@@ -19,18 +19,18 @@ class OcmObjectsTest {
 
   @Test
   void clusterSetsFollowTeamSharedAndPlatform() {
-    assertThat(OcmObjects.clusterSet(Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1")))
+    assertThat(ClusterRegistrations.clusterSet(Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1")))
         .isEqualTo("team-payments");
-    assertThat(OcmObjects.clusterSet(Fixtures.cluster("shared-te", "shared", "te", "v1.36.1")))
+    assertThat(ClusterRegistrations.clusterSet(Fixtures.cluster("shared-te", "shared", "te", "v1.36.1")))
         .isEqualTo("shared-te");
-    assertThat(OcmObjects.clusterSet(Fixtures.cluster("np-build", "platform", "dv", "v1.36.1")))
+    assertThat(ClusterRegistrations.clusterSet(Fixtures.cluster("np-build", "platform", "dv", "v1.36.1")))
         .isEqualTo("platform-np");
   }
 
   @Test
   void managedClusterIsAcceptedAndLabelled() {
     GenericKubernetesResource mc =
-        OcmObjects.managedCluster(Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1"));
+        ClusterRegistrations.managedCluster(Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1"));
     assertThat(mc.getMetadata().getName()).isEqualTo("payments-dv");
     assertThat(mc.getMetadata().getNamespace()).isNull();
     assertThat(mc.getMetadata().getLabels())
@@ -44,7 +44,7 @@ class OcmObjectsTest {
   @Test
   void importerMayReadOnlyTheOneKubeconfigSecret() {
     var objects =
-        OcmObjects.importerAccess(
+        ClusterRegistrations.importerAccess(
             Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1"), "payments-dv");
     Role role = (Role) objects.get(0);
     RoleBinding binding = (RoleBinding) objects.get(1);

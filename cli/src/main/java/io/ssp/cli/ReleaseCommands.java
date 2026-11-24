@@ -1,7 +1,5 @@
 package io.ssp.cli;
 
-import io.ssp.modules.resources.api.Resource;
-
 import io.fabric8.kubernetes.api.model.ObjectMeta;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -99,17 +97,19 @@ public class ReleaseCommands {
                 + "; use the kubectl-ssp version production runs");
         return 2;
       }
-      if (r.getSpec().build != null && r.getSpec().build.repository == null) {
+      io.ssp.modules.build.api.BuildSpec buildSpec = build(r);
+      if (buildSpec != null && buildSpec.repository == null) {
         // Production rebuilds from Git, so the release must say which repository.
         io.ssp.api.v1alpha1.Application app =
             client.resources(io.ssp.api.v1alpha1.Application.class).withName(application).get();
         if (app != null && app.getSpec().repository != null) {
-          r.getSpec().build.repository = app.getSpec().repository.url;
+          buildSpec.repository = app.getSpec().repository.url;
+          r.getSpec().extensions.put(
+              io.ssp.modules.build.api.BuildSpec.SECTION,
+              io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(buildSpec));
         }
       }
-      if (r.getSpec().sourceCommit == null
-          || r.getSpec().build == null
-          || r.getSpec().build.repository == null) {
+      if (r.getSpec().sourceCommit == null || buildSpec == null || buildSpec.repository == null) {
         System.err.println(
             "error: release "
                 + release
@@ -195,9 +195,10 @@ public class ReleaseCommands {
     @Override
     public Integer call() throws Exception {
       String ns = Constants.APPLICATION_NAMESPACE_PREFIX + application;
-      io.ssp.modules.resources.api.Resource r =
+      // Resources are the resources module's kind (resources.ssp.io).
+      io.fabric8.kubernetes.api.model.GenericKubernetesResource r =
           client
-              .resources(io.ssp.modules.resources.api.Resource.class)
+              .genericKubernetesResources("resources.ssp.io/v1beta2", "Resource")
               .inNamespace(ns)
               .withName(resource)
               .get();
@@ -205,7 +206,8 @@ public class ReleaseCommands {
         System.err.println("error: no Resource " + resource + " in " + ns);
         return 2;
       }
-      String target = name != null ? name : resourceName(resource, r.getSpec().environment, to);
+      Map<String, Object> rspec = spec(r);
+      String target = name != null ? name : resourceName(resource, String.valueOf(rspec.get("environment")), to);
       String file = "apps/" + application + "/resources/" + target + ".yaml";
       String result =
           new GitRepo(repo)
@@ -213,9 +215,9 @@ public class ReleaseCommands {
                   Map.of(file, existing -> exportedResource(r, target, ns, to)),
                   "export/" + target,
                   base,
-                  "Resource " + target + " (" + r.getSpec().type + ") in " + to,
+                  "Resource " + target + " (" + rspec.get("type") + ") in " + to,
                   "Creates "
-                      + r.getSpec().type
+                      + rspec.get("type")
                       + " "
                       + target
                       + " in "
@@ -223,7 +225,7 @@ public class ReleaseCommands {
                       + ", as "
                       + resource
                       + " is in "
-                      + r.getSpec().environment
+                      + rspec.get("environment")
                       + ".",
                   !noPush);
       System.out.println(result);
@@ -240,29 +242,41 @@ public class ReleaseCommands {
 
   /** The Resource for production: same type and parameters, the target environment, retained. */
   static String exportedResource(
-      io.ssp.modules.resources.api.Resource r, String name, String ns, String to) {
-    io.ssp.modules.resources.api.Resource out = new io.ssp.modules.resources.api.Resource();
-    out.setMetadata(
-        new ObjectMetaBuilder()
-            .withName(name)
-            .withNamespace(ns)
-            .withAnnotations(
-                Map.of(
-                    Constants.ANNOTATION_EXPORTED_FROM,
-                    "np",
-                    Constants.ANNOTATION_EXPORT_SCHEMA,
-                    SCHEMA))
-            .build());
-    io.ssp.modules.resources.api.ResourceSpec spec = new io.ssp.modules.resources.api.ResourceSpec();
-    spec.type = r.getSpec().type;
-    spec.environment = to;
-    spec.parameters = r.getSpec().parameters;
+      io.fabric8.kubernetes.api.model.GenericKubernetesResource r, String name, String ns, String to) {
+    Map<String, Object> from = spec(r);
+    Map<String, Object> spec = new java.util.LinkedHashMap<>();
+    spec.put("type", from.get("type"));
+    spec.put("environment", to);
+    if (from.get("parameters") != null) {
+      spec.put("parameters", from.get("parameters"));
+    }
     // Production data outlives the file: removing it from releases-pr does not drop the database.
-    spec.deletionPolicy = "Retain";
-    out.setSpec(spec);
-    return "# Exported with kubectl ssp release export-resource.\n"
-        + Serialization.asYaml(out).replaceFirst("^---\n", "");
+    spec.put("deletionPolicy", "Retain");
+    Map<String, Object> out = new java.util.LinkedHashMap<>();
+    out.put("apiVersion", "resources.ssp.io/v1beta2");
+    out.put("kind", "Resource");
+    out.put("metadata", Map.of(
+        "name", name,
+        "namespace", ns,
+        "annotations", Map.of(Constants.ANNOTATION_EXPORTED_FROM, "np", Constants.ANNOTATION_EXPORT_SCHEMA, SCHEMA)));
+    out.put("spec", spec);
+    return io.fabric8.kubernetes.client.utils.Serialization.asYaml(out).replaceFirst("^---\n", "");
   }
+
+  @SuppressWarnings("unchecked")
+  static Map<String, Object> spec(io.fabric8.kubernetes.api.model.GenericKubernetesResource r) {
+    Object s = r.getAdditionalProperties().get("spec");
+    return s instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+  }
+
+  /** The build section frozen in a release (v1beta2: spec.extensions.build). */
+  static io.ssp.modules.build.api.BuildSpec build(io.ssp.api.v1alpha1.ComponentRelease r) {
+    var node = r.getSpec().extensions == null ? null : r.getSpec().extensions.get(io.ssp.modules.build.api.BuildSpec.SECTION);
+    return node == null
+        ? null
+        : io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().convertValue(node, io.ssp.modules.build.api.BuildSpec.class);
+  }
+
 
   /** The schemas the target repository accepts ({@code exportSchemas:} in schema.yaml), or null. */
   static String acceptedSchemas(Path repo) throws java.io.IOException {
@@ -339,10 +353,11 @@ public class ReleaseCommands {
     sb.append("| Application | ").append(application).append(" |\n");
     sb.append("| Component | ").append(r.getSpec().component).append(" |\n");
     sb.append("| Source commit | `").append(r.getSpec().sourceCommit).append("` |\n");
+    io.ssp.modules.build.api.BuildSpec buildSpec = build(r);
     sb.append("| Build | template `")
-        .append(r.getSpec().build.template)
+        .append(buildSpec == null ? "" : buildSpec.template)
         .append("`, path `")
-        .append(r.getSpec().build.path == null ? "." : r.getSpec().build.path)
+        .append(buildSpec == null || buildSpec.path == null ? "." : buildSpec.path)
         .append("` |\n");
     sb.append("| Image in ")
         .append(from)

@@ -460,11 +460,11 @@ public class KubernetesClusterReconciler
    * Cluster API reports it provisioned.
    */
   private void register(KubernetesCluster cluster, String namespace) {
-    apply.apply(client, OcmObjects.managedClusterSet(OcmObjects.clusterSet(cluster)));
-    for (HasMetadata access : OcmObjects.importerAccess(cluster, namespace)) {
+    apply.apply(client, ClusterRegistrations.managedClusterSet(ClusterRegistrations.clusterSet(cluster)));
+    for (HasMetadata access : ClusterRegistrations.importerAccess(cluster, namespace)) {
       apply.apply(client, access);
     }
-    apply.apply(client, OcmObjects.managedCluster(cluster));
+    apply.apply(client, ClusterRegistrations.managedCluster(cluster));
   }
 
   private void markDeleting(KubernetesCluster cluster, String message) {

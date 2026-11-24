@@ -26,6 +26,10 @@
       <artifactId>ssp-build-api</artifactId>
     </dependency>
     <dependency>
+      <groupId>io.ssp</groupId>
+      <artifactId>ssp-template</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.quarkiverse.operatorsdk</groupId>
       <artifactId>quarkus-operator-sdk</artifactId>
     </dependency>
