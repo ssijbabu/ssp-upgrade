@@ -3,7 +3,9 @@
 # everything is rebuilt from Git, except the identity roots. A backup is therefore
 #   git/<repo>.bundle      every repository in the Gitea organisation (all branches)
 #   identity/*.yaml        the ssp-identity Secrets: SPIRE root, add-on CA, Fulcio CA, TSA key
-#   snapshot/*.yaml        SSP's objects as they were (for comparison after a restore, not applied)
+#   snapshot/*.yaml        SSP's objects as they were (core, module framework and module kinds;
+#                          for comparison after a restore, not applied)
+#   modules/*.yaml         each module's Flux HelmRelease and OCIRepository (what version ran)
 # The identity Secrets are keys: keep the backup encrypted and access-controlled (production:
 # they are in Key Vault, and this part is not needed).
 #   hack/backup.sh <directory>        (SSP_STACK=pr for the production hub)
@@ -30,7 +32,18 @@ for s in spire-upstream-ca spire-agent-ca fulcio-ca tsa-signer; do
     > "$dir/identity/$s.yaml" || rm -f "$dir/identity/$s.yaml"
 done
 chmod 600 "$dir"/identity/*.yaml 2>/dev/null || true
-for kind in kubernetesclusters applications environments promotionpaths componentreleases releasebindings components workloads buildruns; do
+for kind in applications environments promotionpaths componentreleases releasebindings components workloads \
+    modules moduledefinitions moduletrusts extensionschemas renderhooks noticesources; do
   hub get "$kind.ssp.io" -A -o yaml > "$dir/snapshot/$kind.yaml" 2>/dev/null || true
+done
+# Module kinds (ADR-010) and what the module manager installed per module.
+for kind in kubernetesclusters.clusters.ssp.io clustertypes.clusters.ssp.io buildruns.build.ssp.io \
+    resources.resources.ssp.io alertingpolicies.alerts.ssp.io environmentgateways.networking.ssp.io \
+    rebuildpolicies.supplychain.ssp.io productionlinks.production.ssp.io; do
+  hub get "$kind" -A -o yaml > "$dir/snapshot/$kind.yaml" 2>/dev/null || true
+done
+mkdir -p "$dir/modules"
+for ns in $(hub get ns -l ssp.io/managed=true -o name | sed 's|namespace/||' | grep '^ssp-module-' || true); do
+  hub -n "$ns" get helmreleases.helm.toolkit.fluxcd.io,ocirepositories.source.toolkit.fluxcd.io -o yaml > "$dir/modules/$ns.yaml" 2>/dev/null || true
 done
 log "Backup of the $STACK hub in $dir (identity keys included: keep it safe)"

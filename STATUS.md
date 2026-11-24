@@ -149,3 +149,15 @@ hack/dev-clusters.sh                # payments-dv, payments-te, shared-te
 ## State on the current machine
 
 Local hub `hub` is running (context `kind-hub`) with `payments-dv`, `payments-te`, `shared-te` and the build cluster `np-build` Ready on v1.36.1, identity on the hub (`ssp-identity`) and on every cluster, environments `dv` and `te`, applications `demo-shop` and `checkout` (repository `ssp/checkout` in Gitea; `checkout-api` runs on `payments-dv`). Backstage runs locally from `../ssp-backstage` (created with `npx @backstage/create-app`, not in Git): `cd ../ssp-backstage && ./start.sh` (sets the Gitea token from `.local/gitea.env`), then http://localhost:3001/ssp/clusters (port 3001 because Gitea has 3000; settings in `app-config.local.yaml`). The SSP plugins are copied into it with `./sync-ssp-plugins.sh` (symlinks do not resolve for TypeScript, webpack or Node). Needs Node.js 24 and Yarn (`corepack enable`).
+
+## Upgrade to core and modules (ssp-upgrade plan, weeks 1-18)
+
+Code for every week is in place (see the commits "Week ..."): ADRs 0010-0014; module framework API;
+core v1beta2 with extension sections, readiness gates and the conversion webhook; the module manager;
+render hooks; modules split out with their packages and charts; portal slots, declarative views,
+module proxy and discovery; coded bundles and `@ssp/module-ui`; CLI `run` and `module`; conformance
+suite; the out-of-tree autoscaling module (`../ssp-module-autoscaling`); cut-over scripts.
+
+Not done yet: no test was run for the upgrade (unit, end-to-end, conformance), the cut-over has not
+been rehearsed, the core-only and module test stacks are not in CI, and tests written for the
+earlier layout under core/ and modules/ still use the old fields and need updating.

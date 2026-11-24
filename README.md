@@ -6,7 +6,26 @@ SSP is an internal developer platform with OpenChoreo's capabilities, built on [
 
 **Progress, pending work and how to resume:** see [STATUS.md](STATUS.md).
 
-## What is here
+## Core and modules
+
+SSP is a small **core** and **modules** (ADR-010 to ADR-014, and `ssp-upgrade/plan`). Core takes an
+application from Git to its environments on OCM-managed clusters and runs the module manager; every
+other capability (clusters, builds, supply chain, observability, alerts, networking, progressive
+delivery, resources, identity, the production stack, the portal) is a module: one signed OCI
+artifact that brings its kinds, controller, add-ons, platform kinds, portal views, forms and CLI
+commands, enabled by a `Module` object in the platform repository.
+
+| Path | Contents |
+|---|---|
+| [`core/`](core/) | Core: controllers, admission, conversion webhook, render-hook pipeline, module manager |
+| [`sdk/`](sdk/) | `ssp-module-sdk`: what modules build on |
+| [`sdk-ui/`](sdk-ui/) | `@ssp/module-ui`: what coded portal bundles build on |
+| [`modules/`](modules/) | First-party modules; each has `package/` (module.yaml, chart, views, forms, commands) |
+| [`charts/`](charts/) | `ssp-core` and the `ssp-module-lib` library chart |
+| [`tools/`](tools/) | `ssp-module` (init, verify, package, push, sign), conformance, v1beta2 migration |
+| [`hack/cutover/`](hack/cutover/) | Moving a running hub to the module layout, and back |
+
+## What is here (before the module layout)
 
 | Path | Contents |
 |---|---|

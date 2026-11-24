@@ -69,3 +69,10 @@ changes. Then upgrade the np hub, wait a day, then the pr hub, with Operator app
 - To silence an alert, use Alertmanager silences. Do not edit the team's rules; ask the team to
   change them in their repository.
 - Turn incidents on or off per environment with `spec.alerting.incidents` (fleet repository).
+
+## Modules
+
+* Each module runs in `ssp-module-<name>` (one Deployment `ssp-<name>`); logs: `kubectl -n ssp-module-<name> logs deploy/ssp-<name>`.
+* A release binding that is not Rendered with reason `ModuleUnavailable` names the module whose render hook did not answer; its failure policy is `Fail`. Fix the module, or set the hook's `failurePolicy: Ignore` in a new module version.
+* Alerts come from the alerts module (rules from the `alert-rules` trait and modules' `observability.alertRules`), incidents from its Alertmanager receiver; logs and metrics from the observability module's API.
+* `kubectl ssp run` lists the commands of the enabled modules.
