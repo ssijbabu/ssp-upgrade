@@ -24,13 +24,15 @@ import java.util.List;
  * with a certificate issued by the source's root to the source's identity (keyless). Sources marked
  * {@code insecureSkipVerify} (local development) accept unsigned artifacts.
  *
- * <p>Keyless verification checks the certificate chain, subject and issuer, but not the Rekor
- * transparency log: hubs that need that verify with the {@code cosign} CLI in CI before publishing to
- * their trusted registry.
+ * <p>Keyless signatures are verified completely ({@link Keyless}): the Rekor bundle's signed entry
+ * timestamp, that the log entry is this signature, the Fulcio certificate chain at the logged time,
+ * and the signer's subject and issuer.
  */
 public class Signatures {
   static final String SIG_ANNOTATION = "dev.cosignproject.cosign/signature";
   static final String CERT_ANNOTATION = "dev.sigstore.cosign/certificate";
+  static final String CHAIN_ANNOTATION = "dev.sigstore.cosign/chain";
+  static final String BUNDLE_ANNOTATION = "dev.sigstore.cosign/bundle";
   static final String ISSUER_OID = "1.3.6.1.4.1.57264.1.8";
   static final String ISSUER_OID_V1 = "1.3.6.1.4.1.57264.1.1";
 
@@ -69,7 +71,8 @@ public class Signatures {
     try {
       manifest = oci.manifest(sigRef);
     } catch (IOException e) {
-      throw new IOException("no signature for " + ociReference + "@" + digest + ": " + e.getMessage(), e);
+      throw new IOException(
+          "no signature for " + ociReference + "@" + digest + ": " + e.getMessage(), e);
     }
     for (JsonNode layer : manifest.path("layers")) {
       String sig = layer.path("annotations").path(SIG_ANNOTATION).asText(null);
@@ -78,25 +81,36 @@ public class Signatures {
       }
       byte[] payload = oci.blob(sigRef, layer.path("digest").asText());
       JsonNode p = Serialization.jsonMapper().readTree(payload);
-      if (!digest.equals(p.path("critical").path("image").path("docker-manifest-digest").asText())) {
+      if (!digest.equals(
+          p.path("critical").path("image").path("docker-manifest-digest").asText())) {
         continue;
       }
-      PublicKey key;
+      byte[] signature = Base64.getDecoder().decode(sig);
       if (source.key != null) {
-        key = publicKey(secret(source.key));
+        if (verifies(publicKey(secret(source.key)), payload, signature)) {
+          return;
+        }
       } else if (source.identity != null) {
-        String pem = layer.path("annotations").path(CERT_ANNOTATION).asText(null);
+        JsonNode ann = layer.path("annotations");
+        String pem = ann.path(CERT_ANNOTATION).asText(null);
         if (pem == null) {
           continue;
         }
-        X509Certificate cert = certificate(pem);
-        checkIdentity(cert, source.identity);
-        key = cert.getPublicKey();
-      } else {
-        throw new IOException("trusted source " + source.registry + " has neither a key nor an identity");
-      }
-      if (verifies(key, payload, Base64.getDecoder().decode(sig))) {
+        X509Certificate leaf =
+            Keyless.verify(
+                new Keyless.Evidence(
+                    payload,
+                    signature,
+                    pem,
+                    ann.path(CHAIN_ANNOTATION).asText(null),
+                    ann.path(BUNDLE_ANNOTATION).asText(null)),
+                Keyless.chain(secret(source.identity.roots)),
+                publicKey(secret(source.identity.rekor)));
+        checkIdentity(leaf, source.identity);
         return;
+      } else {
+        throw new IOException(
+            "trusted source " + source.registry + " has neither a key nor an identity");
       }
     }
     throw new IOException("no valid signature for " + ociReference + "@" + digest);
@@ -133,7 +147,8 @@ public class Signatures {
     }
   }
 
-  static void checkIdentity(X509Certificate cert, ModuleTrustSpec.Identity identity) throws IOException {
+  static void checkIdentity(X509Certificate cert, ModuleTrustSpec.Identity identity)
+      throws IOException {
     boolean subject = false;
     try {
       if (cert.getSubjectAlternativeNames() != null) {

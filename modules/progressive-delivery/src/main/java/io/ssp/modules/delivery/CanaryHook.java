@@ -18,8 +18,8 @@ import java.util.List;
 
 /**
  * PostRender (ADR-013 contract 6), after networking: a binding with a canary renders the canary's
- * release under {@code <component>-canary} and gives it {@code canaryWeight} percent of the
- * gateway routes (plan week 18). Declares the route kinds, which networking rendered.
+ * release under {@code <component>-canary} and gives it {@code canaryWeight} percent of the gateway
+ * routes (plan week 18). Declares the route kinds, which networking rendered.
  */
 @Path("/render/v1")
 public class CanaryHook extends RenderHookServer {
@@ -48,24 +48,33 @@ public class CanaryHook extends RenderHookServer {
 
   @Override
   protected Hooks.Response postRender(Hooks.Request request) {
-    ReleaseBinding b = Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
+    ReleaseBinding b =
+        Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
     Section s = Extensions.get(b.getSpec().extensions, MODULE, Section.class);
     if (s == null || s.traffic == null || s.traffic.canaryRelease == null) {
       return nothing();
     }
-    ComponentRelease main = Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
+    ComponentRelease main =
+        Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
     String component = main.getSpec().component;
     ComponentRelease canary =
-        client.resources(ComponentRelease.class).inNamespace(b.getMetadata().getNamespace()).withName(s.traffic.canaryRelease).get();
+        client
+            .resources(ComponentRelease.class)
+            .inNamespace(b.getMetadata().getNamespace())
+            .withName(s.traffic.canaryRelease)
+            .get();
     if (canary == null || !component.equals(canary.getSpec().component)) {
-      return failWith("CanaryReleaseNotFound", "canary release " + s.traffic.canaryRelease + " of " + component + " not found");
+      return failWith(
+          "CanaryReleaseNotFound",
+          "canary release " + s.traffic.canaryRelease + " of " + component + " not found");
     }
     int weight = s.traffic.canaryWeight == null ? 0 : s.traffic.canaryWeight;
     try {
       List<ObjectNode> canaryObjects =
           renderer.render(
               ComponentRenderer.renamed(
-                  ComponentRenderer.inputOf(canary, request.application, request.environment, b.getSpec().overrides),
+                  ComponentRenderer.inputOf(
+                      canary, request.application, request.environment, b.getSpec().overrides),
                   Canary.name(component)),
               Budget.defaults());
       Hooks.Response r = new Hooks.Response();

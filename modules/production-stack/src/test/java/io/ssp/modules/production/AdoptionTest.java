@@ -4,9 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class AdoptionTest {
@@ -28,6 +26,4 @@ class AdoptionTest {
     assertThat(out).hasSize(1);
     assertThat(out.getFirst().at("/metadata/namespace").asText()).isEqualTo("legacy");
   }
-
-
 }

@@ -1,15 +1,12 @@
 package io.ssp.modules.clusters;
 
-import io.ssp.modules.clusters.RegistrationStatus;
-import io.ssp.sdk.ApplicationPlacements;
-import io.ssp.sdk.OcmObjects;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.rbac.Role;
 import io.fabric8.kubernetes.api.model.rbac.RoleBinding;
 import io.fabric8.kubernetes.client.utils.Serialization;
+import io.ssp.sdk.ApplicationPlacements;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -18,18 +15,25 @@ class ClusterRegistrationsTest {
 
   @Test
   void clusterSetsFollowTeamSharedAndPlatform() {
-    assertThat(ClusterRegistrations.clusterSet(Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1")))
+    assertThat(
+            ClusterRegistrations.clusterSet(
+                Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1")))
         .isEqualTo("team-payments");
-    assertThat(ClusterRegistrations.clusterSet(Fixtures.cluster("shared-te", "shared", "te", "v1.36.1")))
+    assertThat(
+            ClusterRegistrations.clusterSet(
+                Fixtures.cluster("shared-te", "shared", "te", "v1.36.1")))
         .isEqualTo("shared-te");
-    assertThat(ClusterRegistrations.clusterSet(Fixtures.cluster("np-build", "platform", "dv", "v1.36.1")))
+    assertThat(
+            ClusterRegistrations.clusterSet(
+                Fixtures.cluster("np-build", "platform", "dv", "v1.36.1")))
         .isEqualTo("platform-np");
   }
 
   @Test
   void managedClusterIsAcceptedAndLabelled() {
     GenericKubernetesResource mc =
-        ClusterRegistrations.managedCluster(Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1"));
+        ClusterRegistrations.managedCluster(
+            Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1"));
     assertThat(mc.getMetadata().getName()).isEqualTo("payments-dv");
     assertThat(mc.getMetadata().getNamespace()).isNull();
     assertThat(mc.getMetadata().getLabels())

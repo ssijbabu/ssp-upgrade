@@ -122,7 +122,13 @@ class DependencyIT {
   static List<io.ssp.modules.networking.Sections.Connection> connections() {
     var st =
         io.ssp.sdk.Extensions.get(
-            client.resources(ReleaseBinding.class).inNamespace(NS).withName("shop-dv").get().getStatus().extensions,
+            client
+                .resources(ReleaseBinding.class)
+                .inNamespace(NS)
+                .withName("shop-dv")
+                .get()
+                .getStatus()
+                .extensions,
             "networking",
             io.ssp.modules.networking.Sections.Status.class);
     return st == null ? List.of() : st.connections;

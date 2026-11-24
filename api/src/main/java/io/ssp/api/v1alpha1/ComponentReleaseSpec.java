@@ -54,7 +54,8 @@ public class ComponentReleaseSpec {
   }
 
   @io.fabric8.generator.annotation.Size(max = 32)
-  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonInclude(
+      com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
   @com.fasterxml.jackson.annotation.JsonPropertyDescription(
       "Module sections frozen with the release: those of the component and workload, plus what modules added when the release was made (RenderHook phase Freeze).")
   @io.fabric8.crd.generator.annotation.PreserveUnknownFields

@@ -132,7 +132,9 @@ class EndpointIT {
     // Addresses are the networking module's report on the binding (status.extensions.networking).
     io.ssp.modules.networking.Sections.Status st =
         io.ssp.sdk.Extensions.get(
-            b.getStatus().extensions, "networking", io.ssp.modules.networking.Sections.Status.class);
+            b.getStatus().extensions,
+            "networking",
+            io.ssp.modules.networking.Sections.Status.class);
     assertThat(st.endpoints)
         .extracting(a -> a.visibility + " " + a.url)
         .containsExactlyInAnyOrder(

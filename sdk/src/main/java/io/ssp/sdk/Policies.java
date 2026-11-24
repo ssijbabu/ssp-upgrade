@@ -13,19 +13,29 @@ import java.util.function.Function;
 public final class Policies {
   private Policies() {}
 
-  /** Target of a policy: kind and name (core kinds are cluster-scoped or in the policy's namespace). */
+  /**
+   * Target of a policy: kind and name (core kinds are cluster-scoped or in the policy's namespace).
+   */
   public record TargetRef(String group, String kind, String name) {}
 
   /** The policy for the target, or null. */
   public static <P extends HasMetadata> P forTarget(
-      KubernetesClient client, Class<P> type, Function<P, TargetRef> ref, String kind, String name) {
+      KubernetesClient client,
+      Class<P> type,
+      Function<P, TargetRef> ref,
+      String kind,
+      String name) {
     List<P> matching =
         client.resources(type).inAnyNamespace().list().getItems().stream()
             .filter(p -> {
               TargetRef r = ref.apply(p);
               return r != null && kind.equals(r.kind()) && name.equals(r.name());
             })
-            .sorted(java.util.Comparator.comparing(p -> p.getMetadata().getCreationTimestamp() == null ? "" : p.getMetadata().getCreationTimestamp()))
+            .sorted(
+                java.util.Comparator.comparing(p ->
+                    p.getMetadata().getCreationTimestamp() == null
+                        ? ""
+                        : p.getMetadata().getCreationTimestamp()))
             .toList();
     return matching.isEmpty() ? null : matching.getFirst();
   }

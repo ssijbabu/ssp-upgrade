@@ -54,7 +54,9 @@ public final class IdentityObjects {
     entry.setMetadata(
         new ObjectMetaBuilder()
             .withName(entryName(name))
-            .withLabels(new LinkedHashMap<>(java.util.Map.of("ssp.io/cluster", name, "ssp.io/module", "identity")))
+            .withLabels(
+                new LinkedHashMap<>(
+                    java.util.Map.of("ssp.io/cluster", name, "ssp.io/module", "identity")))
             .build());
     Map<String, Object> spec = new LinkedHashMap<>();
     spec.put("spiffeID", serverId(trustDomain, name));

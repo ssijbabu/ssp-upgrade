@@ -88,10 +88,12 @@ public class Installer {
     }
   }
 
-  // ---- 3. Control plane --------------------------------------------------------------------------
+  // ---- 3. Control plane
+  // --------------------------------------------------------------------------
 
   /** Namespace, secrets, Flux OCIRepository and HelmRelease. Returns the release name. */
-  public String controlPlane(Module m, ModuleDefinition def, Artifact a, Map<String, String> enabledVersions) {
+  public String controlPlane(
+      Module m, ModuleDefinition def, Artifact a, Map<String, String> enabledVersions) {
     String name = m.getMetadata().getName();
     String ns = namespace(name);
     apply.apply(
@@ -120,12 +122,17 @@ public class Installer {
     repo.setAdditionalProperty(
         "spec",
         Map.of(
-            "interval", "10m",
-            "url", m.getSpec().source.oci,
-            "ref", Map.of("digest", a.digest()),
+            "interval",
+            "10m",
+            "url",
+            m.getSpec().source.oci,
+            "ref",
+            Map.of("digest", a.digest()),
             "layerSelector",
-                Map.of("mediaType", OciClient.CHART_MEDIA, "operation", "copy"),
-            "insecure", m.getSpec().source.oci.contains("localhost") || m.getSpec().source.oci.contains(".svc")));
+            Map.of("mediaType", OciClient.CHART_MEDIA, "operation", "copy"),
+            "insecure",
+            m.getSpec().source.oci.contains("localhost")
+                || m.getSpec().source.oci.contains(".svc")));
     apply.apply(client, repo);
 
     ObjectNode values = Serialization.jsonMapper().createObjectNode();
@@ -183,7 +190,8 @@ public class Installer {
     c.ready = false;
     c.message = "waiting for Flux";
     if (hr != null && hr.getAdditionalProperties().get("status") instanceof Map<?, ?> st) {
-      for (Object o : (List<Object>) ((Map<String, Object>) st).getOrDefault("conditions", List.of())) {
+      for (Object o :
+          (List<Object>) ((Map<String, Object>) st).getOrDefault("conditions", List.of())) {
         Map<String, Object> cond = (Map<String, Object>) o;
         if ("Ready".equals(cond.get("type"))) {
           c.ready = "True".equals(cond.get("status"));
@@ -194,7 +202,8 @@ public class Installer {
     return c;
   }
 
-  // ---- 4. Extensions -------------------------------------------------------------------------------
+  // ---- 4. Extensions
+  // -------------------------------------------------------------------------------
 
   public void extensions(Module m, ModuleDefinition def, Artifact a) {
     String name = m.getMetadata().getName();
@@ -253,9 +262,12 @@ public class Installer {
     }
   }
 
-  // ---- 5. Add-ons ------------------------------------------------------------------------------------
+  // ---- 5. Add-ons
+  // ------------------------------------------------------------------------------------
 
-  /** The module's add-ons on the data and build planes; a Placement per add-on with cluster types. */
+  /**
+   * The module's add-ons on the data and build planes; a Placement per add-on with cluster types.
+   */
   public List<ModuleStatus.AddOn> addOns(Module m, ModuleDefinition def, Artifact a) {
     String name = m.getMetadata().getName();
     List<ModuleStatus.AddOn> out = new ArrayList<>();
@@ -264,7 +276,8 @@ public class Installer {
     for (ModuleDefinitionSpec.AddOn addOn : all) {
       String text = a.text(addOn.template);
       if (text == null) {
-        throw new IllegalArgumentException("add-on " + addOn.name + ": " + addOn.template + " not in the artifact");
+        throw new IllegalArgumentException(
+            "add-on " + addOn.name + ": " + addOn.template + " not in the artifact");
       }
       String placement = null;
       if (!addOn.clusterTypes.isEmpty()) {
@@ -303,21 +316,27 @@ public class Installer {
                                 "matchExpressions",
                                     List.of(
                                         Map.of(
-                                            "key", Constants.LABEL_TYPE,
-                                            "operator", "In",
-                                            "values", clusterTypes))))))));
+                                            "key",
+                                            Constants.LABEL_TYPE,
+                                            "operator",
+                                            "In",
+                                            "values",
+                                            clusterTypes))))))));
     return p;
   }
 
   @SuppressWarnings("unchecked")
   static void usePlacement(GenericKubernetesResource cma, String placement) {
     Map<String, Object> spec =
-        (Map<String, Object>) cma.getAdditionalProperties().computeIfAbsent("spec", k -> new LinkedHashMap<>());
+        (Map<String, Object>)
+            cma.getAdditionalProperties().computeIfAbsent("spec", k -> new LinkedHashMap<>());
     spec.put(
         "installStrategy",
         Map.of(
-            "type", "Placements",
-            "placements", List.of(Map.of("name", placement, "namespace", ADDONS_NAMESPACE))));
+            "type",
+            "Placements",
+            "placements",
+            List.of(Map.of("name", placement, "namespace", ADDONS_NAMESPACE))));
   }
 
   @SuppressWarnings("unchecked")
@@ -327,7 +346,8 @@ public class Installer {
     try {
       for (GenericKubernetesResource mca :
           client
-              .genericKubernetesResources("addon.open-cluster-management.io/v1alpha1", "ManagedClusterAddOn")
+              .genericKubernetesResources(
+                  "addon.open-cluster-management.io/v1alpha1", "ManagedClusterAddOn")
               .inAnyNamespace()
               .list()
               .getItems()) {
@@ -337,7 +357,8 @@ public class Installer {
         s.clusters++;
         Object st = mca.getAdditionalProperties().get("status");
         if (st instanceof Map<?, ?> map) {
-          for (Object o : (List<Object>) ((Map<String, Object>) map).getOrDefault("conditions", List.of())) {
+          for (Object o :
+              (List<Object>) ((Map<String, Object>) map).getOrDefault("conditions", List.of())) {
             Map<String, Object> c = (Map<String, Object>) o;
             if ("Available".equals(c.get("type")) && "True".equals(c.get("status"))) {
               s.available++;
@@ -353,7 +374,8 @@ public class Installer {
     return s;
   }
 
-  // ---- 6. Platform kinds ----------------------------------------------------------------------------
+  // ---- 6. Platform kinds
+  // ----------------------------------------------------------------------------
 
   public List<String> platformKinds(Module m, ModuleDefinition def, Artifact a) {
     List<String> applied = new ArrayList<>();
@@ -367,9 +389,11 @@ public class Installer {
     return applied;
   }
 
-  // ---- 7. Observability ------------------------------------------------------------------------------
+  // ---- 7. Observability
+  // ------------------------------------------------------------------------------
 
-  public void observability(Module m, ModuleDefinition def, Artifact a, boolean observabilityEnabled) {
+  public void observability(
+      Module m, ModuleDefinition def, Artifact a, boolean observabilityEnabled) {
     if (!observabilityEnabled) {
       return;
     }
@@ -379,18 +403,33 @@ public class Installer {
       rules.put(p.replace('/', '_'), a.text(p));
     }
     if (!rules.isEmpty()) {
-      apply.apply(client, configMap("ssp-module-" + name + "-alert-rules", namespace(name), rules, Map.of(LABEL_ALERT_RULES, "true"), m));
+      apply.apply(
+          client,
+          configMap(
+              "ssp-module-" + name + "-alert-rules",
+              namespace(name),
+              rules,
+              Map.of(LABEL_ALERT_RULES, "true"),
+              m));
     }
     Map<String, String> dashboards = new LinkedHashMap<>();
     for (String p : a.expand(def.getSpec().planes.observability.dashboards)) {
       dashboards.put(p.substring(p.lastIndexOf('/') + 1), a.text(p));
     }
     if (!dashboards.isEmpty()) {
-      apply.apply(client, configMap("ssp-module-" + name + "-dashboards", namespace(name), dashboards, Map.of("grafana_dashboard", "1"), m));
+      apply.apply(
+          client,
+          configMap(
+              "ssp-module-" + name + "-dashboards",
+              namespace(name),
+              dashboards,
+              Map.of("grafana_dashboard", "1"),
+              m));
     }
   }
 
-  // ---- 8. Experience -------------------------------------------------------------------------------
+  // ---- 8. Experience
+  // -------------------------------------------------------------------------------
 
   /**
    * Views, forms, CLI commands, docs and the coded bundle, in one ConfigMap per module in {@code
@@ -427,9 +466,19 @@ public class Installer {
     }
     info.put("allowCode", m.getSpec().allowCode && x.bundle != null);
     data.put("module.json", info.toString());
-    ConfigMap cm = configMap("ssp-module-" + name + "-experience", SYSTEM_NAMESPACE, data, Map.of(LABEL_EXPERIENCE, "true"), m);
+    ConfigMap cm =
+        configMap(
+            "ssp-module-" + name + "-experience",
+            SYSTEM_NAMESPACE,
+            data,
+            Map.of(LABEL_EXPERIENCE, "true"),
+            m);
     if (x.bundle != null && a.has(x.bundle) && m.getSpec().allowCode) {
-      cm.setBinaryData(Map.of("bundle.js", java.util.Base64.getEncoder().encodeToString(a.files().get(Artifact.normalize(x.bundle)))));
+      cm.setBinaryData(
+          Map.of(
+              "bundle.js",
+              java.util.Base64.getEncoder()
+                  .encodeToString(a.files().get(Artifact.normalize(x.bundle)))));
       s.bundle = true;
     }
     apply.apply(client, cm);
@@ -449,13 +498,18 @@ public class Installer {
     return sb.toString();
   }
 
-  // ---- Removal ---------------------------------------------------------------------------------------
+  // ---- Removal
+  // ---------------------------------------------------------------------------------------
 
   /** Removes everything the module manager created for the module, in reverse order. */
   public void remove(Module m, ModuleDefinition def, Artifact a) {
     String name = m.getMetadata().getName();
     var byModule = Map.of(Constants.LABEL_MODULE, name);
-    client.configMaps().inNamespace(SYSTEM_NAMESPACE).withName("ssp-module-" + name + "-experience").delete();
+    client
+        .configMaps()
+        .inNamespace(SYSTEM_NAMESPACE)
+        .withName("ssp-module-" + name + "-experience")
+        .delete();
     if (def != null && a != null) {
       for (String path : a.expand(def.getSpec().platform.kinds)) {
         for (HasMetadata o : load(a.text(path))) {
@@ -517,7 +571,8 @@ public class Installer {
     client.namespaces().withName(namespace(module)).delete();
   }
 
-  // ---- Helpers ---------------------------------------------------------------------------------------
+  // ---- Helpers
+  // ---------------------------------------------------------------------------------------
 
   List<HasMetadata> load(String yaml) {
     return client.load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))).items();
@@ -543,7 +598,8 @@ public class Installer {
 
   private static void label(HasMetadata o, String module, Module m) {
     Map<String, String> labels =
-        new LinkedHashMap<>(o.getMetadata().getLabels() == null ? Map.of() : o.getMetadata().getLabels());
+        new LinkedHashMap<>(
+            o.getMetadata().getLabels() == null ? Map.of() : o.getMetadata().getLabels());
     labels.put(Constants.LABEL_MODULE, module);
     o.getMetadata().setLabels(labels);
     if (o.getMetadata().getNamespace() == null) {

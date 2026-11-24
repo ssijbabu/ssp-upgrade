@@ -1,13 +1,5 @@
 package io.ssp.e2e;
 
-import io.ssp.modules.build.api.BuildRun;
-import io.ssp.modules.build.api.BuildTemplate;
-import io.ssp.modules.clusters.api.ClusterType;
-import io.ssp.modules.clusters.api.KubernetesCluster;
-import io.ssp.modules.networking.api.ClusterEndpointType;
-import io.ssp.modules.resources.api.ClusterResourceType;
-import io.ssp.modules.resources.api.Resource;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;

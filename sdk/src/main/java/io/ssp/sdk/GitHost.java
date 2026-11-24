@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
- * The few Gitea calls modules need (was the portal backend's gitea.ts): read a file,
- * and open a pull request that adds or changes files in one commit.
+ * The few Gitea calls modules need (was the portal backend's gitea.ts): read a file, and open a
+ * pull request that adds or changes files in one commit.
  */
 public class GitHost {
   public record Change(String path, UnaryOperator<String> content) {}
@@ -27,7 +27,8 @@ public class GitHost {
   private final String base;
   private final String org;
   private final String token;
-  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+  private final HttpClient http =
+      HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
   public GitHost(String url, String org, String token) {
     this.base = url.replaceAll("/$", "") + "/api/v1";
@@ -36,19 +37,27 @@ public class GitHost {
   }
 
   public String file(String repo, String path) throws IOException {
-    JsonNode f = call("GET", "/repos/" + org + "/" + repo + "/contents/" + path + "?ref=main", null, true);
-    return f == null ? null : new String(Base64.getMimeDecoder().decode(f.path("content").asText()), StandardCharsets.UTF_8);
+    JsonNode f =
+        call("GET", "/repos/" + org + "/" + repo + "/contents/" + path + "?ref=main", null, true);
+    return f == null
+        ? null
+        : new String(
+            Base64.getMimeDecoder().decode(f.path("content").asText()), StandardCharsets.UTF_8);
   }
 
   String sha(String repo, String path) throws IOException {
-    JsonNode f = call("GET", "/repos/" + org + "/" + repo + "/contents/" + path + "?ref=main", null, true);
+    JsonNode f =
+        call("GET", "/repos/" + org + "/" + repo + "/contents/" + path + "?ref=main", null, true);
     return f == null ? null : f.path("sha").asText();
   }
 
-  public PullRequest pullRequest(String repo, String branch, List<Change> changes, String title, String body)
+  public PullRequest pullRequest(
+      String repo, String branch, List<Change> changes, String title, String body)
       throws IOException {
     String b = branch;
-    for (int i = 2; call("GET", "/repos/" + org + "/" + repo + "/branches/" + b, null, true) != null; i++) {
+    for (int i = 2;
+        call("GET", "/repos/" + org + "/" + repo + "/branches/" + b, null, true) != null;
+        i++) {
       b = branch + "-" + i;
     }
     ObjectNode commit = Serialization.jsonMapper().createObjectNode();
@@ -83,20 +92,25 @@ public class GitHost {
     return new PullRequest(created.path("number").asInt(), created.path("html_url").asText(), b);
   }
 
-  private JsonNode call(String method, String path, JsonNode body, boolean missingIsNull) throws IOException {
+  private JsonNode call(String method, String path, JsonNode body, boolean missingIsNull)
+      throws IOException {
     HttpRequest.Builder r =
         HttpRequest.newBuilder(URI.create(base + path))
             .timeout(Duration.ofSeconds(30))
             .header("Authorization", "token " + token)
             .header("Content-Type", "application/json");
-    r = body == null ? r.method(method, HttpRequest.BodyPublishers.noBody()) : r.method(method, HttpRequest.BodyPublishers.ofString(body.toString()));
+    r =
+        body == null
+            ? r.method(method, HttpRequest.BodyPublishers.noBody())
+            : r.method(method, HttpRequest.BodyPublishers.ofString(body.toString()));
     try {
       HttpResponse<String> res = http.send(r.build(), HttpResponse.BodyHandlers.ofString());
       if (res.statusCode() == 404 && missingIsNull) {
         return null;
       }
       if (res.statusCode() >= 300) {
-        throw new IOException("Gitea " + method + " " + path + ": " + res.statusCode() + " " + res.body());
+        throw new IOException(
+            "Gitea " + method + " " + path + ": " + res.statusCode() + " " + res.body());
       }
       return res.body().isBlank() ? null : Serialization.jsonMapper().readTree(res.body());
     } catch (InterruptedException e) {

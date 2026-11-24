@@ -16,7 +16,8 @@ import java.util.Map;
 public final class StatusExtensions {
   private StatusExtensions() {}
 
-  public static void apply(KubernetesClient client, HasMetadata target, String module, Object value) {
+  public static void apply(
+      KubernetesClient client, HasMetadata target, String module, Object value) {
     GenericKubernetesResource patch = new GenericKubernetesResource();
     patch.setApiVersion(target.getApiVersion());
     patch.setKind(target.getKind());

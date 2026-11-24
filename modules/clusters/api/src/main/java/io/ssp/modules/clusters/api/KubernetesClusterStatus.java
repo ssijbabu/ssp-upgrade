@@ -1,10 +1,9 @@
 package io.ssp.modules.clusters.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import io.fabric8.kubernetes.api.model.Condition;
+import io.ssp.api.v1alpha1.*;
 import java.util.ArrayList;
 import java.util.List;
 

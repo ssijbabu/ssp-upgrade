@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import io.fabric8.kubernetes.client.KubernetesClient;
-import io.ssp.modules.build.api.BuildRun;
 import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.api.v1alpha1.Workload;
+import io.ssp.modules.build.api.BuildRun;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;

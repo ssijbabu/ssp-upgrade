@@ -1,8 +1,7 @@
 package io.ssp.modules.resources.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.ssp.api.v1alpha1.*;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

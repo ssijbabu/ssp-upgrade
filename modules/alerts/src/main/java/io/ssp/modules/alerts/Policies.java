@@ -6,7 +6,10 @@ import io.fabric8.kubernetes.client.utils.Serialization;
 import io.ssp.api.v1alpha1.Environment;
 import io.ssp.modules.alerts.api.AlertingPolicy;
 
-/** The alerting policy of an environment: its AlertingPolicy, or the v1beta1 fields kept in the stash. */
+/**
+ * The alerting policy of an environment: its AlertingPolicy, or the v1beta1 fields kept in the
+ * stash.
+ */
 public final class Policies {
   private Policies() {}
 
@@ -17,9 +20,13 @@ public final class Policies {
         io.ssp.sdk.Policies.forTarget(
             client,
             AlertingPolicy.class,
-            x -> x.getSpec() == null || x.getSpec().targetRef == null
-                ? null
-                : new io.ssp.sdk.Policies.TargetRef(x.getSpec().targetRef.group, x.getSpec().targetRef.kind, x.getSpec().targetRef.name),
+            x ->
+                x.getSpec() == null || x.getSpec().targetRef == null
+                    ? null
+                    : new io.ssp.sdk.Policies.TargetRef(
+                        x.getSpec().targetRef.group,
+                        x.getSpec().targetRef.kind,
+                        x.getSpec().targetRef.name),
             "Environment",
             environment);
     if (p != null) {
@@ -37,7 +44,9 @@ public final class Policies {
   }
 
   static JsonNode stashed(Environment env) {
-    if (env == null || env.getMetadata().getAnnotations() == null || !env.getMetadata().getAnnotations().containsKey(STASH)) {
+    if (env == null
+        || env.getMetadata().getAnnotations() == null
+        || !env.getMetadata().getAnnotations().containsKey(STASH)) {
       return Serialization.jsonMapper().createObjectNode();
     }
     try {

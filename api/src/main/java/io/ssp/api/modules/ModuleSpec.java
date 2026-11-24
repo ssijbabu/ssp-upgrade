@@ -40,7 +40,8 @@ public class ModuleSpec {
   public static class Source {
     @Required
     @Pattern("^oci://.+")
-    @JsonPropertyDescription("OCI repository without tag, for example oci://registry/ssp-modules/build.")
+    @JsonPropertyDescription(
+        "OCI repository without tag, for example oci://registry/ssp-modules/build.")
     public String oci;
 
     @Required

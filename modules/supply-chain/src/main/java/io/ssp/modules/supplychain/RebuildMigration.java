@@ -10,7 +10,10 @@ import jakarta.enterprise.event.Observes;
 import java.util.Map;
 import org.jboss.logging.Logger;
 
-/** Environments with {@code rebuild: true} in v1beta1 get a {@link RebuildPolicy} (migration/api-changes.md). */
+/**
+ * Environments with {@code rebuild: true} in v1beta1 get a {@link RebuildPolicy}
+ * (migration/api-changes.md).
+ */
 public class RebuildMigration {
   private static final Logger LOG = Logger.getLogger(RebuildMigration.class);
 
@@ -30,7 +33,11 @@ public class RebuildMigration {
           continue;
         }
         RebuildPolicy p = new RebuildPolicy();
-        p.setMetadata(new ObjectMetaBuilder().withName(name).withLabels(Map.of("ssp.io/migrated-from", "environment")).build());
+        p.setMetadata(
+            new ObjectMetaBuilder()
+                .withName(name)
+                .withLabels(Map.of("ssp.io/migrated-from", "environment"))
+                .build());
         RebuildPolicy.Spec spec = new RebuildPolicy.Spec();
         spec.targetRef = new RebuildPolicy.TargetRef();
         spec.targetRef.name = name;

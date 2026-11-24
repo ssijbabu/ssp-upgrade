@@ -1,7 +1,5 @@
 package io.ssp.modules.resources.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import io.fabric8.crd.generator.annotation.AdditionalPrinterColumn;
 import io.fabric8.kubernetes.api.model.Namespaced;
 import io.fabric8.kubernetes.client.CustomResource;
@@ -11,6 +9,7 @@ import io.fabric8.kubernetes.model.annotation.Plural;
 import io.fabric8.kubernetes.model.annotation.ShortNames;
 import io.fabric8.kubernetes.model.annotation.Singular;
 import io.fabric8.kubernetes.model.annotation.Version;
+import io.ssp.api.v1alpha1.*;
 
 /**
  * A team's instance of a {@link ClusterResourceType} in one environment (plan week 20), for example

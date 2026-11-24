@@ -69,7 +69,7 @@ def static(pkg):
         return d
     chart_dir = os.path.join(pkg, chart)
     try:
-        subprocess.run(['helm', 'dependency', 'build', chart_dir], check=True, capture_output=True, text=True)
+        tool.dependencies(chart_dir, quiet=True)
         rendered = subprocess.run(['helm', 'template', 'conformance', chart_dir, '--set', f"ssp.module={d['metadata']['name']}"],
                                   check=True, capture_output=True, text=True).stdout
         check('chart renders with defaults', True)

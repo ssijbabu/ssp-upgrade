@@ -1,9 +1,8 @@
 package io.ssp.modules.clusters;
 
-import io.ssp.sdk.SemVer;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.ssp.sdk.SemVer;
 import org.junit.jupiter.api.Test;
 
 class ClusterRequestRulesTest {

@@ -60,9 +60,11 @@ public final class SignedUser {
   }
 
   /** Signs claims (used by tests, and by core for its own calls to module APIs). */
-  public static String sign(byte[] key, String user, List<String> groups, long expiresEpochSeconds) {
+  public static String sign(
+      byte[] key, String user, List<String> groups, long expiresEpochSeconds) {
     Base64.Encoder enc = Base64.getUrlEncoder().withoutPadding();
-    String header = enc.encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
+    String header =
+        enc.encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
     String claims =
         enc.encodeToString(
             Serialization.asJson(Map.of("sub", user, "groups", groups, "exp", expiresEpochSeconds))

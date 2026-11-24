@@ -47,9 +47,12 @@ public class ResourcesHook extends RenderHookServer {
 
   @Override
   protected Hooks.Response preRender(Hooks.Request request) {
-    ComponentRelease release = Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
+    ComponentRelease release =
+        Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
     Section section =
-        release.getSpec().workload == null ? null : Extensions.get(release.getSpec().workload.extensions, MODULE, Section.class);
+        release.getSpec().workload == null
+            ? null
+            : Extensions.get(release.getSpec().workload.extensions, MODULE, Section.class);
     if (section == null || section.uses.isEmpty()) {
       return nothing();
     }
@@ -58,23 +61,39 @@ public class ResourcesHook extends RenderHookServer {
     List<String> waitingFor = new ArrayList<>();
     for (Use use : section.uses) {
       Resource res = resource(ns, use.resource, request.environment);
-      if (res == null || res.getStatus() == null || !Conditions.isTrue(res.getStatus().conditions, Conditions.READY)) {
-        waitingFor.add(use.resource + (res == null ? " (no Resource in " + request.environment + ")" : ""));
+      if (res == null
+          || res.getStatus() == null
+          || !Conditions.isTrue(res.getStatus().conditions, Conditions.READY)) {
+        waitingFor.add(
+            use.resource + (res == null ? " (no Resource in " + request.environment + ")" : ""));
         continue;
       }
       String prefix =
-          use.envPrefix != null ? use.envPrefix : use.resource.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "_") + "_";
-      res.getStatus().outputs.forEach((k, v) ->
-          r.env.put(prefix + k.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "_"), v));
+          use.envPrefix != null
+              ? use.envPrefix
+              : use.resource.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "_") + "_";
+      res.getStatus()
+          .outputs
+          .forEach((k, v) ->
+              r.env.put(prefix + k.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "_"), v));
     }
     if (!waitingFor.isEmpty()) {
       Hooks.Response w =
-          waitFor("WaitingForResources",
-              "waiting for resources to be ready in " + request.environment + ": " + String.join(", ", waitingFor), 20);
-      w.conditions.add(io.ssp.sdk.Conditions.of(GROUP, "ResourcesReady", false, "Waiting", String.join(", ", waitingFor)));
+          waitFor(
+              "WaitingForResources",
+              "waiting for resources to be ready in "
+                  + request.environment
+                  + ": "
+                  + String.join(", ", waitingFor),
+              20);
+      w.conditions.add(
+          io.ssp.sdk.Conditions.of(
+              GROUP, "ResourcesReady", false, "Waiting", String.join(", ", waitingFor)));
       return w;
     }
-    r.conditions.add(io.ssp.sdk.Conditions.of(GROUP, "ResourcesReady", true, "Ready", section.uses.size() + " resource(s) ready"));
+    r.conditions.add(
+        io.ssp.sdk.Conditions.of(
+            GROUP, "ResourcesReady", true, "Ready", section.uses.size() + " resource(s) ready"));
     return r;
   }
 

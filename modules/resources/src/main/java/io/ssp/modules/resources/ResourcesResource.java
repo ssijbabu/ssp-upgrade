@@ -26,22 +26,50 @@ public class ResourcesResource {
     this.client = client;
   }
 
-  public record Row(String name, String type, String environment, String state, String message, java.util.Map<String, String> outputs) {}
+  public record Row(
+      String name,
+      String type,
+      String environment,
+      String state,
+      String message,
+      java.util.Map<String, String> outputs) {}
 
   @GET
   @Path("/applications/{application}/resources")
   public List<Row> resources(@PathParam("application") String application) {
-    Access.require(client, ModuleApiFilter.caller(request), "get", "resources.ssp.io", "resources", "app-" + application);
-    return client.resources(Resource.class).inNamespace("app-" + application).list().getItems().stream()
+    Access.require(
+        client,
+        ModuleApiFilter.caller(request),
+        "get",
+        "resources.ssp.io",
+        "resources",
+        "app-" + application);
+    return client
+        .resources(Resource.class)
+        .inNamespace("app-" + application)
+        .list()
+        .getItems()
+        .stream()
         .map(r -> {
-          var ready = r.getStatus() == null ? null
-              : io.ssp.api.v1alpha1.Conditions.find(r.getStatus().conditions, io.ssp.api.v1alpha1.Conditions.READY).orElse(null);
-          return new Row(r.getMetadata().getName(), r.getSpec().type, r.getSpec().environment,
-              ready == null ? "Unknown" : "True".equals(ready.getStatus()) ? "Ready" : ready.getReason(),
+          var ready =
+              r.getStatus() == null
+                  ? null
+                  : io.ssp.api.v1alpha1.Conditions.find(
+                          r.getStatus().conditions, io.ssp.api.v1alpha1.Conditions.READY)
+                      .orElse(null);
+          return new Row(
+              r.getMetadata().getName(),
+              r.getSpec().type,
+              r.getSpec().environment,
+              ready == null
+                  ? "Unknown"
+                  : "True".equals(ready.getStatus()) ? "Ready" : ready.getReason(),
               ready == null ? "" : ready.getMessage(),
               // Output names only: values can be secrets.
-              r.getStatus() == null ? java.util.Map.of()
-                  : r.getStatus().outputs.keySet().stream().collect(java.util.stream.Collectors.toMap(k -> k, k -> "")));
+              r.getStatus() == null
+                  ? java.util.Map.of()
+                  : r.getStatus().outputs.keySet().stream()
+                      .collect(java.util.stream.Collectors.toMap(k -> k, k -> "")));
         })
         .sorted(java.util.Comparator.comparing(Row::name))
         .toList();
@@ -50,6 +78,9 @@ public class ResourcesResource {
   @GET
   @Path("/types")
   public List<String> types() {
-    return client.resources(ClusterResourceType.class).list().getItems().stream().map(t -> t.getMetadata().getName()).sorted().toList();
+    return client.resources(ClusterResourceType.class).list().getItems().stream()
+        .map(t -> t.getMetadata().getName())
+        .sorted()
+        .toList();
   }
 }

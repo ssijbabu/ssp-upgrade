@@ -89,16 +89,22 @@ public class ExtensionAdmission {
         request.getOldObject() == null
             ? null
             : Serialization.jsonMapper().valueToTree(request.getOldObject());
-    String kind = request.getKind() == null ? object.path("kind").asText() : request.getKind().getKind();
+    String kind =
+        request.getKind() == null ? object.path("kind").asText() : request.getKind().getKind();
     List<String> problems = new ArrayList<>();
     if ("status".equals(request.getSubResource())) {
       String user = request.getUserInfo() == null ? "" : request.getUserInfo().getUsername();
       if (user != null && user.startsWith(MODULE_SA_PREFIX)) {
-        String module = user.substring(MODULE_SA_PREFIX.length(), user.indexOf(':', MODULE_SA_PREFIX.length()));
+        String module =
+            user.substring(MODULE_SA_PREFIX.length(), user.indexOf(':', MODULE_SA_PREFIX.length()));
         problems.addAll(statusOwnership(module, old, object));
       }
     } else {
-      problems.addAll(sections(kind, object.path("spec").path("extensions"), old == null ? null : old.path("spec").path("extensions")));
+      problems.addAll(
+          sections(
+              kind,
+              object.path("spec").path("extensions"),
+              old == null ? null : old.path("spec").path("extensions")));
     }
     if (problems.isEmpty()) {
       return response.withAllowed(true).build();
@@ -107,7 +113,8 @@ public class ExtensionAdmission {
     LOG.infof("refused %s of %s %s: %s", request.getOperation(), kind, request.getName(), message);
     return response
         .withAllowed(false)
-        .withStatus(new StatusBuilder().withCode(422).withReason("Invalid").withMessage(message).build())
+        .withStatus(
+            new StatusBuilder().withCode(422).withReason("Invalid").withMessage(message).build())
         .build();
   }
 
@@ -125,11 +132,13 @@ public class ExtensionAdmission {
       if (!on.contains(module)) {
         // A section that did not change stays (a module being removed must not block other edits).
         if (!unchanged) {
-          problems.add("spec.extensions." + module + ": module " + module + " is not enabled on this hub");
+          problems.add(
+              "spec.extensions." + module + ": module " + module + " is not enabled on this hub");
         }
         continue;
       }
-      ExtensionSchema schema = schemas.apply(kind.toLowerCase(java.util.Locale.ROOT) + "." + module);
+      ExtensionSchema schema =
+          schemas.apply(kind.toLowerCase(java.util.Locale.ROOT) + "." + module);
       if (schema == null) {
         problems.add(
             "spec.extensions." + module + ": module " + module + " has no section for " + kind);

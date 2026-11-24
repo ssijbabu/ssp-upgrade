@@ -19,7 +19,8 @@ import io.ssp.modules.networking.Sections;
 @Kind("EnvironmentGateway")
 @Singular("environmentgateway")
 @Plural("environmentgateways")
-public class EnvironmentGateway extends CustomResource<EnvironmentGateway.Spec, io.ssp.api.v1alpha1.BasicStatus> {
+public class EnvironmentGateway
+    extends CustomResource<EnvironmentGateway.Spec, io.ssp.api.v1alpha1.BasicStatus> {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class Spec {

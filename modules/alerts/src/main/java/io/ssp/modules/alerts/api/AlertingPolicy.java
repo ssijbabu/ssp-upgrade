@@ -21,7 +21,8 @@ import java.util.List;
 @Kind("AlertingPolicy")
 @Singular("alertingpolicy")
 @Plural("alertingpolicies")
-public class AlertingPolicy extends CustomResource<AlertingPolicy.Spec, io.ssp.api.v1alpha1.BasicStatus> {
+public class AlertingPolicy
+    extends CustomResource<AlertingPolicy.Spec, io.ssp.api.v1alpha1.BasicStatus> {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class Spec {
@@ -30,7 +31,8 @@ public class AlertingPolicy extends CustomResource<AlertingPolicy.Spec, io.ssp.a
     @JsonPropertyDescription("Whether the teams' alert rules are evaluated here (default true).")
     public Boolean rules;
 
-    @JsonPropertyDescription("Whether a firing alert opens an incident on the binding (default false).")
+    @JsonPropertyDescription(
+        "Whether a firing alert opens an incident on the binding (default false).")
     public Boolean incidents;
 
     @JsonPropertyDescription("Alertmanager receivers for this environment's alerts.")

@@ -12,8 +12,8 @@ import java.util.List;
 
 /**
  * PostRender (ADR-013 contract 6): alert rules are evaluated by the stack's Prometheus, not on the
- * clusters. The hook takes the {@code PrometheusRule} objects the {@code alert-rules} trait rendered
- * out of what is delivered and keeps them on the hub ({@link AlertRules#apply}), when the
+ * clusters. The hook takes the {@code PrometheusRule} objects the {@code alert-rules} trait
+ * rendered out of what is delivered and keeps them on the hub ({@link AlertRules#apply}), when the
  * environment's alerting policy evaluates rules.
  */
 @Path("/render/v1")
@@ -33,7 +33,8 @@ public class AlertHook extends RenderHookServer {
     for (ObjectNode m : request.manifests) {
       (RULE_KIND.equals(m.path("kind").asText()) ? rules : rest).add(m);
     }
-    ReleaseBinding b = Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
+    ReleaseBinding b =
+        Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
     boolean on = Policies.forEnvironment(client, request.environment).rulesOn();
     AlertRules.apply(client, b, on ? rules : List.of());
     Hooks.Response r = new Hooks.Response();

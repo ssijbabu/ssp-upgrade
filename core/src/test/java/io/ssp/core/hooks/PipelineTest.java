@@ -18,7 +18,8 @@ class PipelineTest {
 
   static RenderHook hook(String module, String phase, int order, String when, String... kinds) {
     RenderHook h = new RenderHook();
-    h.setMetadata(new ObjectMetaBuilder().withName(module + "." + phase).withResourceVersion("1").build());
+    h.setMetadata(
+        new ObjectMetaBuilder().withName(module + "." + phase).withResourceVersion("1").build());
     RenderHookSpec s = new RenderHookSpec();
     s.module = module;
     s.phase = phase;
@@ -38,27 +39,49 @@ class PipelineTest {
   }
 
   /** A pipeline whose hooks answer from a map instead of over HTTP. */
-  static Pipeline pipeline(List<RenderHook> hooks, Map<String, Function<Hooks.Request, Hooks.Response>> answers) {
+  static Pipeline pipeline(
+      List<RenderHook> hooks, Map<String, Function<Hooks.Request, Hooks.Response>> answers) {
     HookRegistry registry = new HookRegistry(null);
     registry.set(hooks);
-    HookClient client = new HookClient() {
-      @Override
-      public Hooks.Response call(RenderHook hook, Hooks.Request request) {
-        return answers.get(hook.getSpec().module).apply(request);
-      }
-    };
+    HookClient client =
+        new HookClient() {
+          @Override
+          public Hooks.Response call(RenderHook hook, Hooks.Request request) {
+            return answers.get(hook.getSpec().module).apply(request);
+          }
+        };
     return new Pipeline(registry, client);
   }
 
   @Test
   void preRenderHooksRunInOrderAndTheFirstWaitStops() {
     List<String> called = new ArrayList<>();
-    var p = pipeline(
-        List.of(hook("b", "PreRender", 20, null), hook("a", "PreRender", 10, null), hook("c", "PreRender", 30, null)),
-        Map.of(
-            "a", r -> { called.add("a"); Hooks.Response x = new Hooks.Response(); x.env.put("A", "1"); return x; },
-            "b", r -> { called.add("b"); Hooks.Response x = new Hooks.Response(); x.wait = new Hooks.Outcome("Waiting", "db", 5); return x; },
-            "c", r -> { called.add("c"); return new Hooks.Response(); }));
+    var p =
+        pipeline(
+            List.of(
+                hook("b", "PreRender", 20, null),
+                hook("a", "PreRender", 10, null),
+                hook("c", "PreRender", 30, null)),
+            Map.of(
+                "a",
+                    r -> {
+                      called.add("a");
+                      Hooks.Response x = new Hooks.Response();
+                      x.env.put("A", "1");
+                      return x;
+                    },
+                "b",
+                    r -> {
+                      called.add("b");
+                      Hooks.Response x = new Hooks.Response();
+                      x.wait = new Hooks.Outcome("Waiting", "db", 5);
+                      return x;
+                    },
+                "c",
+                    r -> {
+                      called.add("c");
+                      return new Hooks.Response();
+                    }));
     var out = p.run("PreRender", new Hooks.Request());
     assertThat(called).containsExactly("a", "b");
     assertThat(out.env).containsEntry("A", "1");
@@ -68,9 +91,16 @@ class PipelineTest {
 
   @Test
   void whenSelectsTheBindingsAHookIsCalledFor() {
-    var p = pipeline(
-        List.of(hook("lines", "PreRender", 1, "binding.spec.environment == 'pr'")),
-        Map.of("lines", r -> { Hooks.Response x = new Hooks.Response(); x.rename = "api-v2"; return x; }));
+    var p =
+        pipeline(
+            List.of(hook("lines", "PreRender", 1, "binding.spec.environment == 'pr'")),
+            Map.of(
+                "lines",
+                r -> {
+                  Hooks.Response x = new Hooks.Response();
+                  x.rename = "api-v2";
+                  return x;
+                }));
     Hooks.Request dv = new Hooks.Request();
     dv.binding = Serialization.unmarshal("{\"spec\":{\"environment\":\"dv\"}}", ObjectNode.class);
     assertThat(p.run("PreRender", dv).rename).isNull();
@@ -81,22 +111,38 @@ class PipelineTest {
 
   @Test
   void postRenderAddsObjectsAndMarksWhoAddedThem() {
-    var p = pipeline(
-        List.of(hook("networking", "PostRender", 100, null)),
-        Map.of("networking", r -> { Hooks.Response x = new Hooks.Response(); x.add.add(obj("gateway.networking.k8s.io/v1", "HTTPRoute", "api")); return x; }));
+    var p =
+        pipeline(
+            List.of(hook("networking", "PostRender", 100, null)),
+            Map.of(
+                "networking",
+                r -> {
+                  Hooks.Response x = new Hooks.Response();
+                  x.add.add(obj("gateway.networking.k8s.io/v1", "HTTPRoute", "api"));
+                  return x;
+                }));
     Hooks.Request req = new Hooks.Request();
     req.manifests = new ArrayList<>(List.of(obj("apps/v1", "Deployment", "api")));
     var out = p.run("PostRender", req);
     assertThat(out.manifests).hasSize(2);
-    assertThat(out.manifests.get(1).at("/metadata/annotations/ssp.io~1rendered-by").asText()).isEqualTo("networking");
+    assertThat(out.manifests.get(1).at("/metadata/annotations/ssp.io~1rendered-by").asText())
+        .isEqualTo("networking");
   }
 
   @Test
   void aHookMayChangeOnlyTheKindsItDeclaredOrWhatItsModuleAdded() {
     ObjectNode deployment = obj("apps/v1", "Deployment", "api");
-    var removesDeployment = pipeline(
-        List.of(hook("alerts", "PostRender", 1, null, "monitoring.coreos.com/v1/PrometheusRule")),
-        Map.of("alerts", r -> { Hooks.Response x = new Hooks.Response(); x.manifests = new ArrayList<>(); return x; }));
+    var removesDeployment =
+        pipeline(
+            List.of(
+                hook("alerts", "PostRender", 1, null, "monitoring.coreos.com/v1/PrometheusRule")),
+            Map.of(
+                "alerts",
+                r -> {
+                  Hooks.Response x = new Hooks.Response();
+                  x.manifests = new ArrayList<>();
+                  return x;
+                }));
     Hooks.Request req = new Hooks.Request();
     req.manifests = new ArrayList<>(List.of(deployment));
     var out = removesDeployment.run("PostRender", req);
@@ -104,11 +150,21 @@ class PipelineTest {
     assertThat(out.fail.reason).isEqualTo("HookBrokeContract");
     assertThat(out.fail.message).contains("alerts removed apps/v1/Deployment");
 
-    var removesRules = pipeline(
-        List.of(hook("alerts", "PostRender", 1, null, "monitoring.coreos.com/v1/PrometheusRule")),
-        Map.of("alerts", r -> { Hooks.Response x = new Hooks.Response(); x.manifests = new ArrayList<>(List.of(deployment)); return x; }));
+    var removesRules =
+        pipeline(
+            List.of(
+                hook("alerts", "PostRender", 1, null, "monitoring.coreos.com/v1/PrometheusRule")),
+            Map.of(
+                "alerts",
+                r -> {
+                  Hooks.Response x = new Hooks.Response();
+                  x.manifests = new ArrayList<>(List.of(deployment));
+                  return x;
+                }));
     Hooks.Request req2 = new Hooks.Request();
-    req2.manifests = new ArrayList<>(List.of(deployment, obj("monitoring.coreos.com/v1", "PrometheusRule", "r")));
+    req2.manifests =
+        new ArrayList<>(
+            List.of(deployment, obj("monitoring.coreos.com/v1", "PrometheusRule", "r")));
     var ok = removesRules.run("PostRender", req2);
     assertThat(ok.fail).isNull();
     assertThat(ok.manifests).hasSize(1);
@@ -116,7 +172,14 @@ class PipelineTest {
 
   @Test
   void conditionsWithoutAGroupAreScopedToTheModule() {
-    var owned = Pipeline.owned("networking", List.of(new Hooks.Condition("Ready", "True", "x", ""), new Hooks.Condition("networking.ssp.io/Connected", "True", "x", "")));
-    assertThat(owned).extracting(c -> c.type).containsExactly("networking.ssp.io/Ready", "networking.ssp.io/Connected");
+    var owned =
+        Pipeline.owned(
+            "networking",
+            List.of(
+                new Hooks.Condition("Ready", "True", "x", ""),
+                new Hooks.Condition("networking.ssp.io/Connected", "True", "x", "")));
+    assertThat(owned)
+        .extracting(c -> c.type)
+        .containsExactly("networking.ssp.io/Ready", "networking.ssp.io/Connected");
   }
 }

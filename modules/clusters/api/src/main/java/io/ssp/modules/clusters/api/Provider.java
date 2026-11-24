@@ -1,8 +1,7 @@
 package io.ssp.modules.clusters.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.ssp.api.v1alpha1.*;
 
 /** Where a cluster runs. */
 public enum Provider {

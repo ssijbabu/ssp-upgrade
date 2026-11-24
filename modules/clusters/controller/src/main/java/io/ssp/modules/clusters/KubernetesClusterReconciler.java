@@ -1,14 +1,11 @@
 package io.ssp.modules.clusters;
 
-import io.ssp.sdk.Apply;
-
 import io.fabric8.kubernetes.api.model.ConfigMap;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.fabric8.kubernetes.api.model.Namespace;
 import io.fabric8.kubernetes.api.model.NamespaceBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
-import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
 import io.javaoperatorsdk.operator.api.config.informer.InformerEventSourceConfiguration;
 import io.javaoperatorsdk.operator.api.reconciler.Cleaner;
@@ -23,20 +20,19 @@ import io.javaoperatorsdk.operator.processing.event.ResourceID;
 import io.javaoperatorsdk.operator.processing.event.source.EventSource;
 import io.javaoperatorsdk.operator.processing.event.source.informer.InformerEventSource;
 import io.quarkiverse.operatorsdk.annotations.RBACRule;
-import io.ssp.modules.clusters.api.ClusterType;
 import io.ssp.api.v1alpha1.Constants;
-import io.ssp.modules.clusters.api.KubernetesCluster;
 import io.ssp.api.v1alpha1.ObjectRef;
 import io.ssp.api.v1alpha1.Phase;
 import io.ssp.modules.clusters.api.CapiClusterStatus;
 import io.ssp.modules.clusters.api.CapiObjects;
 import io.ssp.modules.clusters.api.ClusterProvider;
 import io.ssp.modules.clusters.api.ClusterProvider.UnsupportedProviderException;
-import io.ssp.modules.clusters.ProviderRegistry;
+import io.ssp.modules.clusters.api.ClusterType;
+import io.ssp.modules.clusters.api.KubernetesCluster;
 import io.ssp.modules.clusters.api.SupervisorClients;
 import io.ssp.sdk.ApplicationPlacements;
+import io.ssp.sdk.Apply;
 import io.ssp.sdk.OcmObjects;
-import io.ssp.modules.clusters.RegistrationStatus;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +48,10 @@ import org.jboss.logging.Logger;
  * ClusterImporter} matches it to the Cluster API cluster ({@code <name>/<name>}) and installs the
  * klusterlet. The cluster is Ready when it is available in OCM and its type's add-ons are healthy.
  */
-@io.quarkiverse.operatorsdk.annotations.RBACRule(apiGroups = "clusters.ssp.io", resources = "*", verbs = "*")
+@io.quarkiverse.operatorsdk.annotations.RBACRule(
+    apiGroups = "clusters.ssp.io",
+    resources = "*",
+    verbs = "*")
 @ControllerConfiguration(name = "kubernetescluster")
 // Each cluster's SPIRE server gets a downstream entry on the hub (plan week 11).
 @RBACRule(apiGroups = "spire.spiffe.io", resources = "clusterstaticentries", verbs = RBACRule.ALL)
@@ -151,7 +150,6 @@ public class KubernetesClusterReconciler
 
   /** The stack's SPIFFE trust domain ({@code ssp.identity.trust-domain}). */
   private final String trustDomain;
-
 
   /** vSphere Supervisors (VKS): where remote providers' Cluster API objects live. */
   private final SupervisorClients supervisors;
@@ -465,7 +463,8 @@ public class KubernetesClusterReconciler
    * Cluster API reports it provisioned.
    */
   private void register(KubernetesCluster cluster, String namespace) {
-    apply.apply(client, ClusterRegistrations.managedClusterSet(ClusterRegistrations.clusterSet(cluster)));
+    apply.apply(
+        client, ClusterRegistrations.managedClusterSet(ClusterRegistrations.clusterSet(cluster)));
     for (HasMetadata access : ClusterRegistrations.importerAccess(cluster, namespace)) {
       apply.apply(client, access);
     }

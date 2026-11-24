@@ -26,12 +26,15 @@ public class ClusterIdentities {
 
   static {
     Apply.resolver(g ->
-        "ClusterStaticEntry".equals(g.getKind()) ? IdentityObjects.CLUSTER_STATIC_ENTRY_CONTEXT : null);
+        "ClusterStaticEntry".equals(g.getKind())
+            ? IdentityObjects.CLUSTER_STATIC_ENTRY_CONTEXT
+            : null);
   }
 
   public ClusterIdentities(
       KubernetesClient client,
-      @ConfigProperty(name = "ssp.identity.trust-domain", defaultValue = "np.ssp.internal") String trustDomain) {
+      @ConfigProperty(name = "ssp.identity.trust-domain", defaultValue = "np.ssp.internal")
+          String trustDomain) {
     this.client = client;
     this.trustDomain = trustDomain;
   }
@@ -40,7 +43,8 @@ public class ClusterIdentities {
   void sync() {
     try {
       Set<String> clusters = new HashSet<>();
-      for (GenericKubernetesResource mc : client.genericKubernetesResources(OcmObjects.MANAGED_CLUSTER_CONTEXT).list().getItems()) {
+      for (GenericKubernetesResource mc :
+          client.genericKubernetesResources(OcmObjects.MANAGED_CLUSTER_CONTEXT).list().getItems()) {
         String name = mc.getMetadata().getName();
         if ("local-cluster".equals(name)) {
           continue;
@@ -49,9 +53,16 @@ public class ClusterIdentities {
         apply.apply(client, IdentityObjects.spireServerEntry(name, trustDomain));
       }
       for (GenericKubernetesResource e :
-          client.genericKubernetesResources(IdentityObjects.CLUSTER_STATIC_ENTRY_CONTEXT).withLabel("ssp.io/module", "identity").list().getItems()) {
+          client
+              .genericKubernetesResources(IdentityObjects.CLUSTER_STATIC_ENTRY_CONTEXT)
+              .withLabel("ssp.io/module", "identity")
+              .list()
+              .getItems()) {
         if (!clusters.contains(e.getMetadata().getName())) {
-          client.genericKubernetesResources(IdentityObjects.CLUSTER_STATIC_ENTRY_CONTEXT).withName(e.getMetadata().getName()).delete();
+          client
+              .genericKubernetesResources(IdentityObjects.CLUSTER_STATIC_ENTRY_CONTEXT)
+              .withName(e.getMetadata().getName())
+              .delete();
         }
       }
     } catch (KubernetesClientException e) {

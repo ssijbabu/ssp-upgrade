@@ -6,7 +6,8 @@ import io.ssp.api.modules.Hooks;
 public final class Conditions {
   private Conditions() {}
 
-  public static Hooks.Condition of(String group, String type, boolean ok, String reason, String message) {
+  public static Hooks.Condition of(
+      String group, String type, boolean ok, String reason, String message) {
     return new Hooks.Condition(
         group + "/" + type, ok ? "True" : "False", reason, message == null ? "" : message);
   }

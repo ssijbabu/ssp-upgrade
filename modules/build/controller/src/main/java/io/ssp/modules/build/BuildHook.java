@@ -24,7 +24,8 @@ public class BuildHook extends RenderHookServer {
 
   @Override
   protected Hooks.Response freeze(Hooks.Request request) {
-    BuildSpec build = Extensions.get(request.component, "/spec", BuildSpec.SECTION, BuildSpec.class);
+    BuildSpec build =
+        Extensions.get(request.component, "/spec", BuildSpec.SECTION, BuildSpec.class);
     Hooks.Response r = new Hooks.Response();
     if (build == null) {
       return r;

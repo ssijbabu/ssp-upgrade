@@ -6,7 +6,9 @@ import io.fabric8.kubernetes.client.utils.Serialization;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Serves the provider API for one {@link ClusterProvider}; provider modules wrap it in a resource. */
+/**
+ * Serves the provider API for one {@link ClusterProvider}; provider modules wrap it in a resource.
+ */
 public final class ProviderHandler {
   private final ClusterProvider provider;
 

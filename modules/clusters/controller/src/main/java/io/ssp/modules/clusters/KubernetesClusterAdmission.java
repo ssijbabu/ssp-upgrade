@@ -10,7 +10,6 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.utils.KubernetesSerialization;
 import io.ssp.modules.clusters.api.ClusterType;
 import io.ssp.modules.clusters.api.KubernetesCluster;
-import io.ssp.modules.clusters.ClusterRequestRules;
 import io.ssp.sdk.ApplicationPlacements;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;

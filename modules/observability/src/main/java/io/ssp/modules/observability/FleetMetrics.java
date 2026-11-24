@@ -68,10 +68,14 @@ public class FleetMetrics {
       // Cluster requests are the clusters module's; none when it is not enabled.
       try {
         for (GenericKubernetesResource c :
-            client.genericKubernetesResources("clusters.ssp.io/v1beta2", "KubernetesCluster").list().getItems()) {
+            client
+                .genericKubernetesResources("clusters.ssp.io/v1beta2", "KubernetesCluster")
+                .list()
+                .getItems()) {
           Object st = c.getAdditionalProperties().get("status");
           Object phase = st instanceof Map<?, ?> m ? m.get("phase") : null;
-          byPhase.merge(List.of(phase == null ? "Unknown" : String.valueOf(phase)), 1, Integer::sum);
+          byPhase.merge(
+              List.of(phase == null ? "Unknown" : String.valueOf(phase)), 1, Integer::sum);
         }
       } catch (io.fabric8.kubernetes.client.KubernetesClientException e) {
         if (e.getCode() != 404) {

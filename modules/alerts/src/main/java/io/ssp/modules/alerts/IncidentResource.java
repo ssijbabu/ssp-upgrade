@@ -1,12 +1,10 @@
 package io.ssp.modules.alerts;
 
-import io.ssp.sdk.Events;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.ssp.api.v1alpha1.ComponentRelease;
-import io.ssp.api.v1alpha1.Environment;
 import io.ssp.api.v1alpha1.ReleaseBinding;
+import io.ssp.sdk.Events;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -17,10 +15,10 @@ import org.jboss.logging.Logger;
 
 /**
  * Incidents from alerts (plan week 23, S3): the stack's Alertmanager posts firing alerts here.
- * Where the environment's AlertingPolicy turns incidents on, each alert of a
- * component becomes a Warning event "Incident" on its binding, which {@code kubectl describe},
- * Backstage and the incident tooling pick up. Reachable only inside the hub (no route, no
- * credential: Alertmanager calls the Service).
+ * Where the environment's AlertingPolicy turns incidents on, each alert of a component becomes a
+ * Warning event "Incident" on its binding, which {@code kubectl describe}, Backstage and the
+ * incident tooling pick up. Reachable only inside the hub (no route, no credential: Alertmanager
+ * calls the Service).
  */
 @Path("/incidents/v1/alertmanager")
 public class IncidentResource {

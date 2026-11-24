@@ -22,9 +22,13 @@ public final class LegacyShape {
 
   static final List<Move> COMPONENT_SPEC = List.of(new Move("build", "build", null));
   static final List<Move> WORKLOAD_SPEC =
-      List.of(new Move("dependencies", "networking", "dependencies"), new Move("uses", "resources", "uses"));
+      List.of(
+          new Move("dependencies", "networking", "dependencies"),
+          new Move("uses", "resources", "uses"));
   static final List<Move> RELEASE_SPEC =
-      List.of(new Move("endpointTypes", "networking", "endpointTypes"), new Move("build", "build", null));
+      List.of(
+          new Move("endpointTypes", "networking", "endpointTypes"),
+          new Move("build", "build", null));
   static final List<Move> BINDING_SPEC =
       List.of(
           new Move("traffic", "progressive-delivery", "traffic"),
@@ -36,8 +40,11 @@ public final class LegacyShape {
           new Move("endpoints", "networking", "endpoints"),
           new Move("connections", "networking", "connections"));
   static final List<Move> COMPONENT_STATUS =
-      List.of(new Move("lastBuiltRevision", "build", "lastBuiltRevision"), new Move("latestBuild", "build", "latestBuild"));
-  static final List<String> ENVIRONMENT_STASHED = List.of("gateway", "internalGateway", "alerting", "rebuild");
+      List.of(
+          new Move("lastBuiltRevision", "build", "lastBuiltRevision"),
+          new Move("latestBuild", "build", "latestBuild"));
+  static final List<String> ENVIRONMENT_STASHED =
+      List.of("gateway", "internalGateway", "alerting", "rebuild");
 
   /** v1alpha1/v1beta1 object to v1beta2 (apiVersion set by the caller). */
   public static ObjectNode up(ObjectNode o) {

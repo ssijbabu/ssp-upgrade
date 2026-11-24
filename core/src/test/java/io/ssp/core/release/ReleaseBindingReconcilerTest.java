@@ -53,7 +53,9 @@ class ReleaseBindingReconcilerTest {
             return Apply.resource(c, object).createOr(NonDeletingOperation::update);
           }
         };
-    reconciler = new ReleaseBindingReconciler(client, createOrUpdate, pipeline(), new io.ssp.core.hooks.Gates(client));
+    reconciler =
+        new ReleaseBindingReconciler(
+            client, createOrUpdate, pipeline(), new io.ssp.core.hooks.Gates(client));
     ReleaseTestData.platform(client);
     Component c = client.resource(ReleaseTestData.component()).create();
     client.resource(ReleaseTestData.workload("nginx:1")).create();

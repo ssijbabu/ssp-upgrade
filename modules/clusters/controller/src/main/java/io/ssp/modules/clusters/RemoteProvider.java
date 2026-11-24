@@ -32,7 +32,8 @@ public class RemoteProvider implements ClusterProvider {
       new java.util.concurrent.ConcurrentHashMap<>();
 
   public RemoteProvider(ClusterProviderRegistration registration) {
-    this.provider = Provider.valueOf(registration.getSpec().provider.toUpperCase(java.util.Locale.ROOT));
+    this.provider =
+        Provider.valueOf(registration.getSpec().provider.toUpperCase(java.util.Locale.ROOT));
     var s = registration.getSpec().service;
     this.base = "http://" + s.name + "." + s.namespace + ".svc:" + s.port;
   }
@@ -80,13 +81,16 @@ public class RemoteProvider implements ClusterProvider {
 
   private ProviderApi.Info info(KubernetesCluster cluster, ClusterType type, String namespace) {
     String key =
-        (type == null ? "" : type.getMetadata().getName() + "@" + type.getMetadata().getGeneration())
+        (type == null
+                ? ""
+                : type.getMetadata().getName() + "@" + type.getMetadata().getGeneration())
             + "/"
             + (cluster == null ? "" : cluster.getMetadata().getName())
             + "/"
             + (namespace == null ? "" : namespace);
     return info.computeIfAbsent(
-        key, k -> post(ProviderApi.INFO, request(cluster, type, namespace), ProviderApi.Info.class));
+        key,
+        k -> post(ProviderApi.INFO, request(cluster, type, namespace), ProviderApi.Info.class));
   }
 
   private static ProviderApi.Request request(
@@ -109,14 +113,22 @@ public class RemoteProvider implements ClusterProvider {
       HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
       if (res.statusCode() >= 300) {
         throw new IllegalStateException(
-            "provider " + provider.value() + " " + path + ": " + res.statusCode() + " " + res.body());
+            "provider "
+                + provider.value()
+                + " "
+                + path
+                + ": "
+                + res.statusCode()
+                + " "
+                + res.body());
       }
       return Serialization.jsonMapper().readValue(res.body(), type);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException("provider " + provider.value() + " interrupted", e);
     } catch (java.io.IOException e) {
-      throw new IllegalStateException("provider " + provider.value() + " unreachable: " + e.getMessage(), e);
+      throw new IllegalStateException(
+          "provider " + provider.value() + " unreachable: " + e.getMessage(), e);
     }
   }
 }

@@ -1,7 +1,5 @@
 package io.ssp.modules.clusters;
 
-import io.ssp.modules.clusters.api.KubernetesCluster;
-
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -22,7 +20,10 @@ class AdmissionEndpointTest {
 
   @BeforeEach
   void types() {
-    if (client.resources(io.ssp.modules.clusters.api.ClusterType.class).withName("local-small").get()
+    if (client
+            .resources(io.ssp.modules.clusters.api.ClusterType.class)
+            .withName("local-small")
+            .get()
         == null) {
       client.resource(Fixtures.localSmall()).create();
     }

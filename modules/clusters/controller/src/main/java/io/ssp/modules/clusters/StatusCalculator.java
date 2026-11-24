@@ -1,13 +1,12 @@
 package io.ssp.modules.clusters;
 
 import io.ssp.api.v1alpha1.Conditions;
-import io.ssp.modules.clusters.api.KubernetesCluster;
-import io.ssp.modules.clusters.api.KubernetesClusterStatus;
-import io.ssp.modules.clusters.api.KubernetesClusterStatus.NodeCounts;
 import io.ssp.api.v1alpha1.ObjectRef;
 import io.ssp.api.v1alpha1.Phase;
 import io.ssp.modules.clusters.api.CapiClusterStatus;
-import io.ssp.modules.clusters.RegistrationStatus;
+import io.ssp.modules.clusters.api.KubernetesCluster;
+import io.ssp.modules.clusters.api.KubernetesClusterStatus;
+import io.ssp.modules.clusters.api.KubernetesClusterStatus.NodeCounts;
 import java.util.List;
 
 /**

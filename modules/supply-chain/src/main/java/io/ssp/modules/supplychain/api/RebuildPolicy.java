@@ -19,13 +19,17 @@ import io.fabric8.kubernetes.model.annotation.Version;
 @Kind("RebuildPolicy")
 @Singular("rebuildpolicy")
 @Plural("rebuildpolicies")
-public class RebuildPolicy extends CustomResource<RebuildPolicy.Spec, io.ssp.api.v1alpha1.BasicStatus> {
+public class RebuildPolicy
+    extends CustomResource<RebuildPolicy.Spec, io.ssp.api.v1alpha1.BasicStatus> {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class Spec {
     @Required public TargetRef targetRef;
 
-    /** Hold the binding when the rebuilt digest differs from the exported one (default false: report). */
+    /**
+     * Hold the binding when the rebuilt digest differs from the exported one (default false:
+     * report).
+     */
     public boolean requireReproducible;
   }
 

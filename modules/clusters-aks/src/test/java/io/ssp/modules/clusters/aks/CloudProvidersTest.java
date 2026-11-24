@@ -1,15 +1,14 @@
 package io.ssp.modules.clusters.aks;
 
-import io.ssp.modules.clusters.api.ClusterProvider;
-import io.ssp.modules.clusters.vks.VksProvider;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
+import io.ssp.modules.clusters.api.ClusterProvider;
 import io.ssp.modules.clusters.api.ClusterType;
 import io.ssp.modules.clusters.api.ClusterTypeSpec;
 import io.ssp.modules.clusters.api.Provider;
+import io.ssp.modules.clusters.vks.VksProvider;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

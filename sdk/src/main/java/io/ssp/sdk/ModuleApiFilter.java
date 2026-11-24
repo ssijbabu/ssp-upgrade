@@ -74,7 +74,8 @@ public class ModuleApiFilter implements ContainerRequestFilter {
       return null;
     }
     var user = review.getStatus().getUser();
-    return new Caller(user.getUsername(), user.getGroups() == null ? java.util.List.of() : user.getGroups());
+    return new Caller(
+        user.getUsername(), user.getGroups() == null ? java.util.List.of() : user.getGroups());
   }
 
   /** The verified caller of the current request. */

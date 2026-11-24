@@ -13,56 +13,57 @@ class LegacyShapeTest {
     return Serialization.unmarshal(s, ObjectNode.class);
   }
 
-  static final List<String> V1BETA1 = List.of(
-      """
-      apiVersion: ssp.io/v1beta1
-      kind: Component
-      metadata: {name: api, namespace: app-shop}
-      spec:
-        type: web-service
-        autoRelease: true
-        build: {template: dockerfile, path: services/api}
-      status:
-        latestRelease: api-1
-        lastBuiltRevision: abc1234
-        latestBuild: api-abc1234
-      """,
-      """
-      apiVersion: ssp.io/v1beta1
-      kind: Workload
-      metadata: {name: api, namespace: app-shop}
-      spec:
-        component: api
-        container: {image: nginx}
-        endpoints: {http: {type: HTTP, port: 8080}}
-        dependencies: [{component: orders, endpoint: http}]
-        uses: [{resource: db}]
-      """,
-      """
-      apiVersion: ssp.io/v1beta1
-      kind: ReleaseBinding
-      metadata: {name: api-dv, namespace: app-shop}
-      spec:
-        component: api
-        environment: dv
-        line: v2
-        traffic: {canaryRelease: api-2, canaryWeight: 10}
-      status:
-        release: api-1
-        endpoints: [{name: http, visibility: project, url: "http://api"}]
-        rebuild: {phase: Succeeded, image: "x@sha256:1"}
-      """,
-      """
-      apiVersion: ssp.io/v1beta1
-      kind: Environment
-      metadata: {name: pr}
-      spec:
-        stack: pr
-        production: true
-        rebuild: true
-        gateway: {name: gw, namespace: gw, host: pr.example}
-        alerting: {rules: true, incidents: true}
-      """);
+  static final List<String> V1BETA1 =
+      List.of(
+          """
+          apiVersion: ssp.io/v1beta1
+          kind: Component
+          metadata: {name: api, namespace: app-shop}
+          spec:
+            type: web-service
+            autoRelease: true
+            build: {template: dockerfile, path: services/api}
+          status:
+            latestRelease: api-1
+            lastBuiltRevision: abc1234
+            latestBuild: api-abc1234
+          """,
+          """
+          apiVersion: ssp.io/v1beta1
+          kind: Workload
+          metadata: {name: api, namespace: app-shop}
+          spec:
+            component: api
+            container: {image: nginx}
+            endpoints: {http: {type: HTTP, port: 8080}}
+            dependencies: [{component: orders, endpoint: http}]
+            uses: [{resource: db}]
+          """,
+          """
+          apiVersion: ssp.io/v1beta1
+          kind: ReleaseBinding
+          metadata: {name: api-dv, namespace: app-shop}
+          spec:
+            component: api
+            environment: dv
+            line: v2
+            traffic: {canaryRelease: api-2, canaryWeight: 10}
+          status:
+            release: api-1
+            endpoints: [{name: http, visibility: project, url: "http://api"}]
+            rebuild: {phase: Succeeded, image: "x@sha256:1"}
+          """,
+          """
+          apiVersion: ssp.io/v1beta1
+          kind: Environment
+          metadata: {name: pr}
+          spec:
+            stack: pr
+            production: true
+            rebuild: true
+            gateway: {name: gw, namespace: gw, host: pr.example}
+            alerting: {rules: true, incidents: true}
+          """);
 
   @Test
   void moduleFieldsMoveIntoSections() {
@@ -73,15 +74,21 @@ class LegacyShapeTest {
     assertThat(c.at("/status/extensions/build/lastBuiltRevision").asText()).isEqualTo("abc1234");
 
     ObjectNode w = LegacyShape.up(yaml(V1BETA1.get(1)));
-    assertThat(w.at("/spec/extensions/networking/dependencies/0/component").asText()).isEqualTo("orders");
+    assertThat(w.at("/spec/extensions/networking/dependencies/0/component").asText())
+        .isEqualTo("orders");
     assertThat(w.at("/spec/extensions/resources/uses/0/resource").asText()).isEqualTo("db");
-    assertThat(w.at("/spec/endpoints/http/port").asInt()).as("declarations stay in core").isEqualTo(8080);
+    assertThat(w.at("/spec/endpoints/http/port").asInt())
+        .as("declarations stay in core")
+        .isEqualTo(8080);
 
     ObjectNode b = LegacyShape.up(yaml(V1BETA1.get(2)));
     assertThat(b.at("/spec/extensions/production-stack/line").asText()).isEqualTo("v2");
-    assertThat(b.at("/spec/extensions/progressive-delivery/traffic/canaryWeight").asInt()).isEqualTo(10);
-    assertThat(b.at("/status/extensions/networking/endpoints/0/url").asText()).isEqualTo("http://api");
-    assertThat(b.at("/status/extensions/supply-chain/rebuild/phase").asText()).isEqualTo("Succeeded");
+    assertThat(b.at("/spec/extensions/progressive-delivery/traffic/canaryWeight").asInt())
+        .isEqualTo(10);
+    assertThat(b.at("/status/extensions/networking/endpoints/0/url").asText())
+        .isEqualTo("http://api");
+    assertThat(b.at("/status/extensions/supply-chain/rebuild/phase").asText())
+        .isEqualTo("Succeeded");
   }
 
   @Test
@@ -90,7 +97,9 @@ class LegacyShapeTest {
     assertThat(e.at("/spec/gateway").isMissingNode()).isTrue();
     assertThat(e.at("/spec/production").asBoolean()).isTrue();
     assertThat(e.at("/metadata/annotations").path(LegacyShape.STASH).asText())
-        .contains("pr.example").contains("incidents").contains("rebuild");
+        .contains("pr.example")
+        .contains("incidents")
+        .contains("rebuild");
   }
 
   @Test
@@ -119,25 +128,29 @@ class LegacyShapeTest {
     var out = Serialization.jsonMapper().readTree(new ConversionResource().convert(review));
     assertThat(out.at("/response/uid").asText()).isEqualTo("u1");
     assertThat(out.at("/response/result/status").asText()).isEqualTo("Success");
-    assertThat(out.at("/response/convertedObjects/0/apiVersion").asText()).isEqualTo("ssp.io/v1beta2");
-    assertThat(out.at("/response/convertedObjects/0/spec/extensions/build/template").asText()).isEqualTo("dockerfile");
+    assertThat(out.at("/response/convertedObjects/0/apiVersion").asText())
+        .isEqualTo("ssp.io/v1beta2");
+    assertThat(out.at("/response/convertedObjects/0/spec/extensions/build/template").asText())
+        .isEqualTo("dockerfile");
   }
 
   @Test
   void releaseNamesStayTheSameAcrossVersions() {
-    ObjectNode old = yaml(
-        """
-        component: api
-        endpointTypes: [{name: http, spec: {}}]
-        build: {template: dockerfile}
-        workload: {container: {image: nginx}, dependencies: [{component: o, endpoint: h}]}
-        """);
-    ObjectNode newer = yaml(
-        """
-        component: api
-        workload: {container: {image: nginx}, extensions: {networking: {dependencies: [{component: o, endpoint: h}]}}}
-        extensions: {networking: {endpointTypes: [{name: http, spec: {}}]}, build: {template: dockerfile}}
-        """);
+    ObjectNode old =
+        yaml(
+            """
+            component: api
+            endpointTypes: [{name: http, spec: {}}]
+            build: {template: dockerfile}
+            workload: {container: {image: nginx}, dependencies: [{component: o, endpoint: h}]}
+            """);
+    ObjectNode newer =
+        yaml(
+            """
+            component: api
+            workload: {container: {image: nginx}, extensions: {networking: {dependencies: [{component: o, endpoint: h}]}}}
+            extensions: {networking: {endpointTypes: [{name: http, spec: {}}]}, build: {template: dockerfile}}
+            """);
     ObjectNode legacy = old.deepCopy();
     legacy.remove("build");
     assertThat(LegacyShape.releaseSpecForHash(newer)).isEqualTo(legacy);

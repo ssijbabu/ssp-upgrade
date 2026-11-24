@@ -1,6 +1,5 @@
 package io.ssp.modules.clusters.api;
 
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.client.utils.Serialization;

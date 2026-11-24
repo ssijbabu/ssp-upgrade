@@ -1,13 +1,12 @@
 package io.ssp.modules.clusters.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import io.fabric8.generator.annotation.Default;
 import io.fabric8.generator.annotation.Pattern;
 import io.fabric8.generator.annotation.Required;
 import io.fabric8.generator.annotation.ValidationRule;
+import io.ssp.api.v1alpha1.*;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @ValidationRule(

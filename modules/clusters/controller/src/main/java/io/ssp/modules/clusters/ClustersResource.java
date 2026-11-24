@@ -35,7 +35,8 @@ public class ClustersResource {
     this.client = client;
   }
 
-  public record AddOnRow(String cluster, String name, boolean available, boolean degraded, String message) {}
+  public record AddOnRow(
+      String cluster, String name, boolean available, boolean degraded, String message) {}
 
   private Caller caller() {
     return ModuleApiFilter.caller(request);
@@ -63,7 +64,11 @@ public class ClustersResource {
   @Path("/clusters/{name}/addons")
   public List<GenericKubernetesResource> addOns(@PathParam("name") String name) {
     Access.require(client, caller(), "get", "clusters.ssp.io", "kubernetesclusters", null);
-    return client.genericKubernetesResources(OcmObjects.MANAGED_CLUSTER_ADDON_CONTEXT).inNamespace(name).list().getItems();
+    return client
+        .genericKubernetesResources(OcmObjects.MANAGED_CLUSTER_ADDON_CONTEXT)
+        .inNamespace(name)
+        .list()
+        .getItems();
   }
 
   /** Every add-on of every cluster, one row each (fleet health). */
@@ -73,12 +78,18 @@ public class ClustersResource {
   public List<AddOnRow> allAddOns() {
     Access.require(client, caller(), "list", "clusters.ssp.io", "kubernetesclusters", null);
     List<AddOnRow> out = new ArrayList<>();
-    for (GenericKubernetesResource a : client.genericKubernetesResources(OcmObjects.MANAGED_CLUSTER_ADDON_CONTEXT).inAnyNamespace().list().getItems()) {
+    for (GenericKubernetesResource a :
+        client
+            .genericKubernetesResources(OcmObjects.MANAGED_CLUSTER_ADDON_CONTEXT)
+            .inAnyNamespace()
+            .list()
+            .getItems()) {
       boolean available = false;
       boolean degraded = false;
       String message = "";
       if (a.getAdditionalProperties().get("status") instanceof Map<?, ?> st) {
-        for (Object o : (List<Object>) ((Map<String, Object>) st).getOrDefault("conditions", List.of())) {
+        for (Object o :
+            (List<Object>) ((Map<String, Object>) st).getOrDefault("conditions", List.of())) {
           Map<String, Object> c = (Map<String, Object>) o;
           if ("Available".equals(c.get("type"))) {
             available = "True".equals(c.get("status"));
@@ -89,7 +100,13 @@ public class ClustersResource {
           }
         }
       }
-      out.add(new AddOnRow(a.getMetadata().getNamespace(), a.getMetadata().getName(), available, degraded, message));
+      out.add(
+          new AddOnRow(
+              a.getMetadata().getNamespace(),
+              a.getMetadata().getName(),
+              available,
+              degraded,
+              message));
     }
     return out;
   }

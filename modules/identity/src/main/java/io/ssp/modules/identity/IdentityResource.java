@@ -25,7 +25,8 @@ public class IdentityResource {
 
   public IdentityResource(
       KubernetesClient client,
-      @ConfigProperty(name = "ssp.identity.trust-domain", defaultValue = "np.ssp.internal") String trustDomain) {
+      @ConfigProperty(name = "ssp.identity.trust-domain", defaultValue = "np.ssp.internal")
+          String trustDomain) {
     this.client = client;
     this.trustDomain = trustDomain;
   }
@@ -34,12 +35,20 @@ public class IdentityResource {
 
   @GET
   @Path("/applications/{application}/components/{component}")
-  public List<Id> ids(@PathParam("application") String application, @PathParam("component") String component) {
+  public List<Id> ids(
+      @PathParam("application") String application, @PathParam("component") String component) {
     Access.readApplication(client, ModuleApiFilter.caller(request), application);
-    return client.resources(ReleaseBinding.class).inNamespace("app-" + application).list().getItems().stream()
+    return client
+        .resources(ReleaseBinding.class)
+        .inNamespace("app-" + application)
+        .list()
+        .getItems()
+        .stream()
         .filter(b -> component.equals(b.getSpec().component))
-        .map(b -> new Id(b.getSpec().environment,
-            "spiffe://" + trustDomain + "/ns/" + application + "/sa/" + component))
+        .map(b ->
+            new Id(
+                b.getSpec().environment,
+                "spiffe://" + trustDomain + "/ns/" + application + "/sa/" + component))
         .toList();
   }
 }

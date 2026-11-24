@@ -15,5 +15,7 @@ import io.ssp.api.v1alpha1.Constants;
 @Singular("extensionschema")
 @Plural("extensionschemas")
 @io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(name = "Kind", jsonPath = ".spec.kind")
-@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(name = "Section", jsonPath = ".spec.section")
+@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(
+    name = "Section",
+    jsonPath = ".spec.section")
 public class ExtensionSchema extends CustomResource<ExtensionSchemaSpec, Void> {}

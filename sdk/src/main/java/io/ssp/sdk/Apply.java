@@ -31,8 +31,8 @@ public interface Apply {
   }
 
   /**
-   * Objects without a Java type are addressed by a known resource definition when one is
-   * registered ({@link #register}), and otherwise by API discovery from apiVersion and kind.
+   * Objects without a Java type are addressed by a known resource definition when one is registered
+   * ({@link #register}), and otherwise by API discovery from apiVersion and kind.
    */
   @SuppressWarnings("unchecked")
   static <T extends HasMetadata> Resource<T> resource(KubernetesClient client, T object) {

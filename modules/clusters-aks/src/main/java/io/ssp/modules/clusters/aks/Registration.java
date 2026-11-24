@@ -17,7 +17,8 @@ public class Registration {
       KubernetesClient client,
       @ConfigProperty(name = "ssp.module.namespace", defaultValue = "ssp-module-clusters-aks")
           String namespace,
-      @ConfigProperty(name = "ssp.module.service", defaultValue = "ssp-clusters-aks") String service) {
+      @ConfigProperty(name = "ssp.module.service", defaultValue = "ssp-clusters-aks")
+          String service) {
     ClusterProviderRegistration r = new ClusterProviderRegistration();
     r.setMetadata(new ObjectMetaBuilder().withName("aks").build());
     ClusterProviderRegistration.Spec spec = new ClusterProviderRegistration.Spec();

@@ -21,7 +21,9 @@ public class BuildStatus {
 
   public static BuildStatus of(Component c) {
     BuildStatus s =
-        c.getStatus() == null ? null : Extensions.get(c.getStatus().extensions, BuildSpec.SECTION, BuildStatus.class);
+        c.getStatus() == null
+            ? null
+            : Extensions.get(c.getStatus().extensions, BuildSpec.SECTION, BuildStatus.class);
     return s == null ? new BuildStatus() : s;
   }
 

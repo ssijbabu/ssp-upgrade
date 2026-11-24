@@ -35,9 +35,9 @@ public class ComponentSpec {
       "Create a ComponentRelease automatically when the component or workload changes.")
   public Boolean autoRelease = true;
 
-
   @io.fabric8.generator.annotation.Size(max = 32)
-  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonInclude(
+      com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
   @com.fasterxml.jackson.annotation.JsonPropertyDescription(
       "Settings of modules, one section per module (ADR-013), validated against the module's ExtensionSchema; a section of a module that is not enabled is refused.")
   @io.fabric8.crd.generator.annotation.PreserveUnknownFields

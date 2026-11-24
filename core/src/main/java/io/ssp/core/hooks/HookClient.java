@@ -45,7 +45,15 @@ public class HookClient {
   protected String url(RenderHook hook) {
     var s = hook.getSpec().service;
     String path = s.path == null ? "/render/v1" : s.path;
-    return "http://" + s.name + "." + s.namespace + ".svc:" + s.port + path + "?phase=" + hook.getSpec().phase;
+    return "http://"
+        + s.name
+        + "."
+        + s.namespace
+        + ".svc:"
+        + s.port
+        + path
+        + "?phase="
+        + hook.getSpec().phase;
   }
 
   public Hooks.Response call(RenderHook hook, Hooks.Request request) {
@@ -58,7 +66,11 @@ public class HookClient {
     }
     boolean cacheable = !RenderHookSpec.PRE_RENDER.equals(hook.getSpec().phase);
     String key =
-        hook.getMetadata().getName() + "@" + hook.getMetadata().getResourceVersion() + "/" + digest(body);
+        hook.getMetadata().getName()
+            + "@"
+            + hook.getMetadata().getResourceVersion()
+            + "/"
+            + digest(body);
     if (cacheable) {
       Hooks.Response hit = cache.get(key);
       if (hit != null) {
@@ -107,7 +119,8 @@ public class HookClient {
   static String digest(String s) {
     try {
       return HexFormat.of()
-          .formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)))
+          .formatHex(
+              MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)))
           .substring(0, 24);
     } catch (java.security.NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);

@@ -30,7 +30,11 @@ public class InUse {
   }
 
   public List<ModuleStatus.InUse> check(
-      String module, ModuleDefinitionSpec def, Set<String> traits, Set<String> componentTypes, List<String> dependents) {
+      String module,
+      ModuleDefinitionSpec def,
+      Set<String> traits,
+      Set<String> componentTypes,
+      List<String> dependents) {
     List<ModuleStatus.InUse> out = new ArrayList<>();
     for (ModuleDefinitionSpec.Blocker b : def.uninstall.blockWhile) {
       List<String> names = new ArrayList<>();
@@ -69,7 +73,9 @@ public class InUse {
 
   private static void add(List<ModuleStatus.InUse> out, String what, List<String> names) {
     if (!names.isEmpty()) {
-      out.add(new ModuleStatus.InUse(what, names.size(), names.size() > 10 ? names.subList(0, 10) : names));
+      out.add(
+          new ModuleStatus.InUse(
+              what, names.size(), names.size() > 10 ? names.subList(0, 10) : names));
     }
   }
 

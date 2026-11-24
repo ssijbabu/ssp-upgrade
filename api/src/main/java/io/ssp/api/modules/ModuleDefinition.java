@@ -14,5 +14,7 @@ import io.ssp.api.v1alpha1.Constants;
 @Kind("ModuleDefinition")
 @Singular("moduledefinition")
 @Plural("moduledefinitions")
-@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(name = "Version", jsonPath = ".spec.version")
+@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(
+    name = "Version",
+    jsonPath = ".spec.version")
 public class ModuleDefinition extends CustomResource<ModuleDefinitionSpec, Void> {}

@@ -7,9 +7,9 @@ import io.ssp.template.TemplateException;
 import java.util.Map;
 
 /**
- * Evaluates the CEL {@code when} of hooks and readiness gates over {@code binding}, {@code release},
- * {@code component}, {@code workload} and {@code environment} (JSON). Empty means always. An
- * expression that fails to evaluate counts as true: the module decides, not a typo in a filter.
+ * Evaluates the CEL {@code when} of hooks and readiness gates over {@code binding}, {@code
+ * release}, {@code component}, {@code workload} and {@code environment} (JSON). Empty means always.
+ * An expression that fails to evaluate counts as true: the module decides, not a typo in a filter.
  */
 public final class When {
   private static final TemplateEngine ENGINE = new TemplateEngine();

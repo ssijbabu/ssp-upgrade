@@ -19,6 +19,7 @@ public class ProviderRegistry {
 
   private final KubernetesClient client;
   private final Map<String, RemoteProvider> cache = new ConcurrentHashMap<>();
+
   /** Providers given directly (tests run a provider in process instead of over HTTP). */
   private final Map<Provider, ClusterProvider> local = new java.util.EnumMap<>(Provider.class);
 

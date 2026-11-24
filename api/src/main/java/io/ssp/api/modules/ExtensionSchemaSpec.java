@@ -28,6 +28,10 @@ public class ExtensionSchemaSpec {
 
   /** The schema of the storage version, or null. */
   public JsonNode storageSchema() {
-    return versions.stream().filter(v -> v.storage).findFirst().map(v -> v.openAPIV3Schema).orElse(null);
+    return versions.stream()
+        .filter(v -> v.storage)
+        .findFirst()
+        .map(v -> v.openAPIV3Schema)
+        .orElse(null);
   }
 }

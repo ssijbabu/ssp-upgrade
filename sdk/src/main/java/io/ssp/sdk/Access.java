@@ -10,7 +10,12 @@ public final class Access {
   private Access() {}
 
   public static boolean allowed(
-      KubernetesClient client, Caller caller, String verb, String group, String resource, String namespace) {
+      KubernetesClient client,
+      Caller caller,
+      String verb,
+      String group,
+      String resource,
+      String namespace) {
     SubjectAccessReview review =
         new SubjectAccessReviewBuilder()
             .withNewSpec()
@@ -30,10 +35,20 @@ public final class Access {
 
   /** Throws 403 unless allowed. */
   public static void require(
-      KubernetesClient client, Caller caller, String verb, String group, String resource, String namespace) {
+      KubernetesClient client,
+      Caller caller,
+      String verb,
+      String group,
+      String resource,
+      String namespace) {
     if (!allowed(client, caller, verb, group, resource, namespace)) {
       throw new ForbiddenException(
-          caller.user() + " may not " + verb + " " + resource + (namespace == null ? "" : " in " + namespace));
+          caller.user()
+              + " may not "
+              + verb
+              + " "
+              + resource
+              + (namespace == null ? "" : " in " + namespace));
     }
   }
 

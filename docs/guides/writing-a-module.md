@@ -56,3 +56,23 @@ tools/conformance/conformance.py live package --context <test hub>
 A pull request to the platform repository adding `modules/mything.yaml` (a `Module` with the OCI
 source and exact version), and, once, your registry and key in the hub's `ModuleTrust`. On the
 production hub, only versions that ran on np for a day (`ssp.io/verified-on-np`) are accepted.
+
+### Keyless signing
+
+Modules signed keylessly in CI (`cosign sign` with an OIDC token, Fulcio certificate, Rekor entry)
+are trusted by identity instead of a key. The hub then needs the Fulcio roots and the Rekor public
+key in Secrets, because it verifies everything offline: the Rekor bundle's signed entry timestamp,
+that the log entry is this signature over this manifest, the certificate chain at the time the
+entry was logged, and the signer's subject and issuer.
+
+```yaml
+- registry: oci://ghcr.io/acme/ssp-modules/
+  identity:
+    subject: https://github.com/acme/mything/.github/workflows/release.yaml@refs/heads/main
+    issuer: https://token.actions.githubusercontent.com
+    roots: {name: sigstore-trust, namespace: ssp-system, key: fulcio.pem}
+    rekor: {name: sigstore-trust, namespace: ssp-system, key: rekor.pub}
+```
+
+`cosign` must upload the bundle with the signature (the default with a transparency log); a keyless
+signature without one is refused.

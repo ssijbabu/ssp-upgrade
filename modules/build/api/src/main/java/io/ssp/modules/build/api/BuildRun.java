@@ -1,7 +1,5 @@
 package io.ssp.modules.build.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import io.fabric8.crd.generator.annotation.AdditionalPrinterColumn;
 import io.fabric8.kubernetes.api.model.Namespaced;
 import io.fabric8.kubernetes.client.CustomResource;
@@ -11,6 +9,7 @@ import io.fabric8.kubernetes.model.annotation.Plural;
 import io.fabric8.kubernetes.model.annotation.ShortNames;
 import io.fabric8.kubernetes.model.annotation.Singular;
 import io.fabric8.kubernetes.model.annotation.Version;
+import io.ssp.api.v1alpha1.*;
 
 /**
  * One build of a component at one commit (plan week 10). Created by SSP when the application's

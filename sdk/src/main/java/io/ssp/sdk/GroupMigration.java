@@ -24,11 +24,19 @@ public final class GroupMigration {
 
   /** How many objects were copied. */
   public static <T extends HasMetadata> int copy(
-      KubernetesClient client, String legacyApiVersion, String kind, Class<T> type, String newApiVersion) {
+      KubernetesClient client,
+      String legacyApiVersion,
+      String kind,
+      Class<T> type,
+      String newApiVersion) {
     int copied = 0;
     try {
       for (GenericKubernetesResource old :
-          client.genericKubernetesResources(legacyApiVersion, kind).inAnyNamespace().list().getItems()) {
+          client
+              .genericKubernetesResources(legacyApiVersion, kind)
+              .inAnyNamespace()
+              .list()
+              .getItems()) {
         Map<String, String> ann = old.getMetadata().getAnnotations();
         if (ann != null && ann.containsKey(MIGRATED_TO)) {
           continue;
@@ -36,7 +44,15 @@ public final class GroupMigration {
         ObjectNode json = Serialization.jsonMapper().valueToTree(old);
         json.put("apiVersion", newApiVersion);
         ObjectNode meta = (ObjectNode) json.get("metadata");
-        for (String f : new String[] {"uid", "resourceVersion", "creationTimestamp", "generation", "managedFields", "selfLink"}) {
+        for (String f :
+            new String[] {
+              "uid",
+              "resourceVersion",
+              "creationTimestamp",
+              "generation",
+              "managedFields",
+              "selfLink"
+            }) {
           meta.remove(f);
         }
         json.remove("status");
@@ -45,7 +61,9 @@ public final class GroupMigration {
         var existing =
             old.getMetadata().getNamespace() == null
                 ? ops.withName(old.getMetadata().getName()).get()
-                : ops.inNamespace(old.getMetadata().getNamespace()).withName(old.getMetadata().getName()).get();
+                : ops.inNamespace(old.getMetadata().getNamespace())
+                    .withName(old.getMetadata().getName())
+                    .get();
         if (existing == null) {
           client.resource(copy).create();
           copied++;
@@ -53,8 +71,10 @@ public final class GroupMigration {
         Map<String, String> next = new LinkedHashMap<>(ann == null ? Map.of() : ann);
         next.put(MIGRATED_TO, newApiVersion);
         var ref = client.genericKubernetesResources(legacyApiVersion, kind);
-        (old.getMetadata().getNamespace() == null ? ref.withName(old.getMetadata().getName())
-            : ref.inNamespace(old.getMetadata().getNamespace()).withName(old.getMetadata().getName()))
+        (old.getMetadata().getNamespace() == null
+                ? ref.withName(old.getMetadata().getName())
+                : ref.inNamespace(old.getMetadata().getNamespace())
+                    .withName(old.getMetadata().getName()))
             .edit(o -> {
               o.getMetadata().setAnnotations(next);
               return o;

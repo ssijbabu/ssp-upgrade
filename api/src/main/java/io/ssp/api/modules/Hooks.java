@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The render-hook wire protocol (ADR-013 contract 6), shared by core (the caller) and the module SDK
- * (the server). JSON over HTTP POST to the hook's path with {@code ?phase=}.
+ * The render-hook wire protocol (ADR-013 contract 6), shared by core (the caller) and the module
+ * SDK (the server). JSON over HTTP POST to the hook's path with {@code ?phase=}.
  */
 public final class Hooks {
   private Hooks() {}
@@ -67,7 +67,10 @@ public final class Hooks {
     /** PostRender: objects to add. */
     public List<ObjectNode> add = new ArrayList<>();
 
-    /** PostRender: the whole manifest list, when the hook rewrites it (only declared kinds may change). */
+    /**
+     * PostRender: the whole manifest list, when the hook rewrites it (only declared kinds may
+     * change).
+     */
     public List<ObjectNode> manifests;
 
     /** status.extensions.<module> on the binding. */

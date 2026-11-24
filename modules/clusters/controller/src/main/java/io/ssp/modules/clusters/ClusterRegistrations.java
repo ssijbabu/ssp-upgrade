@@ -105,5 +105,4 @@ public final class ClusterRegistrations {
             .build();
     return List.of(role, binding);
   }
-
 }

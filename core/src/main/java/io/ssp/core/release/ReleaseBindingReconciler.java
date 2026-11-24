@@ -14,6 +14,8 @@ import io.javaoperatorsdk.operator.processing.event.ResourceID;
 import io.javaoperatorsdk.operator.processing.event.source.EventSource;
 import io.javaoperatorsdk.operator.processing.event.source.informer.InformerEventSource;
 import io.quarkiverse.operatorsdk.annotations.RBACRule;
+import io.ssp.api.modules.Hooks;
+import io.ssp.api.modules.RenderHookSpec;
 import io.ssp.api.v1alpha1.Application;
 import io.ssp.api.v1alpha1.Component;
 import io.ssp.api.v1alpha1.ComponentRelease;
@@ -23,8 +25,6 @@ import io.ssp.api.v1alpha1.Environment;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.api.v1alpha1.ReleaseBindingSpec;
 import io.ssp.api.v1alpha1.ReleaseBindingStatus;
-import io.ssp.api.modules.Hooks;
-import io.ssp.api.modules.RenderHookSpec;
 import io.ssp.core.hooks.Gates;
 import io.ssp.core.hooks.Pipeline;
 import io.ssp.sdk.Apply;
@@ -225,7 +225,9 @@ public class ReleaseBindingReconciler implements Reconciler<ReleaseBinding> {
               + b.getSpec().component);
     }
     String name =
-        status.placement != null ? status.placement : Delivery.name(component, b.getSpec().environment);
+        status.placement != null
+            ? status.placement
+            : Delivery.name(component, b.getSpec().environment);
 
     // 2. Undeploy.
     if ("Undeploy".equals(b.getSpec().state)) {
@@ -298,7 +300,8 @@ public class ReleaseBindingReconciler implements Reconciler<ReleaseBinding> {
     request.application = application;
     request.environment = b.getSpec().environment;
     request.binding = io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(b);
-    request.release = io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(release);
+    request.release =
+        io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(release);
     request.environmentObject =
         io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(env);
     Pipeline.Result pre = pipeline.run(RenderHookSpec.PRE_RENDER, request);
@@ -356,7 +359,8 @@ public class ReleaseBindingReconciler implements Reconciler<ReleaseBinding> {
     }
 
     // 4b. Modules after the render: endpoints and gateway routes, canaries, alert rules, adoption.
-    request.release = io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(toRender);
+    request.release =
+        io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(toRender);
     request.manifests = manifests;
     request.inputs = pre.inputs;
     Pipeline.Result post = pipeline.run(RenderHookSpec.POST_RENDER, request);
@@ -496,7 +500,8 @@ public class ReleaseBindingReconciler implements Reconciler<ReleaseBinding> {
       if (c.isPresent() && Conditions.TRUE.equals(c.get().getStatus())) {
         continue;
       }
-      int timeout = gate.timeoutSeconds == null ? Gates.DEFAULT_TIMEOUT_SECONDS : gate.timeoutSeconds;
+      int timeout =
+          gate.timeoutSeconds == null ? Gates.DEFAULT_TIMEOUT_SECONDS : gate.timeoutSeconds;
       String what =
           gate.conditionType
               + (gate.module == null ? "" : " (module " + gate.module + ")")
@@ -526,7 +531,9 @@ public class ReleaseBindingReconciler implements Reconciler<ReleaseBinding> {
     }
   }
 
-  /** The release with extra environment variables (from modules: resource outputs, dependencies). */
+  /**
+   * The release with extra environment variables (from modules: resource outputs, dependencies).
+   */
   static ComponentRelease withEnv(ComponentRelease release, Map<String, String> vars) {
     if (vars.isEmpty()) {
       return release;

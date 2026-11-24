@@ -1,12 +1,11 @@
 package io.ssp.modules.build.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.crd.generator.annotation.PreserveUnknownFields;
 import io.fabric8.generator.annotation.Required;
+import io.ssp.api.v1alpha1.*;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class BuildTemplateSpec {

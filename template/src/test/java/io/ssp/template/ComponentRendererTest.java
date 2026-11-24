@@ -88,7 +88,6 @@ class ComponentRendererTest {
     assertThat(d.at("/spec/template/spec/containers/0/resources/requests/cpu").asText())
         .isEqualTo("100m");
     assertThat(d.at("/spec/template/spec/containers/0").has("command")).as("omitted").isFalse();
-
   }
 
   @Test

@@ -22,7 +22,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -37,13 +36,16 @@ public class AlertsResource {
 
   private final KubernetesClient client;
   private final String prometheus;
-  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+  private final HttpClient http =
+      HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
   @Context ContainerRequestContext request;
 
   public AlertsResource(
       KubernetesClient client,
-      @ConfigProperty(name = "ssp.observer.prometheus-url", defaultValue = "http://prometheus.ssp-observe.svc:9090")
+      @ConfigProperty(
+              name = "ssp.observer.prometheus-url",
+              defaultValue = "http://prometheus.ssp-observe.svc:9090")
           String prometheus) {
     this.client = client;
     this.prometheus = prometheus;
@@ -125,11 +127,18 @@ public class AlertsResource {
     return out;
   }
 
-
   /** One incident: a Warning event "Incident" on a release binding. */
   public record Incident(
-      String application, String binding, String component, String environment, String message,
-      String severity, String module, int count, String firstSeen, String lastSeen) {}
+      String application,
+      String binding,
+      String component,
+      String environment,
+      String message,
+      String severity,
+      String module,
+      int count,
+      String firstSeen,
+      String lastSeen) {}
 
   @GET
   @Path("/incidents")
@@ -139,8 +148,20 @@ public class AlertsResource {
     }
     var events =
         application == null || application.isBlank()
-            ? client.v1().events().inAnyNamespace().withField("reason", "Incident").list().getItems()
-            : client.v1().events().inNamespace("app-" + application).withField("reason", "Incident").list().getItems();
+            ? client
+                .v1()
+                .events()
+                .inAnyNamespace()
+                .withField("reason", "Incident")
+                .list()
+                .getItems()
+            : client
+                .v1()
+                .events()
+                .inNamespace("app-" + application)
+                .withField("reason", "Incident")
+                .list()
+                .getItems();
     List<Incident> out = new ArrayList<>();
     io.ssp.sdk.Caller caller = ModuleApiFilter.caller(request);
     for (Event e : events) {
@@ -152,22 +173,38 @@ public class AlertsResource {
           && !Access.allowed(client, caller, "get", "ssp.io", "releasebindings", ns)) {
         continue;
       }
-      Map<String, String> ann = e.getMetadata().getAnnotations() == null ? Map.of() : e.getMetadata().getAnnotations();
+      Map<String, String> ann =
+          e.getMetadata().getAnnotations() == null ? Map.of() : e.getMetadata().getAnnotations();
       String binding = e.getInvolvedObject().getName();
-      out.add(new Incident(
-          ns.substring(4), binding, ann.getOrDefault("ssp.io/component", binding.replaceAll("-[a-z0-9]+$", "")),
-          ann.getOrDefault("ssp.io/environment", binding.substring(binding.lastIndexOf('-') + 1)),
-          e.getMessage(), ann.getOrDefault("ssp.io/severity", "warning"), ann.getOrDefault("ssp.io/module", "alerts"),
-          e.getCount() == null ? 1 : e.getCount(),
-          e.getFirstTimestamp(), e.getLastTimestamp()));
+      out.add(
+          new Incident(
+              ns.substring(4),
+              binding,
+              ann.getOrDefault("ssp.io/component", binding.replaceAll("-[a-z0-9]+$", "")),
+              ann.getOrDefault(
+                  "ssp.io/environment", binding.substring(binding.lastIndexOf('-') + 1)),
+              e.getMessage(),
+              ann.getOrDefault("ssp.io/severity", "warning"),
+              ann.getOrDefault("ssp.io/module", "alerts"),
+              e.getCount() == null ? 1 : e.getCount(),
+              e.getFirstTimestamp(),
+              e.getLastTimestamp()));
     }
-    out.sort(java.util.Comparator.comparing((Incident i) -> i.lastSeen() == null ? "" : i.lastSeen()).reversed());
+    out.sort(
+        java.util.Comparator.comparing((Incident i) -> i.lastSeen() == null ? "" : i.lastSeen())
+            .reversed());
     return out;
   }
 
   void authorize(String application) {
     check(application);
-    Access.require(client, ModuleApiFilter.caller(request), "get", "ssp.io", "releasebindings", "app-" + application);
+    Access.require(
+        client,
+        ModuleApiFilter.caller(request),
+        "get",
+        "ssp.io",
+        "releasebindings",
+        "app-" + application);
   }
 
   private static void check(String name) {
@@ -179,14 +216,17 @@ public class AlertsResource {
   private JsonNode get(String url) {
     try {
       HttpResponse<String> r =
-          http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20)).GET().build(),
+          http.send(
+              HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20)).GET().build(),
               HttpResponse.BodyHandlers.ofString());
       if (r.statusCode() / 100 != 2) {
-        throw new WebApplicationException("prometheus: " + r.statusCode(), Response.Status.BAD_GATEWAY);
+        throw new WebApplicationException(
+            "prometheus: " + r.statusCode(), Response.Status.BAD_GATEWAY);
       }
       return JSON.readTree(r.body());
     } catch (java.io.IOException e) {
-      throw new WebApplicationException("prometheus unreachable: " + e.getMessage(), Response.Status.BAD_GATEWAY);
+      throw new WebApplicationException(
+          "prometheus unreachable: " + e.getMessage(), Response.Status.BAD_GATEWAY);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new WebApplicationException(Response.Status.SERVICE_UNAVAILABLE);

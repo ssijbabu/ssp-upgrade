@@ -28,7 +28,12 @@ public class NetworkingResource {
     this.client = client;
   }
 
-  public record Row(String component, String environment, String binding, List<Sections.Address> endpoints, List<Sections.Connection> connections) {}
+  public record Row(
+      String component,
+      String environment,
+      String binding,
+      List<Sections.Address> endpoints,
+      List<Sections.Connection> connections) {}
 
   @GET
   @Path("/components/{component}/endpoints")
@@ -38,16 +43,34 @@ public class NetworkingResource {
       @QueryParam("environment") String environment) {
     Access.readApplication(client, ModuleApiFilter.caller(request), application);
     List<Row> out = new ArrayList<>();
-    for (ReleaseBinding b : client.resources(ReleaseBinding.class).inNamespace("app-" + application).list().getItems()) {
-      if (!component.equals(b.getSpec().component) && (b.getStatus() == null || b.getStatus().release == null || !b.getStatus().release.startsWith(component + "-"))) {
+    for (ReleaseBinding b :
+        client
+            .resources(ReleaseBinding.class)
+            .inNamespace("app-" + application)
+            .list()
+            .getItems()) {
+      if (!component.equals(b.getSpec().component)
+          && (b.getStatus() == null
+              || b.getStatus().release == null
+              || !b.getStatus().release.startsWith(component + "-"))) {
         continue;
       }
-      if (environment != null && !environment.isBlank() && !environment.equals(b.getSpec().environment)) {
+      if (environment != null
+          && !environment.isBlank()
+          && !environment.equals(b.getSpec().environment)) {
         continue;
       }
-      Sections.Status st = b.getStatus() == null ? null : Extensions.get(b.getStatus().extensions, Sections.MODULE, Sections.Status.class);
-      out.add(new Row(component, b.getSpec().environment, b.getMetadata().getName(),
-          st == null ? List.of() : st.endpoints, st == null ? List.of() : st.connections));
+      Sections.Status st =
+          b.getStatus() == null
+              ? null
+              : Extensions.get(b.getStatus().extensions, Sections.MODULE, Sections.Status.class);
+      out.add(
+          new Row(
+              component,
+              b.getSpec().environment,
+              b.getMetadata().getName(),
+              st == null ? List.of() : st.endpoints,
+              st == null ? List.of() : st.connections));
     }
     out.sort(java.util.Comparator.comparing(Row::environment));
     return out;
@@ -56,16 +79,32 @@ public class NetworkingResource {
   /** Every component's connections in the application: the dependency graph. */
   @GET
   @Path("/graph")
-  public List<Row> graph(@PathParam("application") String application, @QueryParam("environment") String environment) {
+  public List<Row> graph(
+      @PathParam("application") String application, @QueryParam("environment") String environment) {
     Access.readApplication(client, ModuleApiFilter.caller(request), application);
     List<Row> out = new ArrayList<>();
-    for (ReleaseBinding b : client.resources(ReleaseBinding.class).inNamespace("app-" + application).list().getItems()) {
-      if (environment != null && !environment.isBlank() && !environment.equals(b.getSpec().environment)) {
+    for (ReleaseBinding b :
+        client
+            .resources(ReleaseBinding.class)
+            .inNamespace("app-" + application)
+            .list()
+            .getItems()) {
+      if (environment != null
+          && !environment.isBlank()
+          && !environment.equals(b.getSpec().environment)) {
         continue;
       }
-      Sections.Status st = b.getStatus() == null ? null : Extensions.get(b.getStatus().extensions, Sections.MODULE, Sections.Status.class);
-      out.add(new Row(b.getSpec().component, b.getSpec().environment, b.getMetadata().getName(),
-          st == null ? List.of() : st.endpoints, st == null ? List.of() : st.connections));
+      Sections.Status st =
+          b.getStatus() == null
+              ? null
+              : Extensions.get(b.getStatus().extensions, Sections.MODULE, Sections.Status.class);
+      out.add(
+          new Row(
+              b.getSpec().component,
+              b.getSpec().environment,
+              b.getMetadata().getName(),
+              st == null ? List.of() : st.endpoints,
+              st == null ? List.of() : st.connections));
     }
     return out;
   }

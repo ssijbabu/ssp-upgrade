@@ -71,7 +71,8 @@ public class OciClient {
 
   /** The manifest as JSON. */
   public JsonNode manifest(Ref ref) throws IOException {
-    HttpResponse<byte[]> res = get(ref, ref.base() + "/manifests/" + ref.reference(), ACCEPT, false);
+    HttpResponse<byte[]> res =
+        get(ref, ref.base() + "/manifests/" + ref.reference(), ACCEPT, false);
     return Serialization.jsonMapper().readTree(res.body());
   }
 
@@ -101,9 +102,11 @@ public class OciClient {
       }
     }
     if (moduleYaml == null) {
-      throw new IOException("artifact " + ref.repository() + "@" + digest + " has no module.yaml layer");
+      throw new IOException(
+          "artifact " + ref.repository() + "@" + digest + " has no module.yaml layer");
     }
-    Artifact a = new Artifact(ref.repository() + ":" + ref.reference(), digest, moduleYaml, chart, files);
+    Artifact a =
+        new Artifact(ref.repository() + ":" + ref.reference(), digest, moduleYaml, chart, files);
     byDigest.put(digest, a);
     return a;
   }
@@ -129,7 +132,8 @@ public class OciClient {
         if (name.contains("..")) {
           throw new IOException("unsafe path in artifact: " + name);
         }
-        String path = folder.isEmpty() || name.startsWith(folder + "/") ? name : folder + "/" + name;
+        String path =
+            folder.isEmpty() || name.startsWith(folder + "/") ? name : folder + "/" + name;
         files.put(path, tar.readAllBytes());
       }
     }
@@ -139,7 +143,9 @@ public class OciClient {
       throws IOException {
     for (int attempt = 0; attempt < 2; attempt++) {
       HttpRequest.Builder b =
-          HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60)).header("Accept", accept);
+          HttpRequest.newBuilder(URI.create(url))
+              .timeout(Duration.ofSeconds(60))
+              .header("Accept", accept);
       String token = tokens.get(ref.host() + "/" + ref.repository());
       if (token != null) {
         b.header("Authorization", "Bearer " + token);
@@ -179,7 +185,9 @@ public class OciClient {
             + (service.find() ? "&service=" + service.group(1) : "");
     try {
       HttpResponse<String> res =
-          http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofString());
+          http.send(
+              HttpRequest.newBuilder(URI.create(url)).GET().build(),
+              HttpResponse.BodyHandlers.ofString());
       JsonNode t = Serialization.jsonMapper().readTree(res.body());
       return t.has("token") ? t.get("token").asText() : t.path("access_token").asText();
     } catch (InterruptedException e) {

@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 class CanaryTest {
 
   static final com.fasterxml.jackson.databind.ObjectMapper YAML =
-      new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
+      new com.fasterxml.jackson.databind.ObjectMapper(
+          new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
 
   static ObjectNode obj(String yaml) {
     try {

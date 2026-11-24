@@ -8,7 +8,6 @@ import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.client.utils.Serialization;
 import io.ssp.modules.build.api.BuildRun;
 import io.ssp.modules.build.api.BuildTemplate;
-import io.ssp.api.v1alpha1.ComponentSpec;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;

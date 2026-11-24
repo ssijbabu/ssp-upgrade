@@ -45,5 +45,15 @@ public class ModuleTrustSpec {
   public static class Identity {
     @Required public String subject;
     @Required public String issuer;
+
+    @JsonPropertyDescription(
+        "Secret with the Fulcio root and intermediate certificates (PEM, key fulcio.pem).")
+    @Required
+    public KeyRef roots;
+
+    @JsonPropertyDescription(
+        "Secret with the Rekor transparency log's public key (PEM, key rekor.pub).")
+    @Required
+    public KeyRef rekor;
   }
 }

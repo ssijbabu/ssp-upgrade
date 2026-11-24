@@ -33,8 +33,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * from the stack's observability backends (Loki, Prometheus), for people allowed to see the
  * application. The caller is the portal user (signed header) or a hub user (bearer token in {@code
  * X-SSP-Token}); the module asks the hub whether that user may read the application's release
- * bindings (SubjectAccessReview). Hub RBAC
- * therefore decides who sees which logs.
+ * bindings (SubjectAccessReview). Hub RBAC therefore decides who sees which logs.
  */
 @Path("/observability/v1/applications/{application}/components/{component}")
 @Produces(MediaType.APPLICATION_JSON)

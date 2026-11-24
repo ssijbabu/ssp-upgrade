@@ -55,7 +55,8 @@ public class ReleaseBindingStatus extends BasicStatus {
     public String message;
   }
 
-  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonInclude(
+      com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
   @com.fasterxml.jackson.annotation.JsonPropertyDescription(
       "What modules report about this object, one section per module (ADR-013).")
   @io.fabric8.crd.generator.annotation.PreserveUnknownFields

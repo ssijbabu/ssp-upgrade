@@ -42,8 +42,8 @@ public final class ComponentRenderer {
       ReleaseBindingSpec.Overrides overrides) {}
 
   /**
-   * The input for a release, from its frozen type and traits (never the live ones). Core and modules
-   * that render a release (canaries) use the same.
+   * The input for a release, from its frozen type and traits (never the live ones). Core and
+   * modules that render a release (canaries) use the same.
    */
   public static Input inputOf(
       io.ssp.api.v1alpha1.ComponentRelease release,

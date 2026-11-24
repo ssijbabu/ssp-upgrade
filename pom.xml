@@ -6,7 +6,7 @@
 
   <groupId>io.ssp</groupId>
   <artifactId>ssp-parent</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <packaging>pom</packaging>
   <name>SSP: Self-Service Platform on OCM</name>
 

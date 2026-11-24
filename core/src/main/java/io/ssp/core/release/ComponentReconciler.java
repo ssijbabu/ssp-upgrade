@@ -147,8 +147,7 @@ public class ComponentReconciler implements Reconciler<Component> {
     if (frozen.wait != null) {
       return waiting(component, frozen.wait.reason, frozen.wait.message);
     }
-    ComponentRelease release =
-        Releases.build(component, workload, type, traits, frozen.sections);
+    ComponentRelease release = Releases.build(component, workload, type, traits, frozen.sections);
     try {
       // Only releases that render become releases.
       renderer.render(Releases.renderInput(release, application, "", null), Budget.defaults());

@@ -29,7 +29,9 @@ public final class Sections {
     public String envName;
   }
 
-  /** {@code ComponentRelease.spec.extensions.networking}: endpoint types frozen with the release. */
+  /**
+   * {@code ComponentRelease.spec.extensions.networking}: endpoint types frozen with the release.
+   */
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   @JsonIgnoreProperties(ignoreUnknown = true)
   public static class Release {

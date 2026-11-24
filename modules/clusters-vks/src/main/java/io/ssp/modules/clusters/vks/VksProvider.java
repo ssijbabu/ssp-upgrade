@@ -1,10 +1,9 @@
 package io.ssp.modules.clusters.vks;
 
-import io.ssp.modules.clusters.api.CapiObjects;
-import io.ssp.modules.clusters.api.ClusterProvider;
-
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.HasMetadata;
+import io.ssp.modules.clusters.api.CapiObjects;
+import io.ssp.modules.clusters.api.ClusterProvider;
 import io.ssp.modules.clusters.api.ClusterType;
 import io.ssp.modules.clusters.api.ClusterTypeSpec;
 import io.ssp.modules.clusters.api.KubernetesCluster;

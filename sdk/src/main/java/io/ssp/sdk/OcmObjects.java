@@ -2,14 +2,11 @@ package io.ssp.sdk;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
-import io.ssp.api.v1alpha1.Constants;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * OCM API versions, kinds and resource contexts that core and modules use. SSP uses OCM as released (KEP
- * constraint C-1): it only creates OCM API objects and the RBAC OCM's importer needs.
+ * OCM API versions, kinds and resource contexts that core and modules use. SSP uses OCM as released
+ * (KEP constraint C-1): it only creates OCM API objects and the RBAC OCM's importer needs.
  */
 public final class OcmObjects {
 

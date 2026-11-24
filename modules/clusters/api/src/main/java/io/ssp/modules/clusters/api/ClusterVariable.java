@@ -1,10 +1,9 @@
 package io.ssp.modules.clusters.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.crd.generator.annotation.PreserveUnknownFields;
 import io.fabric8.generator.annotation.Required;
+import io.ssp.api.v1alpha1.*;
 
 /** A value for one ClusterClass variable. The value can be any JSON. */
 public class ClusterVariable {

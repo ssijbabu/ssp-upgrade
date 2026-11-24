@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.ComponentReleaseSpec;
-import io.ssp.api.v1alpha1.ComponentSpec;
 import io.ssp.api.v1alpha1.WorkloadSpec;
 import java.nio.file.Files;
 import java.nio.file.Path;

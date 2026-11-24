@@ -10,8 +10,8 @@ import io.fabric8.kubernetes.model.annotation.Singular;
 import io.fabric8.kubernetes.model.annotation.Version;
 
 /**
- * On np: how to reach production (ADR-009): the pr hub (read-only), and the repository releases
- * are exported to. Cluster-scoped, one per hub (named {@code production}).
+ * On np: how to reach production (ADR-009): the pr hub (read-only), and the repository releases are
+ * exported to. Cluster-scoped, one per hub (named {@code production}).
  */
 @Group("production.ssp.io")
 @Version("v1")
@@ -36,6 +36,7 @@ public class ProductionLink extends CustomResource<ProductionLink.Spec, Void> {
     @Required public String url;
     @Required public String org;
     public String releasesRepository = "releases-pr";
+
     /** Secret (namespace/name, key "token") with a Git host token that may open pull requests. */
     @Required public String tokenSecret;
   }

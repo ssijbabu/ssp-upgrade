@@ -20,7 +20,8 @@ public class RenderHookSpec {
   @Pattern("^(Freeze|PreRender|PostRender)$")
   public String phase;
 
-  @JsonPropertyDescription("CEL over binding, release, environment; called when true (always when empty).")
+  @JsonPropertyDescription(
+      "CEL over binding, release, environment; called when true (always when empty).")
   public String when;
 
   @Required public Service service;

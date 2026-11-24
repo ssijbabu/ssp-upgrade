@@ -2,9 +2,6 @@ package io.ssp.modules.clusters.api;
 
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.HasMetadata;
-import io.ssp.modules.clusters.api.ClusterType;
-import io.ssp.modules.clusters.api.KubernetesCluster;
-import io.ssp.modules.clusters.api.Provider;
 import java.util.List;
 
 /**

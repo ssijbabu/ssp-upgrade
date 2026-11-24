@@ -17,7 +17,9 @@ class SdkTest {
     assertThat(SemverRange.satisfies("1.2.9", "~1.2.0")).isTrue();
     assertThat(SemverRange.satisfies("1.3.0", "~1.2.0")).isFalse();
     assertThat(SemverRange.satisfies("3.1.0", "1.x || 3.x")).isTrue();
-    assertThat(SemverRange.satisfies("1.0.0-rc.1", ">=1.0.0")).as("pre-release before release").isFalse();
+    assertThat(SemverRange.satisfies("1.0.0-rc.1", ">=1.0.0"))
+        .as("pre-release before release")
+        .isFalse();
     assertThat(SemverRange.satisfies("1.0.0", "")).isTrue();
   }
 
@@ -29,9 +31,13 @@ class SdkTest {
     assertThat(c.user()).isEqualTo("jane");
     assertThat(c.groups()).containsExactly("sg-dev");
     assertThat(SignedUser.verify(token, key, 2000)).as("expired").isNull();
-    assertThat(SignedUser.verify(token, "x".repeat(48).getBytes(StandardCharsets.UTF_8), 1000)).as("other key").isNull();
+    assertThat(SignedUser.verify(token, "x".repeat(48).getBytes(StandardCharsets.UTF_8), 1000))
+        .as("other key")
+        .isNull();
     String[] p = token.split("\\.");
-    assertThat(SignedUser.verify(p[0] + "." + p[1] + "x." + p[2], key, 1000)).as("tampered").isNull();
+    assertThat(SignedUser.verify(p[0] + "." + p[1] + "x." + p[2], key, 1000))
+        .as("tampered")
+        .isNull();
   }
 
   @Test

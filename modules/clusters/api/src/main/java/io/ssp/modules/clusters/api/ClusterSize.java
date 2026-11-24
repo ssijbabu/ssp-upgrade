@@ -1,9 +1,8 @@
 package io.ssp.modules.clusters.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import io.fabric8.generator.annotation.Min;
 import io.fabric8.generator.annotation.Required;
+import io.ssp.api.v1alpha1.*;
 
 /** Node counts for one named size. */
 @com.fasterxml.jackson.annotation.JsonInclude(

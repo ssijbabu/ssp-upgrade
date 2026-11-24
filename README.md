@@ -46,7 +46,7 @@ Needs Docker (with about 8 GB of memory for the hub and two local clusters), Jav
 ```bash
 hack/kind-up.sh                 # local hub: OCM, Cluster API (Docker provider), Gitea, Flux, SSP
 ./mvnw -q -pl cli -am package -DskipTests
-alias kubectl-ssp='java -jar cli/target/ssp-cli-0.1.0-SNAPSHOT-runner.jar'
+alias kubectl-ssp='java -jar cli/target/ssp-cli-1.0.0-runner.jar'
 
 # Request a cluster the way a team does: a pull request to fleet-np
 git clone http://localhost:3000/ssp/fleet-np.git /tmp/fleet-np

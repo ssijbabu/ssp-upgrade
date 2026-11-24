@@ -21,7 +21,8 @@ class EndpointRendererTest {
 
   static ClusterEndpointTypeSpec http() throws Exception {
     return Serialization.unmarshal(
-            Files.readString(Path.of("package/platform/endpoint-types/http.yaml")), ClusterEndpointType.class)
+            Files.readString(Path.of("package/platform/endpoint-types/http.yaml")),
+            ClusterEndpointType.class)
         .getSpec();
   }
 
@@ -48,7 +49,8 @@ class EndpointRendererTest {
 
   static EndpointRenderer.Input input(WorkloadSpec w) throws Exception {
     ComponentRenderer.Input component =
-        new ComponentRenderer.Input("checkout", "checkout-api", "dv", null, null, Map.of(), null, List.of(), w, null);
+        new ComponentRenderer.Input(
+            "checkout", "checkout-api", "dv", null, null, Map.of(), null, List.of(), w, null);
     return new EndpointRenderer.Input(
         component,
         Map.of("http", http()),
@@ -57,7 +59,10 @@ class EndpointRendererTest {
   }
 
   static ObjectNode find(List<ObjectNode> objects, String kind) {
-    return objects.stream().filter(o -> kind.equals(o.path("kind").asText())).findFirst().orElseThrow();
+    return objects.stream()
+        .filter(o -> kind.equals(o.path("kind").asText()))
+        .findFirst()
+        .orElseThrow();
   }
 
   private final EndpointRenderer renderer = new EndpointRenderer();
@@ -65,17 +70,21 @@ class EndpointRendererTest {
   @Test
   void externalEndpointsGetARouteOnTheGateway() throws Exception {
     List<ObjectNode> out = renderer.render(input(workload()), Budget.defaults());
-    assertThat(out).extracting(o -> o.get("kind").asText()).containsExactly("NetworkPolicy", "HTTPRoute", "NetworkPolicy");
+    assertThat(out)
+        .extracting(o -> o.get("kind").asText())
+        .containsExactly("NetworkPolicy", "HTTPRoute", "NetworkPolicy");
     JsonNode route = find(out, "HTTPRoute");
     assertThat(route.at("/metadata/name").asText()).isEqualTo("checkout-api-http-ext");
-    assertThat(route.at("/spec/hostnames/0").asText()).isEqualTo("checkout-checkout-api.dv.ssp.local");
+    assertThat(route.at("/spec/hostnames/0").asText())
+        .isEqualTo("checkout-checkout-api.dv.ssp.local");
     assertThat(route.at("/spec/rules/0/backendRefs/0/port").asInt()).isEqualTo(8080);
   }
 
   @Test
   void endpointsGetANetworkPolicyPerVisibilityAndAnAddress() throws Exception {
     List<ObjectNode> out = renderer.render(input(workload()), Budget.defaults());
-    List<ObjectNode> policies = out.stream().filter(o -> o.path("kind").asText().equals("NetworkPolicy")).toList();
+    List<ObjectNode> policies =
+        out.stream().filter(o -> o.path("kind").asText().equals("NetworkPolicy")).toList();
     assertThat(policies)
         .extracting(p -> p.at("/metadata/name").asText())
         .containsExactly("checkout-api-http-external", "checkout-api-metrics-project");
@@ -92,6 +101,7 @@ class EndpointRendererTest {
     w.endpoints.get("http").visibility = List.of("internal");
     JsonNode route = find(renderer.render(input(w), Budget.defaults()), "HTTPRoute");
     assertThat(route.at("/spec/parentRefs/0/name").asText()).isEqualTo("ssp-internal-gateway");
-    assertThat(route.at("/spec/hostnames/0").asText()).isEqualTo("checkout-checkout-api.dv.internal.ssp.local");
+    assertThat(route.at("/spec/hostnames/0").asText())
+        .isEqualTo("checkout-checkout-api.dv.internal.ssp.local");
   }
 }

@@ -162,7 +162,11 @@ public class Pipeline {
         boolean mayChange =
             hook.getSpec().kinds.contains("*")
                 || hook.getSpec().kinds.contains(kind(m))
-                || module.equals(m.path("metadata").path("annotations").path(Constants.ANNOTATION_RENDERED_BY).asText());
+                || module.equals(
+                    m.path("metadata")
+                        .path("annotations")
+                        .path(Constants.ANNOTATION_RENDERED_BY)
+                        .asText());
         if (!mayChange) {
           if (!after.contains(k)) {
             return "module " + module + " removed " + k + ", which it may not change";
@@ -191,7 +195,9 @@ public class Pipeline {
   }
 
   private static void mark(ObjectNode m, String module) {
-    m.withObject("/metadata").withObject("/annotations").put(Constants.ANNOTATION_RENDERED_BY, module);
+    m.withObject("/metadata")
+        .withObject("/annotations")
+        .put(Constants.ANNOTATION_RENDERED_BY, module);
   }
 
   private static ObjectNode byKey(List<ObjectNode> list, String key) {

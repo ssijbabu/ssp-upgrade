@@ -32,7 +32,9 @@ public class AutoBuild {
   void scan() {
     try {
       for (Component c : client.resources(Component.class).inAnyNamespace().list().getItems()) {
-        if (c.getSpec() != null && c.getSpec().extensions != null && c.getSpec().extensions.containsKey(BuildSpec.SECTION)) {
+        if (c.getSpec() != null
+            && c.getSpec().extensions != null
+            && c.getSpec().extensions.containsKey(BuildSpec.SECTION)) {
           build(c);
         }
       }
@@ -45,14 +47,19 @@ public class AutoBuild {
   void build(Component component) {
     String ns = component.getMetadata().getNamespace();
     GenericKubernetesResource source =
-        client.genericKubernetesResources("source.toolkit.fluxcd.io/v1", "GitRepository").inNamespace(ns).withName("application").get();
+        client
+            .genericKubernetesResources("source.toolkit.fluxcd.io/v1", "GitRepository")
+            .inNamespace(ns)
+            .withName("application")
+            .get();
     if (source == null
         || !(source.getAdditionalProperties().get("status") instanceof Map<?, ?> st)
         || !(((Map<String, Object>) st).get("artifact") instanceof Map<?, ?> artifact)) {
       return;
     }
     String revision = String.valueOf(artifact.get("revision"));
-    String sha = revision.contains(":") ? revision.substring(revision.lastIndexOf(':') + 1) : revision;
+    String sha =
+        revision.contains(":") ? revision.substring(revision.lastIndexOf(':') + 1) : revision;
     if (!sha.matches("[0-9a-f]{7,40}") || sha.equals(BuildStatus.of(component).lastBuiltRevision)) {
       return;
     }
@@ -70,7 +77,9 @@ public class AutoBuild {
       spec.revision = sha;
       run.setSpec(spec);
       client.resources(BuildRun.class).inNamespace(ns).resource(run).create();
-      LOG.infof("component %s/%s: build %s for commit %s", ns, component.getMetadata().getName(), name, sha);
+      LOG.infof(
+          "component %s/%s: build %s for commit %s",
+          ns, component.getMetadata().getName(), name, sha);
     }
     BuildStatus.update(client, component, s -> s.lastBuiltRevision = sha);
   }

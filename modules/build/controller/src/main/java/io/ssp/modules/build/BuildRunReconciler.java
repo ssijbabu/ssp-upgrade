@@ -1,8 +1,5 @@
 package io.ssp.modules.build;
 
-import io.ssp.modules.build.api.BuildSpec;
-import io.ssp.sdk.Extensions;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -20,14 +17,16 @@ import io.javaoperatorsdk.operator.processing.event.source.EventSource;
 import io.javaoperatorsdk.operator.processing.event.source.informer.InformerEventSource;
 import io.quarkiverse.operatorsdk.annotations.RBACRule;
 import io.ssp.api.v1alpha1.Application;
-import io.ssp.modules.build.api.BuildRun;
-import io.ssp.modules.build.api.BuildRunStatus;
-import io.ssp.modules.build.api.BuildTemplate;
 import io.ssp.api.v1alpha1.Component;
 import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.Constants;
 import io.ssp.api.v1alpha1.Workload;
+import io.ssp.modules.build.api.BuildRun;
+import io.ssp.modules.build.api.BuildRunStatus;
+import io.ssp.modules.build.api.BuildSpec;
+import io.ssp.modules.build.api.BuildTemplate;
 import io.ssp.sdk.Apply;
+import io.ssp.sdk.Extensions;
 import io.ssp.sdk.OcmObjects;
 import io.ssp.template.TemplateException;
 import java.time.Duration;
@@ -141,7 +140,8 @@ public class BuildRunReconciler implements Reconciler<BuildRun>, Cleaner<BuildRu
             ? run.getSpec().build
             : component == null
                 ? null
-                : Extensions.get(component.getSpec().extensions, BuildSpec.SECTION, BuildSpec.class);
+                : Extensions.get(
+                    component.getSpec().extensions, BuildSpec.SECTION, BuildSpec.class);
     if (build == null) {
       return failed(run, "component " + run.getSpec().component + " has no spec.extensions.build");
     }

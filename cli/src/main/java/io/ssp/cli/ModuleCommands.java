@@ -48,11 +48,12 @@ public class ModuleCommands {
       for (GenericKubernetesResource m : modules(client)) {
         var spec = map(m.getAdditionalProperties().get("spec"));
         var status = map(m.getAdditionalProperties().get("status"));
-        rows.add(List.of(
-            m.getMetadata().getName(),
-            String.valueOf(map(spec.get("source")).getOrDefault("version", "")),
-            String.valueOf(spec.getOrDefault("enabled", true)),
-            String.valueOf(status.getOrDefault("phase", "Pending"))));
+        rows.add(
+            List.of(
+                m.getMetadata().getName(),
+                String.valueOf(map(spec.get("source")).getOrDefault("version", "")),
+                String.valueOf(spec.getOrDefault("enabled", true)),
+                String.valueOf(status.getOrDefault("phase", "Pending"))));
       }
       System.out.print(Table.render(List.of("MODULE", "VERSION", "ENABLED", "PHASE"), rows));
       return 0;
@@ -68,12 +69,15 @@ public class ModuleCommands {
 
     @Override
     public Integer call() {
-      GenericKubernetesResource m = client.genericKubernetesResources("ssp.io/v1alpha1", "Module").withName(name).get();
+      GenericKubernetesResource m =
+          client.genericKubernetesResources("ssp.io/v1alpha1", "Module").withName(name).get();
       if (m == null) {
         System.err.println("module " + name + " is not on this hub");
         return 3;
       }
-      System.out.println(io.fabric8.kubernetes.client.utils.Serialization.asYaml(m.getAdditionalProperties().get("status")));
+      System.out.println(
+          io.fabric8.kubernetes.client.utils.Serialization.asYaml(
+              m.getAdditionalProperties().get("status")));
       return 0;
     }
   }
@@ -100,14 +104,21 @@ public class ModuleCommands {
       String path = "modules/" + name + ".yaml";
       String url =
           new GitRepo(repo)
-              .proposeEdit(path, existing -> {
-                if (existing == null) {
-                  throw new IllegalArgumentException(path + " is not in " + repo);
-                }
-                return edit(existing);
-              }, "module/" + name + "-" + System.currentTimeMillis() / 1000, base, title(),
-              title() + " (kubectl ssp module). The module manager applies it after the merge.", !noPush);
-      System.out.println(url == null ? "committed on a branch; push it and open a pull request" : url);
+              .proposeEdit(
+                  path,
+                  existing -> {
+                    if (existing == null) {
+                      throw new IllegalArgumentException(path + " is not in " + repo);
+                    }
+                    return edit(existing);
+                  },
+                  "module/" + name + "-" + System.currentTimeMillis() / 1000,
+                  base,
+                  title(),
+                  title() + " (kubectl ssp module). The module manager applies it after the merge.",
+                  !noPush);
+      System.out.println(
+          url == null ? "committed on a branch; push it and open a pull request" : url);
       return 0;
     }
   }
@@ -123,7 +134,9 @@ public class ModuleCommands {
     }
   }
 
-  @Command(name = "disable", description = "Propose disabling a module (removal waits until nothing uses it).")
+  @Command(
+      name = "disable",
+      description = "Propose disabling a module (removal waits until nothing uses it).")
   public static class Disable extends Change {
     String title() {
       return "Disable module " + name;

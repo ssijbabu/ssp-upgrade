@@ -49,7 +49,8 @@ public class NetworkingHooks extends RenderHookServer {
 
   @Override
   protected Hooks.Response freeze(Hooks.Request request) {
-    WorkloadSpec w = Serialization.jsonMapper().convertValue(request.workload.path("spec"), WorkloadSpec.class);
+    WorkloadSpec w =
+        Serialization.jsonMapper().convertValue(request.workload.path("spec"), WorkloadSpec.class);
     Hooks.Response r = new Hooks.Response();
     if (w == null || w.endpoints == null || w.endpoints.isEmpty()) {
       return r;
@@ -73,11 +74,13 @@ public class NetworkingHooks extends RenderHookServer {
 
   @Override
   protected Hooks.Response preRender(Hooks.Request request) {
-    ComponentRelease release = Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
+    ComponentRelease release =
+        Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
     Sections.Workload section =
         release.getSpec().workload == null
             ? null
-            : Extensions.get(release.getSpec().workload.extensions, Sections.MODULE, Sections.Workload.class);
+            : Extensions.get(
+                release.getSpec().workload.extensions, Sections.MODULE, Sections.Workload.class);
     String environment = request.environment;
     List<Sections.Connection> connections =
         Dependencies.resolve(
@@ -90,17 +93,29 @@ public class NetworkingHooks extends RenderHookServer {
         r.env.put(c.envName, c.url);
       }
     }
-    List<String> refused = connections.stream().filter(c -> "Refused".equals(c.state)).map(c -> c.message).toList();
-    List<String> pending = connections.stream().filter(c -> "Pending".equals(c.state)).map(c -> c.message).toList();
+    List<String> refused =
+        connections.stream().filter(c -> "Refused".equals(c.state)).map(c -> c.message).toList();
+    List<String> pending =
+        connections.stream().filter(c -> "Pending".equals(c.state)).map(c -> c.message).toList();
     r.conditions.add(
-        Conditions.of(Sections.GROUP, "Connected", refused.isEmpty() && pending.isEmpty(),
-            !refused.isEmpty() ? "DependencyRefused" : !pending.isEmpty() ? "DependencyPending" : "Resolved",
-            !refused.isEmpty() ? String.join("; ", refused)
-                : !pending.isEmpty() ? String.join("; ", pending)
-                : connections.size() + " dependencies resolved"));
+        Conditions.of(
+            Sections.GROUP,
+            "Connected",
+            refused.isEmpty() && pending.isEmpty(),
+            !refused.isEmpty()
+                ? "DependencyRefused"
+                : !pending.isEmpty() ? "DependencyPending" : "Resolved",
+            !refused.isEmpty()
+                ? String.join("; ", refused)
+                : !pending.isEmpty()
+                    ? String.join("; ", pending)
+                    : connections.size() + " dependencies resolved"));
     // The gate: a refused dependency holds Ready (as before modules); pending ones do not.
     r.conditions.add(
-        Conditions.of(Sections.GROUP, "DependenciesResolved", refused.isEmpty(),
+        Conditions.of(
+            Sections.GROUP,
+            "DependenciesResolved",
+            refused.isEmpty(),
             refused.isEmpty() ? "Resolved" : "DependencyRefused",
             refused.isEmpty() ? "" : String.join("; ", refused)));
     ObjectNode inputs = Serialization.jsonMapper().createObjectNode();
@@ -119,15 +134,22 @@ public class NetworkingHooks extends RenderHookServer {
 
   @Override
   protected Hooks.Response postRender(Hooks.Request request) {
-    ComponentRelease release = Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
-    ReleaseBinding b = Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
-    Sections.Release frozen = Extensions.get(release.getSpec().extensions, Sections.MODULE, Sections.Release.class);
+    ComponentRelease release =
+        Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
+    ReleaseBinding b =
+        Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
+    Sections.Release frozen =
+        Extensions.get(release.getSpec().extensions, Sections.MODULE, Sections.Release.class);
     JsonNode mine = request.inputs.get(Sections.MODULE);
     Sections.Status status = new Sections.Status();
     if (mine != null && mine.has("connections")) {
       status.connections =
-          Serialization.jsonMapper().convertValue(mine.get("connections"),
-              Serialization.jsonMapper().getTypeFactory().constructCollectionType(List.class, Sections.Connection.class));
+          Serialization.jsonMapper()
+              .convertValue(
+                  mine.get("connections"),
+                  Serialization.jsonMapper()
+                      .getTypeFactory()
+                      .constructCollectionType(List.class, Sections.Connection.class));
     }
     Hooks.Response r = new Hooks.Response();
     if (frozen == null || frozen.endpointTypes.isEmpty()) {
@@ -136,15 +158,25 @@ public class NetworkingHooks extends RenderHookServer {
     }
     Map<String, ClusterEndpointTypeSpec> types = new LinkedHashMap<>();
     for (Sections.Frozen f : frozen.endpointTypes) {
-      types.put(f.name, Serialization.jsonMapper().convertValue(f.spec, ClusterEndpointTypeSpec.class));
+      types.put(
+          f.name, Serialization.jsonMapper().convertValue(f.spec, ClusterEndpointTypeSpec.class));
     }
-    String deployed = request.inputs.containsKey("core")
-        ? request.inputs.get("core").path("deployedAs").asText(release.getSpec().component)
-        : release.getSpec().component;
+    String deployed =
+        request.inputs.containsKey("core")
+            ? request.inputs.get("core").path("deployedAs").asText(release.getSpec().component)
+            : release.getSpec().component;
     ComponentRenderer.Input component =
         new ComponentRenderer.Input(
-            request.application, deployed, request.environment, null, null, Map.of(), null, List.of(),
-            release.getSpec().workload, b.getSpec().overrides);
+            request.application,
+            deployed,
+            request.environment,
+            null,
+            null,
+            Map.of(),
+            null,
+            List.of(),
+            release.getSpec().workload,
+            b.getSpec().overrides);
     Sections.Gateway gateway = mine == null ? null : convert(mine.get("gateway"));
     Sections.Gateway internal = mine == null ? null : convert(mine.get("internalGateway"));
     EndpointRenderer.Input in = new EndpointRenderer.Input(component, types, gateway, internal);
@@ -159,7 +191,9 @@ public class NetworkingHooks extends RenderHookServer {
   }
 
   private static Sections.Gateway convert(JsonNode n) {
-    return n == null || n.isNull() ? null : Serialization.jsonMapper().convertValue(n, Sections.Gateway.class);
+    return n == null || n.isNull()
+        ? null
+        : Serialization.jsonMapper().convertValue(n, Sections.Gateway.class);
   }
 
   EnvironmentGateway.Spec gateways(String environment) {
@@ -167,9 +201,13 @@ public class NetworkingHooks extends RenderHookServer {
         io.ssp.sdk.Policies.forTarget(
             client,
             EnvironmentGateway.class,
-            x -> x.getSpec() == null || x.getSpec().targetRef == null
-                ? null
-                : new io.ssp.sdk.Policies.TargetRef(x.getSpec().targetRef.group, x.getSpec().targetRef.kind, x.getSpec().targetRef.name),
+            x ->
+                x.getSpec() == null || x.getSpec().targetRef == null
+                    ? null
+                    : new io.ssp.sdk.Policies.TargetRef(
+                        x.getSpec().targetRef.group,
+                        x.getSpec().targetRef.kind,
+                        x.getSpec().targetRef.name),
             "Environment",
             environment);
     return g == null ? null : g.getSpec();
@@ -178,9 +216,17 @@ public class NetworkingHooks extends RenderHookServer {
   /** The binding of a component in an environment, and the release it runs. */
   private Dependencies.Target target(String application, String component, String environment) {
     String ns = Constants.APPLICATION_NAMESPACE_PREFIX + application;
-    for (ReleaseBinding t : client.resources(ReleaseBinding.class).inNamespace(ns).list().getItems()) {
-      if (environment.equals(t.getSpec().environment) && t.getStatus() != null && t.getStatus().release != null) {
-        ComponentRelease r = client.resources(ComponentRelease.class).inNamespace(ns).withName(t.getStatus().release).get();
+    for (ReleaseBinding t :
+        client.resources(ReleaseBinding.class).inNamespace(ns).list().getItems()) {
+      if (environment.equals(t.getSpec().environment)
+          && t.getStatus() != null
+          && t.getStatus().release != null) {
+        ComponentRelease r =
+            client
+                .resources(ComponentRelease.class)
+                .inNamespace(ns)
+                .withName(t.getStatus().release)
+                .get();
         if (r != null && component.equals(r.getSpec().component)) {
           return new Dependencies.Target(t, r);
         }

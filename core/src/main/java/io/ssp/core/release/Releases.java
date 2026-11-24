@@ -8,13 +8,11 @@ import io.fabric8.kubernetes.api.model.OwnerReferenceBuilder;
 import io.ssp.api.v1alpha1.ClusterComponentType;
 import io.ssp.api.v1alpha1.ClusterComponentTypeSpec;
 import io.ssp.api.v1alpha1.ClusterTrait;
-import io.ssp.api.v1alpha1.ClusterTraitSpec;
 import io.ssp.api.v1alpha1.Component;
 import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.ComponentReleaseSpec;
 import io.ssp.api.v1alpha1.Constants;
 import io.ssp.api.v1alpha1.ReleaseBindingSpec;
-import io.ssp.api.v1alpha1.TraitInstance;
 import io.ssp.api.v1alpha1.Workload;
 import io.ssp.template.ComponentRenderer;
 import java.nio.charset.StandardCharsets;
@@ -72,9 +70,9 @@ public final class Releases {
   }
 
   /**
-   * The release: the component's type and traits frozen, its workload, and module sections (ADR-013):
-   * the component's own sections, merged with what Freeze hooks gave (for example the endpoint
-   * types the networking module freezes, or the build module's source repository).
+   * The release: the component's type and traits frozen, its workload, and module sections
+   * (ADR-013): the component's own sections, merged with what Freeze hooks gave (for example the
+   * endpoint types the networking module freezes, or the build module's source repository).
    */
   public static ComponentRelease build(
       Component component,
@@ -108,7 +106,8 @@ public final class Releases {
     if (component.getSpec().extensions != null) {
       component.getSpec().extensions.forEach((k, v) -> spec.extensions.put(k, v.deepCopy()));
     }
-    frozenSections.forEach((module, section) -> spec.extensions.merge(module, section, Releases::merge));
+    frozenSections.forEach(
+        (module, section) -> spec.extensions.merge(module, section, Releases::merge));
 
     ComponentRelease release = new ComponentRelease();
     release.setSpec(spec);

@@ -37,7 +37,10 @@ public class ConversionResource {
       response.putObject("result").put("status", "Success");
     } catch (RuntimeException e) {
       response.remove("convertedObjects");
-      response.putObject("result").put("status", "Failure").put("message", String.valueOf(e.getMessage()));
+      response
+          .putObject("result")
+          .put("status", "Failure")
+          .put("message", String.valueOf(e.getMessage()));
     }
     return out.toString();
   }

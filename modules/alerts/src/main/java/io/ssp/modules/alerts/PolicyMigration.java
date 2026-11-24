@@ -29,7 +29,11 @@ public class PolicyMigration {
           continue;
         }
         AlertingPolicy p = new AlertingPolicy();
-        p.setMetadata(new ObjectMetaBuilder().withName(name).withLabels(Map.of("ssp.io/migrated-from", "environment")).build());
+        p.setMetadata(
+            new ObjectMetaBuilder()
+                .withName(name)
+                .withLabels(Map.of("ssp.io/migrated-from", "environment"))
+                .build());
         AlertingPolicy.Spec spec = new AlertingPolicy.Spec();
         spec.targetRef = new AlertingPolicy.TargetRef();
         spec.targetRef.name = name;

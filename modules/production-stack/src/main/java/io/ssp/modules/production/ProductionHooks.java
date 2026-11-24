@@ -39,7 +39,8 @@ public class ProductionHooks extends RenderHookServer {
   }
 
   static Section section(Hooks.Request request) {
-    ReleaseBinding b = Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
+    ReleaseBinding b =
+        Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
     return Extensions.get(b.getSpec().extensions, MODULE, Section.class);
   }
 

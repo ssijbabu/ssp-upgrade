@@ -1,7 +1,5 @@
 package io.ssp.modules.clusters;
 
-import io.ssp.sdk.Apply;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -10,10 +8,10 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.server.mock.EnableKubernetesMockClient;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
 import io.javaoperatorsdk.operator.api.reconciler.Context;
-import io.ssp.modules.clusters.api.KubernetesCluster;
 import io.ssp.api.v1alpha1.Phase;
+import io.ssp.modules.clusters.api.KubernetesCluster;
 import io.ssp.modules.clusters.local.LocalProvider;
-import io.ssp.modules.clusters.ProviderRegistry;
+import io.ssp.sdk.Apply;
 import io.ssp.sdk.OcmObjects;
 import java.util.List;
 import java.util.Map;

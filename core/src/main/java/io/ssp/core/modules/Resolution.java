@@ -23,17 +23,29 @@ public final class Resolution {
       String name, ModuleDefinitionSpec def, Hub hub, JsonNode config, JsonNode configSchema) {
     List<String> out = new ArrayList<>();
     if (def.stacks != null && !def.stacks.isEmpty() && !def.stacks.contains(hub.stack())) {
-      out.add("module " + name + " does not run on stack " + hub.stack() + " (only " + def.stacks + ")");
+      out.add(
+          "module "
+              + name
+              + " does not run on stack "
+              + hub.stack()
+              + " (only "
+              + def.stacks
+              + ")");
     }
     if (def.requires != null) {
-      if (def.requires.core != null && !SemverRange.satisfies(hub.coreVersion(), def.requires.core)) {
+      if (def.requires.core != null
+          && !SemverRange.satisfies(hub.coreVersion(), def.requires.core)) {
         out.add("needs core " + def.requires.core + ", this hub runs " + hub.coreVersion());
       }
       for (ModuleDefinitionSpec.Dependency d : def.requires.modules) {
         String v = hub.modules().get(d.name);
         if (v == null) {
           if (!d.optional) {
-            out.add("needs module " + d.name + (d.version == null ? "" : " " + d.version) + ", which is not enabled");
+            out.add(
+                "needs module "
+                    + d.name
+                    + (d.version == null ? "" : " " + d.version)
+                    + ", which is not enabled");
           }
         } else if (d.version != null && !SemverRange.satisfies(v, d.version)) {
           out.add("needs module " + d.name + " " + d.version + ", this hub runs " + v);
@@ -69,14 +81,17 @@ public final class Resolution {
   }
 
   /**
-   * Whether moving from one version to another is a rollback the running (newer) version allows: its
-   * {@code rollbackTo} says how far back it can go without data it wrote becoming unreadable.
+   * Whether moving from one version to another is a rollback the running (newer) version allows:
+   * its {@code rollbackTo} says how far back it can go without data it wrote becoming unreadable.
    */
   public static String rollbackProblem(String from, String to, ModuleDefinitionSpec running) {
-    if (from == null || SemverRange.Version.parse(to).compareTo(SemverRange.Version.parse(from)) >= 0) {
+    if (from == null
+        || SemverRange.Version.parse(to).compareTo(SemverRange.Version.parse(from)) >= 0) {
       return null;
     }
-    if (running == null || running.rollbackTo == null || !SemverRange.satisfies(to, running.rollbackTo)) {
+    if (running == null
+        || running.rollbackTo == null
+        || !SemverRange.satisfies(to, running.rollbackTo)) {
       return "rolling back from "
           + from
           + " to "

@@ -12,9 +12,9 @@ import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.modules.production.api.ProductionLink;
 import io.ssp.sdk.Access;
-import io.ssp.sdk.GitHost;
 import io.ssp.sdk.Caller;
 import io.ssp.sdk.Extensions;
+import io.ssp.sdk.GitHost;
 import io.ssp.sdk.ModuleApiFilter;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
@@ -54,9 +54,17 @@ public class ProductionResource {
   }
 
   public record Row(
-      String application, String component, String binding, String environment, String release,
-      String pendingRelease, String previousRelease, String state, String message,
-      List<Map<String, String>> clusters, JsonNode extensions) {}
+      String application,
+      String component,
+      String binding,
+      String environment,
+      String release,
+      String pendingRelease,
+      String previousRelease,
+      String state,
+      String message,
+      List<Map<String, String>> clusters,
+      JsonNode extensions) {}
 
   public record Result(String release, String pullRequest) {}
 
@@ -69,7 +77,8 @@ public class ProductionResource {
     ProductionLink link = link();
     List<Row> out = new ArrayList<>();
     try (KubernetesClient pr = productionHub(link)) {
-      for (ReleaseBinding b : pr.resources(ReleaseBinding.class).inAnyNamespace().list().getItems()) {
+      for (ReleaseBinding b :
+          pr.resources(ReleaseBinding.class).inAnyNamespace().list().getItems()) {
         String ns = b.getMetadata().getNamespace();
         if (!link.getSpec().environment.equals(b.getSpec().environment) || !ns.startsWith("app-")) {
           continue;
@@ -84,26 +93,39 @@ public class ProductionResource {
         out.add(row(b));
       }
     }
-    out.sort(java.util.Comparator.comparing((Row r) -> r.pendingRelease() == null ? 1 : 0)
-        .thenComparing(Row::application).thenComparing(Row::component));
+    out.sort(
+        java.util.Comparator.comparing((Row r) -> r.pendingRelease() == null ? 1 : 0)
+            .thenComparing(Row::application)
+            .thenComparing(Row::component));
     return out;
   }
 
   static Row row(ReleaseBinding b) {
     var st = b.getStatus();
     var ready = st == null ? null : Conditions.find(st.conditions, Conditions.READY).orElse(null);
-    var rendered = st == null ? null : Conditions.find(st.conditions, Conditions.RENDERED).orElse(null);
+    var rendered =
+        st == null ? null : Conditions.find(st.conditions, Conditions.RENDERED).orElse(null);
     boolean failed = rendered != null && "False".equals(rendered.getStatus());
-    String state = ready != null && "True".equals(ready.getStatus()) ? "Ready"
-        : failed ? rendered.getReason() : ready == null ? "Unknown" : ready.getReason();
+    String state =
+        ready != null && "True".equals(ready.getStatus())
+            ? "Ready"
+            : failed ? rendered.getReason() : ready == null ? "Unknown" : ready.getReason();
     List<Map<String, String>> clusters = new ArrayList<>();
     if (st != null) {
-      st.clusters.forEach(c -> clusters.add(Map.of("name", c.name, "state", c.state == null ? "Unknown" : c.state)));
+      st.clusters.forEach(c ->
+          clusters.add(Map.of("name", c.name, "state", c.state == null ? "Unknown" : c.state)));
     }
     return new Row(
-        b.getMetadata().getNamespace().substring(4), b.getSpec().component, b.getMetadata().getName(),
-        b.getSpec().environment, st == null ? null : st.release, st == null ? null : st.pendingRelease,
-        previous(b), state, failed ? rendered.getMessage() : ready == null ? "" : ready.getMessage(), clusters,
+        b.getMetadata().getNamespace().substring(4),
+        b.getSpec().component,
+        b.getMetadata().getName(),
+        b.getSpec().environment,
+        st == null ? null : st.release,
+        st == null ? null : st.pendingRelease,
+        previous(b),
+        state,
+        failed ? rendered.getMessage() : ready == null ? "" : ready.getMessage(),
+        clusters,
         st == null ? null : Extensions.tree(st.extensions));
   }
 
@@ -122,28 +144,48 @@ public class ProductionResource {
     return null;
   }
 
-  /** Exports a release that runs Ready in {@code from} (te): a pull request to the releases repository. */
+  /**
+   * Exports a release that runs Ready in {@code from} (te): a pull request to the releases
+   * repository.
+   */
   @POST
   @Path("/applications/{application}/components/{component}/export")
   @Consumes(MediaType.APPLICATION_JSON)
-  public Result export(@PathParam("application") String application, @PathParam("component") String component, ExportRequest body) {
+  public Result export(
+      @PathParam("application") String application,
+      @PathParam("component") String component,
+      ExportRequest body) {
     String ns = "app-" + application;
-    Access.require(client, ModuleApiFilter.caller(request), "update", "ssp.io", "releasebindings", ns);
+    Access.require(
+        client, ModuleApiFilter.caller(request), "update", "ssp.io", "releasebindings", ns);
     String from = body == null || body.from() == null ? "te" : body.from();
-    ReleaseBinding source = client.resources(ReleaseBinding.class).inNamespace(ns).list().getItems().stream()
-        .filter(b -> from.equals(b.getSpec().environment) && component.equals(b.getSpec().component))
-        .findFirst().orElseThrow(() -> new BadRequestException(component + " has no binding in " + from));
-    String release = body != null && body.release() != null ? body.release() : source.getStatus() == null ? null : source.getStatus().release;
-    ComponentRelease r = release == null ? null : client.resources(ComponentRelease.class).inNamespace(ns).withName(release).get();
+    ReleaseBinding source =
+        client.resources(ReleaseBinding.class).inNamespace(ns).list().getItems().stream()
+            .filter(b ->
+                from.equals(b.getSpec().environment) && component.equals(b.getSpec().component))
+            .findFirst()
+            .orElseThrow(() -> new BadRequestException(component + " has no binding in " + from));
+    String release =
+        body != null && body.release() != null
+            ? body.release()
+            : source.getStatus() == null ? null : source.getStatus().release;
+    ComponentRelease r =
+        release == null
+            ? null
+            : client.resources(ComponentRelease.class).inNamespace(ns).withName(release).get();
     if (r == null) {
       throw new BadRequestException("release " + release + " not found");
     }
-    if (!release.equals(source.getStatus().release) || !Conditions.isTrue(source.getStatus().conditions, Conditions.READY)) {
+    if (!release.equals(source.getStatus().release)
+        || !Conditions.isTrue(source.getStatus().conditions, Conditions.READY)) {
       throw new BadRequestException("release " + release + " is not running Ready in " + from);
     }
     JsonNode build = r.getSpec().extensions == null ? null : r.getSpec().extensions.get("build");
     if (r.getSpec().sourceCommit == null || build == null || !build.hasNonNull("repository")) {
-      throw new BadRequestException("release " + release + " has no recorded commit, build or repository, so production cannot rebuild it");
+      throw new BadRequestException(
+          "release "
+              + release
+              + " has no recorded commit, build or repository, so production cannot rebuild it");
     }
     ProductionLink link = link();
     String env = link.getSpec().environment;
@@ -151,25 +193,38 @@ public class ProductionResource {
     String releaseYaml = exportedRelease(r);
     try {
       GitHost git = git(link);
-      var pr = git.pullRequest(link.getSpec().git.releasesRepository, "export/" + component + "-" + release,
-          List.of(
-              new GitHost.Change(dir + "releases/" + release + ".yaml", existing -> existing != null ? existing : releaseYaml),
-              new GitHost.Change(dir + "bindings/" + component + "-" + env + ".yaml", existing -> binding(existing, ns, component, env, release)),
-              new GitHost.Change(dir + "evidence/" + release + ".md", existing -> evidence(r, source, application, from, env))),
-          "Export " + release + " to " + env,
-          evidence(r, source, application, from, env));
+      var pr =
+          git.pullRequest(
+              link.getSpec().git.releasesRepository,
+              "export/" + component + "-" + release,
+              List.of(
+                  new GitHost.Change(
+                      dir + "releases/" + release + ".yaml",
+                      existing -> existing != null ? existing : releaseYaml),
+                  new GitHost.Change(
+                      dir + "bindings/" + component + "-" + env + ".yaml",
+                      existing -> binding(existing, ns, component, env, release)),
+                  new GitHost.Change(
+                      dir + "evidence/" + release + ".md",
+                      existing -> evidence(r, source, application, from, env))),
+              "Export " + release + " to " + env,
+              evidence(r, source, application, from, env));
       return new Result(release, pr.url());
     } catch (java.io.IOException e) {
       throw new BadRequestException(e.getMessage());
     }
   }
 
-  /** Rolls production back to the release it ran before: a pull request to the releases repository. */
+  /**
+   * Rolls production back to the release it ran before: a pull request to the releases repository.
+   */
   @POST
   @Path("/applications/{application}/components/{component}/rollback")
-  public Result rollback(@PathParam("application") String application, @PathParam("component") String component) {
+  public Result rollback(
+      @PathParam("application") String application, @PathParam("component") String component) {
     String ns = "app-" + application;
-    Access.require(client, ModuleApiFilter.caller(request), "update", "ssp.io", "releasebindings", ns);
+    Access.require(
+        client, ModuleApiFilter.caller(request), "update", "ssp.io", "releasebindings", ns);
     ProductionLink link = link();
     String env = link.getSpec().environment;
     ReleaseBinding b;
@@ -183,13 +238,27 @@ public class ProductionResource {
     String dir = "apps/" + application + "/";
     try {
       GitHost git = git(link);
-      if (git.file(link.getSpec().git.releasesRepository, dir + "releases/" + prev + ".yaml") == null) {
-        throw new BadRequestException("release " + prev + " is not in " + link.getSpec().git.releasesRepository);
+      if (git.file(link.getSpec().git.releasesRepository, dir + "releases/" + prev + ".yaml")
+          == null) {
+        throw new BadRequestException(
+            "release " + prev + " is not in " + link.getSpec().git.releasesRepository);
       }
-      var pr = git.pullRequest(link.getSpec().git.releasesRepository, "rollback/" + component + "-" + env + "-" + prev,
-          List.of(new GitHost.Change(dir + "bindings/" + component + "-" + env + ".yaml", existing -> binding(existing, ns, component, env, prev))),
-          "Roll back " + component + " in " + env + " to " + prev,
-          "Rolls `" + component + "` in `" + env + "` back to `" + prev + "`, the release it ran before.");
+      var pr =
+          git.pullRequest(
+              link.getSpec().git.releasesRepository,
+              "rollback/" + component + "-" + env + "-" + prev,
+              List.of(
+                  new GitHost.Change(
+                      dir + "bindings/" + component + "-" + env + ".yaml",
+                      existing -> binding(existing, ns, component, env, prev))),
+              "Roll back " + component + " in " + env + " to " + prev,
+              "Rolls `"
+                  + component
+                  + "` in `"
+                  + env
+                  + "` back to `"
+                  + prev
+                  + "`, the release it ran before.");
       return new Result(prev, pr.url());
     } catch (java.io.IOException e) {
       throw new BadRequestException(e.getMessage());
@@ -209,21 +278,27 @@ public class ProductionResource {
     var ann = meta.putObject("annotations");
     ann.put("ssp.io/exported-from", "np");
     ann.put("ssp.io/export-schema", EXPORT_SCHEMA);
-    if (r.getSpec().workload != null && r.getSpec().workload.container != null && r.getSpec().workload.container.image != null) {
+    if (r.getSpec().workload != null
+        && r.getSpec().workload.container != null
+        && r.getSpec().workload.container.image != null) {
       ann.put("ssp.io/exported-image", r.getSpec().workload.container.image);
     }
     out.set("spec", Serialization.jsonMapper().valueToTree(r.getSpec()));
-    return "# Exported (as kubectl ssp release export); production rebuilds sourceCommit.\n" + Serialization.asYaml(out).replaceFirst("^---\n", "");
+    return "# Exported (as kubectl ssp release export); production rebuilds sourceCommit.\n"
+        + Serialization.asYaml(out).replaceFirst("^---\n", "");
   }
 
   static String binding(String existing, String ns, String component, String env, String release) {
     if (existing != null && !existing.isBlank()) {
-      var m = java.util.regex.Pattern.compile("(?m)^([ \\t]+)release:[ \\t]*\\S+[ \\t]*$").matcher(existing);
+      var m =
+          java.util.regex.Pattern.compile("(?m)^([ \\t]+)release:[ \\t]*\\S+[ \\t]*$")
+              .matcher(existing);
       if (m.find()) {
         return m.replaceFirst(m.group(1) + "release: " + release);
       }
     }
-    return String.join("\n",
+    return String.join(
+        "\n",
         "# Exported (as kubectl ssp release export).",
         "apiVersion: ssp.io/v1beta2",
         "kind: ReleaseBinding",
@@ -237,17 +312,31 @@ public class ProductionResource {
         "");
   }
 
-  static String evidence(ComponentRelease r, ReleaseBinding source, String application, String from, String to) {
+  static String evidence(
+      ComponentRelease r, ReleaseBinding source, String application, String from, String to) {
     StringBuilder sb = new StringBuilder();
     sb.append("## Release ").append(r.getMetadata().getName()).append("\n\n| | |\n|---|---|\n");
     sb.append("| Application | ").append(application).append(" |\n");
     sb.append("| Component | ").append(r.getSpec().component).append(" |\n");
     sb.append("| Source commit | `").append(r.getSpec().sourceCommit).append("` |\n");
-    sb.append("| Image in ").append(from).append(" | `").append(r.getSpec().workload == null || r.getSpec().workload.container == null ? "" : r.getSpec().workload.container.image).append("` |\n");
-    sb.append("| Target | environment `").append(to).append("`; production rebuilds the commit |\n\n");
+    sb.append("| Image in ")
+        .append(from)
+        .append(" | `")
+        .append(
+            r.getSpec().workload == null || r.getSpec().workload.container == null
+                ? ""
+                : r.getSpec().workload.container.image)
+        .append("` |\n");
+    sb.append("| Target | environment `")
+        .append(to)
+        .append("`; production rebuilds the commit |\n\n");
     sb.append("### Health in ").append(from).append("\n\n| Cluster | State |\n|---|---|\n");
-    source.getStatus().clusters.forEach(c -> sb.append("| ").append(c.name).append(" | ").append(c.state).append(" |\n"));
-    sb.append("\nApproving merges the release; production applies it in its next change window, after rebuilding the commit.\n");
+    source
+        .getStatus()
+        .clusters
+        .forEach(c -> sb.append("| ").append(c.name).append(" | ").append(c.state).append(" |\n"));
+    sb.append(
+        "\nApproving merges the release; production applies it in its next change window, after rebuilding the commit.\n");
     return sb.toString();
   }
 
@@ -265,7 +354,10 @@ public class ProductionResource {
   }
 
   GitHost git(ProductionLink link) {
-    return new GitHost(link.getSpec().git.url, link.getSpec().git.org, secretValue(link.getSpec().git.tokenSecret, "token"));
+    return new GitHost(
+        link.getSpec().git.url,
+        link.getSpec().git.org,
+        secretValue(link.getSpec().git.tokenSecret, "token"));
   }
 
   private String secretValue(String ref, String key) {

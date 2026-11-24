@@ -59,15 +59,21 @@ public class RebuildHook extends RenderHookServer {
     if (policy == null) {
       return nothing();
     }
-    ReleaseBinding b = Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
-    ComponentRelease release = Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
+    ReleaseBinding b =
+        Serialization.jsonMapper().convertValue(request.binding, ReleaseBinding.class);
+    ComponentRelease release =
+        Serialization.jsonMapper().convertValue(request.release, ComponentRelease.class);
     String releaseName = release.getMetadata().getName();
-    BuildSpec build = Extensions.get(release.getSpec().extensions, BuildSpec.SECTION, BuildSpec.class);
+    BuildSpec build =
+        Extensions.get(release.getSpec().extensions, BuildSpec.SECTION, BuildSpec.class);
     if (release.getSpec().sourceCommit == null || build == null) {
       return failWith(
           "NotRebuildable",
-          "release " + releaseName + " has no recorded commit and build; environment "
-              + request.environment + " runs rebuilt images only");
+          "release "
+              + releaseName
+              + " has no recorded commit and build; environment "
+              + request.environment
+              + " runs rebuilt images only");
     }
     String ns = b.getMetadata().getNamespace();
     String runName = rebuildName(releaseName);
@@ -78,10 +84,14 @@ public class RebuildHook extends RenderHookServer {
           new ObjectMetaBuilder()
               .withName(runName)
               .withNamespace(ns)
-              .withLabels(Map.of(
-                  Constants.LABEL_COMPONENT, release.getSpec().component,
-                  Constants.LABEL_RELEASE, releaseName,
-                  Constants.LABEL_MANAGED, "true"))
+              .withLabels(
+                  Map.of(
+                      Constants.LABEL_COMPONENT,
+                      release.getSpec().component,
+                      Constants.LABEL_RELEASE,
+                      releaseName,
+                      Constants.LABEL_MANAGED,
+                      "true"))
               .build());
       BuildRunSpec spec = new BuildRunSpec();
       spec.component = release.getSpec().component;
@@ -96,23 +106,44 @@ public class RebuildHook extends RenderHookServer {
     r.buildRun = runName;
     Map<String, String> ra = release.getMetadata().getAnnotations();
     r.exportedImage = ra == null ? null : ra.get(Constants.ANNOTATION_EXPORTED_IMAGE);
-    r.phase = run.getStatus() == null || run.getStatus().phase == null ? "Pending" : run.getStatus().phase;
+    r.phase =
+        run.getStatus() == null || run.getStatus().phase == null
+            ? "Pending"
+            : run.getStatus().phase;
     Status status = new Status();
     status.rebuild = r;
     Hooks.Response out;
     if ("Failed".equals(r.phase)) {
       Events.warning(client, b, "RebuildFailed", "the rebuild of " + releaseName + " failed");
-      out = failWith("RebuildFailed", "the rebuild of " + releaseName + " failed: " + run.getStatus().message);
+      out =
+          failWith(
+              "RebuildFailed",
+              "the rebuild of " + releaseName + " failed: " + run.getStatus().message);
     } else if (!"Succeeded".equals(r.phase) || run.getStatus().image == null) {
-      out = waitFor("WaitingForRebuild",
-          "rebuilding " + releaseName + " from " + release.getSpec().sourceCommit + " (BuildRun " + runName + ")", 20);
+      out =
+          waitFor(
+              "WaitingForRebuild",
+              "rebuilding "
+                  + releaseName
+                  + " from "
+                  + release.getSpec().sourceCommit
+                  + " (BuildRun "
+                  + runName
+                  + ")",
+              20);
       out.pendingRelease = releaseName;
     } else {
       r.image = run.getStatus().image;
-      r.reproducible = r.exportedImage == null ? null : digest(r.image).equals(digest(r.exportedImage));
+      r.reproducible =
+          r.exportedImage == null ? null : digest(r.image).equals(digest(r.exportedImage));
       if (policy.getSpec().requireReproducible && Boolean.FALSE.equals(r.reproducible)) {
-        out = failWith("NotReproducible",
-            "the rebuilt image " + digest(r.image) + " differs from the exported " + digest(r.exportedImage));
+        out =
+            failWith(
+                "NotReproducible",
+                "the rebuilt image "
+                    + digest(r.image)
+                    + " differs from the exported "
+                    + digest(r.exportedImage));
       } else {
         out = new Hooks.Response();
         out.image = r.image;
@@ -127,9 +158,13 @@ public class RebuildHook extends RenderHookServer {
     return io.ssp.sdk.Policies.forTarget(
         client,
         RebuildPolicy.class,
-        x -> x.getSpec() == null || x.getSpec().targetRef == null
-            ? null
-            : new io.ssp.sdk.Policies.TargetRef(x.getSpec().targetRef.group, x.getSpec().targetRef.kind, x.getSpec().targetRef.name),
+        x ->
+            x.getSpec() == null || x.getSpec().targetRef == null
+                ? null
+                : new io.ssp.sdk.Policies.TargetRef(
+                    x.getSpec().targetRef.group,
+                    x.getSpec().targetRef.kind,
+                    x.getSpec().targetRef.name),
         "Environment",
         environment);
   }

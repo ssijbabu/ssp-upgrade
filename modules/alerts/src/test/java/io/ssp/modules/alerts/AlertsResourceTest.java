@@ -2,7 +2,6 @@ package io.ssp.modules.alerts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 /** The alert rules of a component and their state (was part of the observer's tests). */

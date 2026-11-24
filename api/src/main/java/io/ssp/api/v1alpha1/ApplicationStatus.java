@@ -16,7 +16,8 @@ public class ApplicationStatus extends BasicStatus {
   /** Clusters the application's namespace was rendered on. */
   public List<String> clusters = new ArrayList<>();
 
-  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonInclude(
+      com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
   @com.fasterxml.jackson.annotation.JsonPropertyDescription(
       "What modules report about this object, one section per module (ADR-013).")
   @io.fabric8.crd.generator.annotation.PreserveUnknownFields

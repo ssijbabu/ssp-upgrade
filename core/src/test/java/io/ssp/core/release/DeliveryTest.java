@@ -38,4 +38,5 @@ class DeliveryTest {
     assertThat((List<Map<String, Object>>) template.get("manifestConfigs"))
         .allSatisfy(c -> assertThat(c.get("updateStrategy")).isEqualTo(Map.of("type", "ReadOnly")));
     assertThat(template.get("deleteOption")).isEqualTo(Map.of("propagationPolicy", "Orphan"));
-  }}
+  }
+}

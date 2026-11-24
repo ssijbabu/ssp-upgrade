@@ -14,8 +14,12 @@ import io.ssp.api.v1alpha1.Constants;
 @Kind("Module")
 @Singular("module")
 @Plural("modules")
-@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(name = "Version", jsonPath = ".spec.source.version")
-@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(name = "Phase", jsonPath = ".status.phase")
+@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(
+    name = "Version",
+    jsonPath = ".spec.source.version")
+@io.fabric8.crd.generator.annotation.AdditionalPrinterColumn(
+    name = "Phase",
+    jsonPath = ".status.phase")
 public class Module extends CustomResource<ModuleSpec, ModuleStatus> {
   @Override
   protected ModuleStatus initStatus() {

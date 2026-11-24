@@ -46,15 +46,31 @@ public class BuildResource {
   }
 
   public record Build(
-      String application, String component, String name, String revision, String phase, String message,
-      String image, String startedAt, String completedAt, String cluster, String workflow) {
+      String application,
+      String component,
+      String name,
+      String revision,
+      String phase,
+      String message,
+      String image,
+      String startedAt,
+      String completedAt,
+      String cluster,
+      String workflow) {
     static Build of(BuildRun r) {
       var s = r.getStatus();
       return new Build(
-          r.getMetadata().getNamespace().substring(4), r.getSpec().component, r.getMetadata().getName(),
-          r.getSpec().revision, s == null ? "Pending" : s.phase, s == null ? null : s.message,
-          s == null ? null : s.image, s != null && s.startedAt != null ? s.startedAt : r.getMetadata().getCreationTimestamp(),
-          s == null ? null : s.finishedAt, s == null ? null : s.cluster, s == null ? null : s.workflow);
+          r.getMetadata().getNamespace().substring(4),
+          r.getSpec().component,
+          r.getMetadata().getName(),
+          r.getSpec().revision,
+          s == null ? "Pending" : s.phase,
+          s == null ? null : s.message,
+          s == null ? null : s.image,
+          s != null && s.startedAt != null ? s.startedAt : r.getMetadata().getCreationTimestamp(),
+          s == null ? null : s.finishedAt,
+          s == null ? null : s.cluster,
+          s == null ? null : s.workflow);
     }
   }
 
@@ -72,17 +88,34 @@ public class BuildResource {
         out.add(Build.of(r));
       }
     }
-    out.sort(java.util.Comparator.comparing((Build b) -> b.startedAt() == null ? "" : b.startedAt()).reversed());
+    out.sort(
+        java.util.Comparator.comparing((Build b) -> b.startedAt() == null ? "" : b.startedAt())
+            .reversed());
     return out;
   }
 
   @GET
   @Path("/applications/{application}/components/{component}/builds")
-  public List<Build> builds(@PathParam("application") String application, @PathParam("component") String component) {
-    Access.require(client, ModuleApiFilter.caller(request), "get", "build.ssp.io", "buildruns", "app-" + application);
-    return client.resources(BuildRun.class).inNamespace("app-" + application).withLabel(Constants.LABEL_COMPONENT, component)
-        .list().getItems().stream().map(Build::of)
-        .sorted(java.util.Comparator.comparing((Build b) -> b.startedAt() == null ? "" : b.startedAt()).reversed())
+  public List<Build> builds(
+      @PathParam("application") String application, @PathParam("component") String component) {
+    Access.require(
+        client,
+        ModuleApiFilter.caller(request),
+        "get",
+        "build.ssp.io",
+        "buildruns",
+        "app-" + application);
+    return client
+        .resources(BuildRun.class)
+        .inNamespace("app-" + application)
+        .withLabel(Constants.LABEL_COMPONENT, component)
+        .list()
+        .getItems()
+        .stream()
+        .map(Build::of)
+        .sorted(
+            java.util.Comparator.comparing((Build b) -> b.startedAt() == null ? "" : b.startedAt())
+                .reversed())
         .toList();
   }
 
@@ -93,24 +126,39 @@ public class BuildResource {
   @Path("/applications/{application}/components/{component}/builds")
   @jakarta.ws.rs.Consumes(MediaType.APPLICATION_JSON)
   @SuppressWarnings("unchecked")
-  public Build start(@PathParam("application") String application, @PathParam("component") String component, Start body) {
+  public Build start(
+      @PathParam("application") String application,
+      @PathParam("component") String component,
+      Start body) {
     String ns = "app-" + application;
-    Access.require(client, ModuleApiFilter.caller(request), "create", "build.ssp.io", "buildruns", ns);
+    Access.require(
+        client, ModuleApiFilter.caller(request), "create", "build.ssp.io", "buildruns", ns);
     String revision = body == null ? null : body.revision();
     if (revision == null || revision.isBlank()) {
-      var repo = client.genericKubernetesResources("source.toolkit.fluxcd.io/v1", "GitRepository").inNamespace(ns).withName("application").get();
-      if (repo != null && repo.getAdditionalProperties().get("status") instanceof Map<?, ?> st
+      var repo =
+          client
+              .genericKubernetesResources("source.toolkit.fluxcd.io/v1", "GitRepository")
+              .inNamespace(ns)
+              .withName("application")
+              .get();
+      if (repo != null
+          && repo.getAdditionalProperties().get("status") instanceof Map<?, ?> st
           && ((Map<String, Object>) st).get("artifact") instanceof Map<?, ?> artifact) {
         String rev = String.valueOf(artifact.get("revision"));
         revision = rev.contains(":") ? rev.substring(rev.lastIndexOf(':') + 1) : rev;
       }
     }
     if (revision == null || !revision.matches("[0-9a-f]{7,40}")) {
-      throw new BadRequestException("no commit to build: give a revision, or wait for Flux to fetch the repository");
+      throw new BadRequestException(
+          "no commit to build: give a revision, or wait for Flux to fetch the repository");
     }
     BuildRun run = new BuildRun();
-    run.setMetadata(new ObjectMetaBuilder().withGenerateName(component + "-" + revision.substring(0, 7) + "-")
-        .withNamespace(ns).withLabels(Map.of(Constants.LABEL_COMPONENT, component)).build());
+    run.setMetadata(
+        new ObjectMetaBuilder()
+            .withGenerateName(component + "-" + revision.substring(0, 7) + "-")
+            .withNamespace(ns)
+            .withLabels(Map.of(Constants.LABEL_COMPONENT, component))
+            .build());
     BuildRunSpec spec = new BuildRunSpec();
     spec.component = component;
     spec.revision = revision;
@@ -120,7 +168,9 @@ public class BuildResource {
 
   @GET
   @Path("/applications/{application}/builds/{build}/logs")
-  public List<LogPart> logs(@PathParam("application") String application, @PathParam("build") String build,
+  public List<LogPart> logs(
+      @PathParam("application") String application,
+      @PathParam("build") String build,
       @QueryParam("tail") Integer tail) {
     String ns = "app-" + application;
     Access.require(client, ModuleApiFilter.caller(request), "get", "build.ssp.io", "buildruns", ns);
@@ -128,7 +178,9 @@ public class BuildResource {
     if (run == null) {
       throw new NotFoundException("build " + build + " not found");
     }
-    if (run.getStatus() == null || run.getStatus().cluster == null || run.getStatus().workflow == null) {
+    if (run.getStatus() == null
+        || run.getStatus().cluster == null
+        || run.getStatus().workflow == null) {
       throw new BadRequestException("build " + build + " has not started on a build cluster");
     }
     String cluster = run.getStatus().cluster;
@@ -136,18 +188,33 @@ public class BuildResource {
     if (secret == null || secret.getData() == null || !secret.getData().containsKey("value")) {
       throw new BadRequestException("no kubeconfig for build cluster " + cluster);
     }
-    String kubeconfig = new String(Base64.getDecoder().decode(secret.getData().get("value")), StandardCharsets.UTF_8);
+    String kubeconfig =
+        new String(
+            Base64.getDecoder().decode(secret.getData().get("value")), StandardCharsets.UTF_8);
     List<LogPart> out = new ArrayList<>();
-    try (KubernetesClient remote = new KubernetesClientBuilder().withConfig(Config.fromKubeconfig(kubeconfig)).build()) {
-      for (Pod p : remote.pods().inNamespace("ssp-builds").withLabel("workflows.argoproj.io/workflow", run.getStatus().workflow).list().getItems()) {
+    try (KubernetesClient remote =
+        new KubernetesClientBuilder().withConfig(Config.fromKubeconfig(kubeconfig)).build()) {
+      for (Pod p :
+          remote
+              .pods()
+              .inNamespace("ssp-builds")
+              .withLabel("workflows.argoproj.io/workflow", run.getStatus().workflow)
+              .list()
+              .getItems()) {
         List<String> containers = new ArrayList<>();
         p.getSpec().getInitContainers().forEach(c -> containers.add(c.getName()));
         p.getSpec().getContainers().forEach(c -> containers.add(c.getName()));
         for (String c : containers) {
           String log;
           try {
-            log = remote.pods().inNamespace("ssp-builds").withName(p.getMetadata().getName()).inContainer(c)
-                .tailingLines(tail == null ? 500 : Math.min(tail, 5000)).getLog();
+            log =
+                remote
+                    .pods()
+                    .inNamespace("ssp-builds")
+                    .withName(p.getMetadata().getName())
+                    .inContainer(c)
+                    .tailingLines(tail == null ? 500 : Math.min(tail, 5000))
+                    .getLog();
           } catch (RuntimeException e) {
             log = "(no log: " + e.getMessage() + ")";
           }

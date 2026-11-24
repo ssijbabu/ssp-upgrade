@@ -4,12 +4,12 @@ import io.fabric8.kubernetes.api.model.ObjectMeta;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.utils.Serialization;
-import io.ssp.modules.build.api.BuildRun;
 import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.Constants;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.api.v1alpha1.ReleaseBindingStatus;
+import io.ssp.modules.build.api.BuildRun;
 import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -104,9 +104,12 @@ public class ReleaseCommands {
             client.resources(io.ssp.api.v1alpha1.Application.class).withName(application).get();
         if (app != null && app.getSpec().repository != null) {
           buildSpec.repository = app.getSpec().repository.url;
-          r.getSpec().extensions.put(
-              io.ssp.modules.build.api.BuildSpec.SECTION,
-              io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().valueToTree(buildSpec));
+          r.getSpec()
+              .extensions
+              .put(
+                  io.ssp.modules.build.api.BuildSpec.SECTION,
+                  io.fabric8.kubernetes.client.utils.Serialization.jsonMapper()
+                      .valueToTree(buildSpec));
         }
       }
       if (r.getSpec().sourceCommit == null || buildSpec == null || buildSpec.repository == null) {
@@ -207,7 +210,10 @@ public class ReleaseCommands {
         return 2;
       }
       Map<String, Object> rspec = spec(r);
-      String target = name != null ? name : resourceName(resource, String.valueOf(rspec.get("environment")), to);
+      String target =
+          name != null
+              ? name
+              : resourceName(resource, String.valueOf(rspec.get("environment")), to);
       String file = "apps/" + application + "/resources/" + target + ".yaml";
       String result =
           new GitRepo(repo)
@@ -242,7 +248,10 @@ public class ReleaseCommands {
 
   /** The Resource for production: same type and parameters, the target environment, retained. */
   static String exportedResource(
-      io.fabric8.kubernetes.api.model.GenericKubernetesResource r, String name, String ns, String to) {
+      io.fabric8.kubernetes.api.model.GenericKubernetesResource r,
+      String name,
+      String ns,
+      String to) {
     Map<String, Object> from = spec(r);
     Map<String, Object> spec = new java.util.LinkedHashMap<>();
     spec.put("type", from.get("type"));
@@ -255,10 +264,17 @@ public class ReleaseCommands {
     Map<String, Object> out = new java.util.LinkedHashMap<>();
     out.put("apiVersion", "resources.ssp.io/v1beta2");
     out.put("kind", "Resource");
-    out.put("metadata", Map.of(
-        "name", name,
-        "namespace", ns,
-        "annotations", Map.of(Constants.ANNOTATION_EXPORTED_FROM, "np", Constants.ANNOTATION_EXPORT_SCHEMA, SCHEMA)));
+    out.put(
+        "metadata",
+        Map.of(
+            "name", name,
+            "namespace", ns,
+            "annotations",
+                Map.of(
+                    Constants.ANNOTATION_EXPORTED_FROM,
+                    "np",
+                    Constants.ANNOTATION_EXPORT_SCHEMA,
+                    SCHEMA)));
     out.put("spec", spec);
     return io.fabric8.kubernetes.client.utils.Serialization.asYaml(out).replaceFirst("^---\n", "");
   }
@@ -271,12 +287,15 @@ public class ReleaseCommands {
 
   /** The build section frozen in a release (v1beta2: spec.extensions.build). */
   static io.ssp.modules.build.api.BuildSpec build(io.ssp.api.v1alpha1.ComponentRelease r) {
-    var node = r.getSpec().extensions == null ? null : r.getSpec().extensions.get(io.ssp.modules.build.api.BuildSpec.SECTION);
+    var node =
+        r.getSpec().extensions == null
+            ? null
+            : r.getSpec().extensions.get(io.ssp.modules.build.api.BuildSpec.SECTION);
     return node == null
         ? null
-        : io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().convertValue(node, io.ssp.modules.build.api.BuildSpec.class);
+        : io.fabric8.kubernetes.client.utils.Serialization.jsonMapper()
+            .convertValue(node, io.ssp.modules.build.api.BuildSpec.class);
   }
-
 
   /** The schemas the target repository accepts ({@code exportSchemas:} in schema.yaml), or null. */
   static String acceptedSchemas(Path repo) throws java.io.IOException {

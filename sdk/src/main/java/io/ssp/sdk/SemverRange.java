@@ -5,14 +5,15 @@ import java.util.List;
 
 /**
  * Semver versions and ranges for module dependencies (ADR-011). A range is space-separated
- * comparators that must all hold ({@code >=1.2.0 <2.0.0}), alternatives joined by {@code ||},
- * and the shorthands {@code ^1.2.0}, {@code ~1.2.0}, {@code 1.x}, {@code *} and an exact version.
+ * comparators that must all hold ({@code >=1.2.0 <2.0.0}), alternatives joined by {@code ||}, and
+ * the shorthands {@code ^1.2.0}, {@code ~1.2.0}, {@code 1.x}, {@code *} and an exact version.
  * Pre-releases sort before their release.
  */
 public final class SemverRange {
   private SemverRange() {}
 
-  public record Version(int major, int minor, int patch, String pre) implements Comparable<Version> {
+  public record Version(int major, int minor, int patch, String pre)
+      implements Comparable<Version> {
     public static Version parse(String v) {
       String s = v.trim();
       if (s.startsWith("v")) {

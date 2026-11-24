@@ -10,8 +10,8 @@ import io.ssp.api.v1alpha1.Constants;
 
 /**
  * A provider module's announcement that it serves one {@link Provider} (ADR-013 contract 7). The
- * clusters controller calls the provider API at the service it names. Cluster-scoped, created by the
- * provider module's chart.
+ * clusters controller calls the provider API at the service it names. Cluster-scoped, created by
+ * the provider module's chart.
  */
 @Group("clusters.ssp.io")
 @Version(Constants.VERSION)

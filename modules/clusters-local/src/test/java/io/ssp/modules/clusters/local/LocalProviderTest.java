@@ -1,13 +1,12 @@
 package io.ssp.modules.clusters.local;
 
-import io.ssp.modules.clusters.api.ClusterProvider;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.fabric8.kubernetes.api.model.ConfigMap;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.HasMetadata;
+import io.ssp.modules.clusters.api.ClusterProvider;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

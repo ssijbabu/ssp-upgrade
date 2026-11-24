@@ -1,7 +1,5 @@
 package io.ssp.modules.build.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import io.fabric8.crd.generator.annotation.AdditionalPrinterColumn;
 import io.fabric8.kubernetes.client.CustomResource;
 import io.fabric8.kubernetes.model.annotation.Group;
@@ -10,6 +8,7 @@ import io.fabric8.kubernetes.model.annotation.Plural;
 import io.fabric8.kubernetes.model.annotation.ShortNames;
 import io.fabric8.kubernetes.model.annotation.Singular;
 import io.fabric8.kubernetes.model.annotation.Version;
+import io.ssp.api.v1alpha1.*;
 
 /**
  * How to build an image (plan week 10): an Argo {@code Workflow}, with {@code ${...}} expressions,

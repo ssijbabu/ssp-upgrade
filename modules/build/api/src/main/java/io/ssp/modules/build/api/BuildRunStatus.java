@@ -1,8 +1,7 @@
 package io.ssp.modules.build.api;
 
-import io.ssp.api.v1alpha1.*;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.ssp.api.v1alpha1.*;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class BuildRunStatus extends BasicStatus {

@@ -6,8 +6,8 @@ import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.ComponentReleaseSpec;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.api.v1alpha1.ReleaseBindingStatus;
-import io.ssp.sdk.Extensions;
 import io.ssp.api.v1alpha1.WorkloadSpec;
+import io.ssp.sdk.Extensions;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +26,8 @@ class DependenciesTest {
     b.setStatus(new ReleaseBindingStatus());
     Sections.Status st = new Sections.Status();
     for (int i = 0; i < visibilityUrls.length; i += 2) {
-      st.endpoints.add(new Sections.Address("api", visibilityUrls[i], "HTTP", visibilityUrls[i + 1]));
+      st.endpoints.add(
+          new Sections.Address("api", visibilityUrls[i], "HTTP", visibilityUrls[i + 1]));
     }
     // The networking module's report on the target binding (status.extensions.networking).
     Extensions.set(b.getStatus().extensions, Sections.MODULE, st);

@@ -1,7 +1,5 @@
 package io.ssp.modules.networking;
 
-import io.ssp.modules.networking.api.ClusterEndpointType;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.ssp.api.v1alpha1.WorkloadSpec;
@@ -47,7 +45,10 @@ public final class EndpointRenderer {
   public List<ObjectNode> render(Input in, Budget budget) {
     List<ObjectNode> out = new ArrayList<>();
     WorkloadSpec w = in.component().workload();
-    if (in.endpointTypes() == null || in.endpointTypes().isEmpty() || w == null || w.endpoints == null) {
+    if (in.endpointTypes() == null
+        || in.endpointTypes().isEmpty()
+        || w == null
+        || w.endpoints == null) {
       return out;
     }
     Map<String, JsonNode> vars = vars(in);
@@ -65,7 +66,10 @@ public final class EndpointRenderer {
   public List<Sections.Address> addresses(Input in, Budget budget) {
     List<Sections.Address> out = new ArrayList<>();
     WorkloadSpec w = in.component().workload();
-    if (in.endpointTypes() == null || in.endpointTypes().isEmpty() || w == null || w.endpoints == null) {
+    if (in.endpointTypes() == null
+        || in.endpointTypes().isEmpty()
+        || w == null
+        || w.endpoints == null) {
       return out;
     }
     Map<String, JsonNode> vars = vars(in);
@@ -77,7 +81,8 @@ public final class EndpointRenderer {
         Map<String, JsonNode> evars = new LinkedHashMap<>(vars);
         evars.put("endpoint", endpointVar(e.getKey(), e.getValue(), use.visibility()));
         JsonNode url = engine.render(Values.JSON.textNode(use.templates().url), evars, budget);
-        out.add(new Sections.Address(e.getKey(), use.visibility(), e.getValue().type, url.asText()));
+        out.add(
+            new Sections.Address(e.getKey(), use.visibility(), e.getValue().type, url.asText()));
       }
     }
     return out;
@@ -87,10 +92,13 @@ public final class EndpointRenderer {
     Map<String, JsonNode> vars = new LinkedHashMap<>();
     vars.put("metadata", ComponentRenderer.metadata(in.component()));
     vars.put("workload", ComponentRenderer.workload(in.component()));
-    vars.put("gateway", Values.MAPPER.valueToTree(in.gateway() == null ? new Sections.Gateway() : in.gateway()));
+    vars.put(
+        "gateway",
+        Values.MAPPER.valueToTree(in.gateway() == null ? new Sections.Gateway() : in.gateway()));
     vars.put(
         "internalGateway",
-        Values.MAPPER.valueToTree(in.internalGateway() == null ? new Sections.Gateway() : in.internalGateway()));
+        Values.MAPPER.valueToTree(
+            in.internalGateway() == null ? new Sections.Gateway() : in.internalGateway()));
     return vars;
   }
 
@@ -100,14 +108,17 @@ public final class EndpointRenderer {
     String typeName = endpointTypeName(ep.type);
     ClusterEndpointTypeSpec type = in.endpointTypes().get(typeName);
     if (type == null) {
-      throw new TemplateException("endpoint " + name + ": ClusterEndpointType " + typeName + " is not in the release");
+      throw new TemplateException(
+          "endpoint " + name + ": ClusterEndpointType " + typeName + " is not in the release");
     }
-    List<String> visibilities = ep.visibility == null || ep.visibility.isEmpty() ? List.of("project") : ep.visibility;
+    List<String> visibilities =
+        ep.visibility == null || ep.visibility.isEmpty() ? List.of("project") : ep.visibility;
     List<Use> out = new ArrayList<>();
     for (String v : visibilities) {
       ClusterEndpointTypeSpec.Visibility templates = type.visibilities.get(v);
       if (templates == null) {
-        throw new TemplateException("endpoint " + name + ": ClusterEndpointType " + typeName + " has no visibility " + v);
+        throw new TemplateException(
+            "endpoint " + name + ": ClusterEndpointType " + typeName + " has no visibility " + v);
       }
       out.add(new Use(v, templates));
     }
