@@ -1,0 +1,12 @@
+# The non-production build cluster (plan week 10): SSP builds images here.
+apiVersion: ssp.io/v1alpha1
+kind: KubernetesCluster
+metadata:
+  name: np-build
+spec:
+  type: local-build
+  team: platform
+  environment: build
+  plane: build
+  size: small
+  version: v1.36.1

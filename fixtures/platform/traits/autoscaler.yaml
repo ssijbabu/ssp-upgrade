@@ -1,0 +1,47 @@
+# Adapted from OpenChoreo's samples/getting-started/component-traits/hpa-trait.yaml (ClusterTrait
+# "horizontal-pod-autoscaler"), renamed autoscaler as in the KEP's example.
+apiVersion: ssp.io/v1alpha1
+kind: ClusterTrait
+metadata:
+  name: autoscaler
+spec:
+  parameters:
+    openAPIV3Schema:
+      type: object
+      properties:
+        minReplicas: {type: integer, default: 1, minimum: 1}
+        maxReplicas: {type: integer, default: 10, minimum: 1}
+        targetCPUUtilization: {type: integer, default: 80, minimum: 1, maximum: 100}
+  environmentConfigs:
+    openAPIV3Schema:
+      type: object
+      properties:
+        enabled: {type: boolean, default: true}
+        minReplicas: {type: integer, minimum: 1}
+        maxReplicas: {type: integer, minimum: 1}
+  validations:
+    - rule: "${parameters.maxReplicas >= parameters.minReplicas}"
+      message: "maxReplicas must be at least minReplicas"
+  creates:
+    - includeWhen: ${environmentConfigs.enabled}
+      template:
+        apiVersion: autoscaling/v2
+        kind: HorizontalPodAutoscaler
+        metadata:
+          name: ${metadata.name}-${trait.instanceName}
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        spec:
+          scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: '${metadata.name}'}
+          minReplicas: '${has(environmentConfigs.minReplicas) ? environmentConfigs.minReplicas : parameters.minReplicas}'
+          maxReplicas: '${has(environmentConfigs.maxReplicas) ? environmentConfigs.maxReplicas : parameters.maxReplicas}'
+          metrics:
+            - type: Resource
+              resource:
+                name: cpu
+                target: {type: Utilization, averageUtilization: '${parameters.targetCPUUtilization}'}
+  # The HPA owns the replica count; remove the type's static one.
+  patches:
+    - target: {group: apps, version: v1, kind: Deployment, where: '${environmentConfigs.enabled}'}
+      operations:
+        - {op: remove, path: /spec/replicas}

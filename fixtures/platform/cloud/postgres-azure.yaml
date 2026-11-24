@@ -1,0 +1,56 @@
+# PostgreSQL in Azure (plan week 20): Azure Database for PostgreSQL flexible server through Azure
+# Service Operator, with Entra authentication only (no password). The workload signs in with its
+# workload identity (federated with the cluster's OIDC issuer); the platform grants the identity a
+# database role. Untested against Azure; validate on a test subscription.
+apiVersion: ssp.io/v1alpha1
+kind: ClusterResourceType
+metadata:
+  name: postgres
+spec:
+  parameters:
+    openAPIV3Schema:
+      type: object
+      properties:
+        version: {type: string, default: "17"}
+        database: {type: string, default: app}
+        sku: {type: string, default: Standard_B1ms}
+        resourceGroup: {type: string}
+        location: {type: string, default: westeurope}
+  resources:
+    - id: server
+      template:
+        apiVersion: dbforpostgresql.azure.com/v1api20250801
+        kind: FlexibleServer
+        metadata:
+          name: ${metadata.applicationName}-${metadata.name}-${metadata.environmentName}
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        spec:
+          location: ${parameters.location}
+          owner: {armId: '/subscriptions/${parameters.?subscription.orValue("")}/resourceGroups/${parameters.resourceGroup}'}
+          version: '${parameters.version}'
+          sku: {name: '${parameters.sku}', tier: Burstable}
+          authConfig: {activeDirectoryAuth: Enabled, passwordAuth: Disabled}
+          storage: {storageSizeGB: 32}
+    - id: database
+      template:
+        apiVersion: dbforpostgresql.azure.com/v1api20250801
+        kind: FlexibleServersDatabase
+        metadata:
+          name: ${metadata.applicationName}-${metadata.name}-${metadata.environmentName}-${parameters.database}
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        spec:
+          owner: {name: '${metadata.applicationName}-${metadata.name}-${metadata.environmentName}'}
+          azureName: ${parameters.database}
+  readyWhen:
+    - group: dbforpostgresql.azure.com
+      resource: flexibleservers
+      kind: FlexibleServer
+      jsonPath: .status.conditions[?(@.type=="Ready")].status
+      equals: "True"
+  outputs:
+    host: ${metadata.applicationName}-${metadata.name}-${metadata.environmentName}.postgres.database.azure.com
+    port: "5432"
+    database: ${parameters.database}
+    authentication: entra-workload-identity

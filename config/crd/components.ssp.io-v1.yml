@@ -1,0 +1,262 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: components.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: Component
+    plural: components
+    shortNames:
+    - comp
+    singular: component
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .status.latestRelease
+      name: Latest Release
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              autoRelease:
+                default: true
+                description: Create a ComponentRelease automatically when the component
+                  or workload changes.
+                type: boolean
+              build:
+                description: How to build the component's image (plan week 10).
+                properties:
+                  branch:
+                    description: Branch to build on every push (default main).
+                    type: string
+                  parameters:
+                    description: Values for the template's parameter schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  path:
+                    description: Folder of the source in the repository (the build
+                      context).
+                    type: string
+                  repository:
+                    description: Git URL the build cluster can read; the application's
+                      repository when omitted.
+                    type: string
+                  template:
+                    type: string
+                required:
+                - template
+                type: object
+              parameters:
+                description: Values for the type's parameter schema.
+                x-kubernetes-preserve-unknown-fields: true
+              traits:
+                items:
+                  properties:
+                    environmentConfigs:
+                      description: 'Per-environment values (only on component types:
+                        embedded traits).'
+                      x-kubernetes-preserve-unknown-fields: true
+                    instanceName:
+                      description: Distinguishes two uses of the same trait; defaults
+                        to the trait name. Used in names of the objects the trait
+                        creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    name:
+                      description: The ClusterTrait.
+                      maxLength: 63
+                      type: string
+                    parameters:
+                      description: Values for the trait's parameter schema.
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  type: object
+                maxItems: 16
+                type: array
+                x-kubernetes-validations:
+                - message: two traits have the same instance name; set instanceName
+                    on one of them
+                  rule: 'self.all(t, self.exists_one(u, (has(u.instanceName) ? u.instanceName
+                    : u.name) == (has(t.instanceName) ? t.instanceName : t.name)))'
+              type:
+                description: The ClusterComponentType.
+                type: string
+            required:
+            - type
+            type: object
+            x-kubernetes-validations:
+            - message: type cannot change
+              rule: self.type == oldSelf.type
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              lastBuiltRevision:
+                type: string
+              latestBuild:
+                type: string
+              latestRelease:
+                type: string
+              observedGeneration:
+                type: integer
+            type: object
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .status.latestRelease
+      name: Latest Release
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              autoRelease:
+                default: true
+                description: Create a ComponentRelease automatically when the component
+                  or workload changes.
+                type: boolean
+              build:
+                description: How to build the component's image (plan week 10).
+                properties:
+                  branch:
+                    description: Branch to build on every push (default main).
+                    type: string
+                  parameters:
+                    description: Values for the template's parameter schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  path:
+                    description: Folder of the source in the repository (the build
+                      context).
+                    type: string
+                  repository:
+                    description: Git URL the build cluster can read; the application's
+                      repository when omitted.
+                    type: string
+                  template:
+                    type: string
+                required:
+                - template
+                type: object
+              parameters:
+                description: Values for the type's parameter schema.
+                x-kubernetes-preserve-unknown-fields: true
+              traits:
+                items:
+                  properties:
+                    environmentConfigs:
+                      description: 'Per-environment values (only on component types:
+                        embedded traits).'
+                      x-kubernetes-preserve-unknown-fields: true
+                    instanceName:
+                      description: Distinguishes two uses of the same trait; defaults
+                        to the trait name. Used in names of the objects the trait
+                        creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    name:
+                      description: The ClusterTrait.
+                      maxLength: 63
+                      type: string
+                    parameters:
+                      description: Values for the trait's parameter schema.
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  type: object
+                maxItems: 16
+                type: array
+                x-kubernetes-validations:
+                - message: two traits have the same instance name; set instanceName
+                    on one of them
+                  rule: 'self.all(t, self.exists_one(u, (has(u.instanceName) ? u.instanceName
+                    : u.name) == (has(t.instanceName) ? t.instanceName : t.name)))'
+              type:
+                description: The ClusterComponentType.
+                type: string
+            required:
+            - type
+            type: object
+            x-kubernetes-validations:
+            - message: type cannot change
+              rule: self.type == oldSelf.type
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              lastBuiltRevision:
+                type: string
+              latestBuild:
+                type: string
+              latestRelease:
+                type: string
+              observedGeneration:
+                type: integer
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+  conversion:
+    strategy: None

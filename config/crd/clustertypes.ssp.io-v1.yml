@@ -1,0 +1,330 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: clustertypes.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: ClusterType
+    plural: clustertypes
+    shortNames:
+    - ct
+    singular: clustertype
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.clusterClass.name
+      name: Class
+      priority: 0
+      type: string
+    - jsonPath: .spec.provider
+      name: Provider
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              addOns:
+                description: Add-ons every cluster of this type must have before it
+                  is Ready.
+                items:
+                  type: string
+                type: array
+              clusterClass:
+                description: The Cluster API ClusterClass that clusters of this type
+                  use.
+                properties:
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+                required:
+                - name
+                - namespace
+                type: object
+              clusterResources:
+                description: ConfigMaps in the ClusterClass namespace applied once
+                  to each new cluster, through a Cluster API ClusterResourceSet. Used
+                  for the CNI on local clusters.
+                items:
+                  type: string
+                type: array
+              environments:
+                description: Environments this type may be used for, for example dv
+                  and te.
+                items:
+                  type: string
+                type: array
+              kubernetesVersions:
+                description: Kubernetes versions teams may request, for example v1.36.1.
+                items:
+                  type: string
+                type: array
+              network:
+                description: Pod and service networks for clusters of this type.
+                properties:
+                  pods:
+                    items:
+                      type: string
+                    type: array
+                  serviceDomain:
+                    type: string
+                  services:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              provider:
+                description: 'Where clusters of this type run: local (Cluster API
+                  Docker provider), aks or vks.'
+                enum:
+                - aks
+                - local
+                - vks
+                type: string
+              sizes:
+                additionalProperties:
+                  properties:
+                    controlPlane:
+                      minimum: 1.0
+                      type: integer
+                    monthlyCost:
+                      description: Estimated cost per month of a cluster of this size,
+                        shown to teams, for example "EUR 640".
+                      type: string
+                    workers:
+                      minimum: 0.0
+                      type: integer
+                  required:
+                  - controlPlane
+                  - workers
+                  type: object
+                description: Named sizes, for example small and medium.
+                type: object
+              stacks:
+                description: 'Stacks this type may be used in: np, pr or both. Defaults
+                  to np.'
+                items:
+                  type: string
+                type: array
+              supervisor:
+                description: 'VKS only: where clusters of this type are created (plan
+                  week 13).'
+                properties:
+                  kubeconfigSecret:
+                    description: Secret in ssp-system with key 'kubeconfig' for the
+                      Supervisor API, as SSP's ServiceAccount.
+                    type: string
+                  namespaceTemplate:
+                    description: vSphere Namespace per cluster; {team} and {stack}
+                      are replaced (default {team}-{stack}).
+                    type: string
+                  storageClass:
+                    description: vSphere storage class for nodes and volumes.
+                    type: string
+                  vmClass:
+                    description: VM class for nodes, for example best-effort-medium.
+                    type: string
+                required:
+                - kubeconfigSecret
+                type: object
+              variables:
+                description: Values for the ClusterClass variables.
+                items:
+                  properties:
+                    name:
+                      type: string
+                    value:
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  type: object
+                type: array
+              workerClass:
+                description: The ClusterClass machine deployment class used for workers.
+                  Defaults to default-worker.
+                type: string
+            required:
+            - clusterClass
+            - environments
+            - kubernetesVersions
+            - provider
+            - sizes
+            type: object
+            x-kubernetes-validations:
+            - message: at least one Kubernetes version is required
+              rule: size(self.kubernetesVersions) > 0
+            - message: at least one size is required
+              rule: size(self.sizes) > 0
+          status:
+            type: object
+        type: object
+    served: true
+    storage: false
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.clusterClass.name
+      name: Class
+      priority: 0
+      type: string
+    - jsonPath: .spec.provider
+      name: Provider
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              addOns:
+                description: Add-ons every cluster of this type must have before it
+                  is Ready.
+                items:
+                  type: string
+                type: array
+              clusterClass:
+                description: The Cluster API ClusterClass that clusters of this type
+                  use.
+                properties:
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+                required:
+                - name
+                - namespace
+                type: object
+              clusterResources:
+                description: ConfigMaps in the ClusterClass namespace applied once
+                  to each new cluster, through a Cluster API ClusterResourceSet. Used
+                  for the CNI on local clusters.
+                items:
+                  type: string
+                type: array
+              environments:
+                description: Environments this type may be used for, for example dv
+                  and te.
+                items:
+                  type: string
+                type: array
+              kubernetesVersions:
+                description: Kubernetes versions teams may request, for example v1.36.1.
+                items:
+                  type: string
+                type: array
+              network:
+                description: Pod and service networks for clusters of this type.
+                properties:
+                  pods:
+                    items:
+                      type: string
+                    type: array
+                  serviceDomain:
+                    type: string
+                  services:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              provider:
+                description: 'Where clusters of this type run: local (Cluster API
+                  Docker provider), aks or vks.'
+                enum:
+                - aks
+                - local
+                - vks
+                type: string
+              sizes:
+                additionalProperties:
+                  properties:
+                    controlPlane:
+                      minimum: 1.0
+                      type: integer
+                    monthlyCost:
+                      description: Estimated cost per month of a cluster of this size,
+                        shown to teams, for example "EUR 640".
+                      type: string
+                    workers:
+                      minimum: 0.0
+                      type: integer
+                  required:
+                  - controlPlane
+                  - workers
+                  type: object
+                description: Named sizes, for example small and medium.
+                type: object
+              stacks:
+                description: 'Stacks this type may be used in: np, pr or both. Defaults
+                  to np.'
+                items:
+                  type: string
+                type: array
+              supervisor:
+                description: 'VKS only: where clusters of this type are created (plan
+                  week 13).'
+                properties:
+                  kubeconfigSecret:
+                    description: Secret in ssp-system with key 'kubeconfig' for the
+                      Supervisor API, as SSP's ServiceAccount.
+                    type: string
+                  namespaceTemplate:
+                    description: vSphere Namespace per cluster; {team} and {stack}
+                      are replaced (default {team}-{stack}).
+                    type: string
+                  storageClass:
+                    description: vSphere storage class for nodes and volumes.
+                    type: string
+                  vmClass:
+                    description: VM class for nodes, for example best-effort-medium.
+                    type: string
+                required:
+                - kubeconfigSecret
+                type: object
+              variables:
+                description: Values for the ClusterClass variables.
+                items:
+                  properties:
+                    name:
+                      type: string
+                    value:
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  type: object
+                type: array
+              workerClass:
+                description: The ClusterClass machine deployment class used for workers.
+                  Defaults to default-worker.
+                type: string
+            required:
+            - clusterClass
+            - environments
+            - kubernetesVersions
+            - provider
+            - sizes
+            type: object
+            x-kubernetes-validations:
+            - message: at least one Kubernetes version is required
+              rule: size(self.kubernetesVersions) > 0
+            - message: at least one size is required
+              rule: size(self.sizes) > 0
+          status:
+            type: object
+        type: object
+    served: true
+    storage: true
+  conversion:
+    strategy: None

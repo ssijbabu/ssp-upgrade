@@ -1,0 +1,30 @@
+apiVersion: ssp.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout-api
+  namespace: app-checkout
+spec:
+  type: web-service
+  parameters:
+    port: 8080
+  traits:
+    - name: autoscaler
+      parameters: {minReplicas: 2, maxReplicas: 6}
+  build:
+    template: dockerfile
+    repository: https://git.example.com/payments/checkout
+    path: services/api
+---
+apiVersion: ssp.io/v1alpha1
+kind: Workload
+metadata:
+  name: checkout-api
+  namespace: app-checkout
+spec:
+  component: checkout-api
+  container:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    env:
+      - {name: LOG_LEVEL, value: debug}
+  endpoints:
+    http: {type: HTTP, port: 8080, visibility: [external]}

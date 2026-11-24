@@ -1,0 +1,98 @@
+# Builds the Dockerfile in the component's folder with kaniko (no Docker daemon, no privileges),
+# pushes the image to the stack's registry, signs it and outputs its digest (plan weeks 10 and 11).
+# --reproducible: the same source gives the same digest, so a push that does not change it makes
+# no new release. The cache (--cache-repo) makes later builds of the same component faster.
+#
+# Signing is keyless: cosign gets a JWT-SVID for the build runner
+# (spiffe://np.ssp.internal/ns/ssp-builds/sa/ssp-build-runner) from SPIRE through the SPIFFE CSI
+# driver, Fulcio exchanges it for a ten-minute code-signing certificate, and the timestamp
+# authority proves when it signed. The signature is stored next to the image (cosign's .sig tag);
+# every cluster refuses images from the registry without one (ssp-image-policy).
+# No signing key exists anywhere. The ssp-sigstore ConfigMap (ssp-build-signing add-on) says where
+# Fulcio and the timestamp authority are and which roots to trust.
+apiVersion: ssp.io/v1alpha1
+kind: BuildTemplate
+metadata:
+  name: dockerfile
+spec:
+  parameters:
+    openAPIV3Schema:
+      type: object
+      properties:
+        dockerfile: {type: string, default: Dockerfile, description: Path of the Dockerfile in the build folder}
+  workflow:
+    apiVersion: argoproj.io/v1alpha1
+    kind: Workflow
+    metadata:
+      name: ${metadata.name}
+      namespace: ${metadata.namespace}
+      labels: ${metadata.labels}
+    spec:
+      serviceAccountName: ${metadata.serviceAccount}
+      entrypoint: build
+      ttlStrategy: {secondsAfterCompletion: 3600}
+      # Successful build pods stay ten minutes, so their logs can be read (kubectl ssp build logs).
+      podGC: {strategy: OnWorkflowSuccess, deleteDelayDuration: 10m}
+      volumes:
+        - {name: workspace, emptyDir: {}}
+        - name: spiffe
+          csi: {driver: csi.spiffe.io, readOnly: true}
+        - name: sigstore
+          configMap: {name: ssp-sigstore}
+      templates:
+        - name: build
+          outputs:
+            parameters:
+              - name: digest
+                globalName: digest
+                valueFrom: {path: /workspace/digest}
+          initContainers:
+            - name: clone
+              image: alpine/git:2.47.2
+              command: [sh, -ec]
+              args:
+                - git clone --quiet '${build.repository}' /workspace/src && cd /workspace/src && git checkout --quiet '${build.revision}'
+              volumeMounts:
+                - {name: workspace, mountPath: /workspace}
+            - name: build
+              image: gcr.io/kaniko-project/executor:v1.24.0
+              args:
+                - --context=dir:///workspace/src/${build.path}
+                - --dockerfile=${parameters.dockerfile}
+                - --destination=${build.image}
+                - --digest-file=/workspace/digest
+                - --reproducible
+                - --cache=true
+                - --cache-repo=${build.cacheImage}
+                - --insecure
+                - --skip-tls-verify
+              volumeMounts:
+                - {name: workspace, mountPath: /workspace}
+              resources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {memory: 2Gi}
+          container:
+            name: sign
+            image: ghcr.io/sigstore/cosign/cosign:v3.1.4-dev
+            command: [sh, -ec]
+            # Legacy signature format (.sig next to the image): what the clusters' policy-controller
+            # verifies today. cosign marks these flags deprecated in favour of signing configs.
+            args:
+              - >-
+                cosign sign --yes --oidc-provider=spiffe
+                --new-bundle-format=false --use-signing-config=false --tlog-upload=false
+                --fulcio-url="$(cat /sigstore/fulcio-url)" --timestamp-server-url="$(cat /sigstore/timestamp-url)"
+                --trusted-root=/sigstore/trusted-root.json
+                --allow-http-registry --allow-insecure-registry
+                "${build.imageName}@$(cat /workspace/digest)"
+            env:
+              - {name: SPIFFE_ENDPOINT_SOCKET, value: /spiffe-workload-api/spire-agent.sock}
+              - {name: SIGSTORE_ROOT_FILE, value: /sigstore/fulcio-root.pem}
+              - {name: HOME, value: /tmp}
+            volumeMounts:
+              - {name: workspace, mountPath: /workspace}
+              - {name: spiffe, mountPath: /spiffe-workload-api, readOnly: true}
+              - {name: sigstore, mountPath: /sigstore, readOnly: true}
+            resources:
+              requests: {cpu: 50m, memory: 64Mi}
+              limits: {memory: 256Mi}

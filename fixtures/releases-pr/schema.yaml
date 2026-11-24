@@ -1,0 +1,2 @@
+# Export schemas the production hub reads (kept in step with fleet-pr/ssp-version.yaml).
+exportSchemas: ["1"]

@@ -1,0 +1,542 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: componentreleases.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: ComponentRelease
+    plural: componentreleases
+    shortNames:
+    - crel
+    singular: componentrelease
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.component
+      name: Component
+      priority: 0
+      type: string
+    - jsonPath: .spec.componentType.name
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .spec.sourceCommit
+      name: Commit
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              build:
+                description: How the image was built (the component's spec.build at
+                  release time). Production rebuilds sourceCommit with it. Not part
+                  of the release's name.
+                properties:
+                  branch:
+                    description: Branch to build on every push (default main).
+                    type: string
+                  parameters:
+                    description: Values for the template's parameter schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  path:
+                    description: Folder of the source in the repository (the build
+                      context).
+                    type: string
+                  repository:
+                    description: Git URL the build cluster can read; the application's
+                      repository when omitted.
+                    type: string
+                  template:
+                    type: string
+                required:
+                - template
+                type: object
+              component:
+                type: string
+              componentType:
+                description: The component type at release time.
+                properties:
+                  name:
+                    type: string
+                  spec:
+                    x-kubernetes-preserve-unknown-fields: true
+                required:
+                - name
+                - spec
+                type: object
+              endpointTypes:
+                description: Each endpoint type the workload's endpoints use, at release
+                  time.
+                items:
+                  properties:
+                    name:
+                      type: string
+                    spec:
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  - spec
+                  type: object
+                type: array
+              parameters:
+                description: The component's parameters.
+                x-kubernetes-preserve-unknown-fields: true
+              sourceCommit:
+                description: Git commit the image was built from, when known.
+                type: string
+              traitInstances:
+                description: The component's trait instances and their parameters.
+                items:
+                  properties:
+                    environmentConfigs:
+                      description: 'Per-environment values (only on component types:
+                        embedded traits).'
+                      x-kubernetes-preserve-unknown-fields: true
+                    instanceName:
+                      description: Distinguishes two uses of the same trait; defaults
+                        to the trait name. Used in names of the objects the trait
+                        creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    name:
+                      description: The ClusterTrait.
+                      maxLength: 63
+                      type: string
+                    parameters:
+                      description: Values for the trait's parameter schema.
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  type: object
+                type: array
+              traits:
+                description: Each trait at release time.
+                items:
+                  properties:
+                    name:
+                      type: string
+                    spec:
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  - spec
+                  type: object
+                type: array
+              workload:
+                description: The workload at release time.
+                properties:
+                  component:
+                    description: The Component this workload belongs to.
+                    type: string
+                  container:
+                    properties:
+                      args:
+                        items:
+                          type: string
+                        type: array
+                      command:
+                        items:
+                          type: string
+                        type: array
+                      env:
+                        items:
+                          properties:
+                            name:
+                              pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                              type: string
+                            value:
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        maxItems: 128
+                        type: array
+                      files:
+                        items:
+                          properties:
+                            mountPath:
+                              type: string
+                            name:
+                              type: string
+                            value:
+                              type: string
+                          required:
+                          - mountPath
+                          - name
+                          type: object
+                        maxItems: 32
+                        type: array
+                      image:
+                        description: 'Image, preferably by digest. Leave it out for
+                          a component with spec.build: the build writes it.'
+                        type: string
+                    type: object
+                  dependencies:
+                    description: Endpoints of other components this workload calls
+                      (plan week 19).
+                    items:
+                      properties:
+                        application:
+                          type: string
+                        component:
+                          type: string
+                        endpoint:
+                          type: string
+                        envName:
+                          description: Environment variable that receives the endpoint's
+                            address.
+                          type: string
+                      required:
+                      - component
+                      - endpoint
+                      type: object
+                    maxItems: 32
+                    type: array
+                  endpoints:
+                    additionalProperties:
+                      properties:
+                        allowedCallers:
+                          description: Other applications whose components may call
+                            this endpoint (plan week 19). Components of the same application
+                            always may; others are refused unless listed here.
+                          items:
+                            type: string
+                          maxItems: 50
+                          type: array
+                        basePath:
+                          type: string
+                        port:
+                          maximum: 65535.0
+                          minimum: 1.0
+                          type: integer
+                        type:
+                          pattern: ^(HTTP|GRPC|GraphQL|Websocket|TCP|UDP)$
+                          type: string
+                        visibility:
+                          items:
+                            type: string
+                          maxItems: 4
+                          type: array
+                      required:
+                      - port
+                      - type
+                      type: object
+                      x-kubernetes-validations:
+                      - message: visibility must be project, namespace, internal or
+                          external
+                        rule: '!has(self.visibility) || self.visibility.all(v, v in
+                          [''project'', ''namespace'', ''internal'', ''external''])'
+                    description: Endpoints by name.
+                    maxProperties: 16
+                    type: object
+                  uses:
+                    description: 'Resources the workload uses (plan week 20): its
+                      binding waits until each is ready in the environment, and the
+                      outputs arrive as environment variables <envPrefix><OUTPUT>.'
+                    items:
+                      properties:
+                        envPrefix:
+                          description: 'Prefix of the variables, for example DB_ (default:
+                            the name in capitals and _).'
+                          type: string
+                        resource:
+                          description: 'The Resource: its name, or <name>-<environment>
+                            per environment.'
+                          type: string
+                      required:
+                      - resource
+                      type: object
+                    maxItems: 20
+                    type: array
+                required:
+                - component
+                - container
+                type: object
+            required:
+            - component
+            - componentType
+            - workload
+            type: object
+            x-kubernetes-validations:
+            - message: a ComponentRelease cannot change; create a new one
+              rule: self == oldSelf
+          status:
+            type: object
+        type: object
+    served: true
+    storage: false
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.component
+      name: Component
+      priority: 0
+      type: string
+    - jsonPath: .spec.componentType.name
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .spec.sourceCommit
+      name: Commit
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              build:
+                description: How the image was built (the component's spec.build at
+                  release time). Production rebuilds sourceCommit with it. Not part
+                  of the release's name.
+                properties:
+                  branch:
+                    description: Branch to build on every push (default main).
+                    type: string
+                  parameters:
+                    description: Values for the template's parameter schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  path:
+                    description: Folder of the source in the repository (the build
+                      context).
+                    type: string
+                  repository:
+                    description: Git URL the build cluster can read; the application's
+                      repository when omitted.
+                    type: string
+                  template:
+                    type: string
+                required:
+                - template
+                type: object
+              component:
+                type: string
+              componentType:
+                description: The component type at release time.
+                properties:
+                  name:
+                    type: string
+                  spec:
+                    x-kubernetes-preserve-unknown-fields: true
+                required:
+                - name
+                - spec
+                type: object
+              endpointTypes:
+                description: Each endpoint type the workload's endpoints use, at release
+                  time.
+                items:
+                  properties:
+                    name:
+                      type: string
+                    spec:
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  - spec
+                  type: object
+                type: array
+              parameters:
+                description: The component's parameters.
+                x-kubernetes-preserve-unknown-fields: true
+              sourceCommit:
+                description: Git commit the image was built from, when known.
+                type: string
+              traitInstances:
+                description: The component's trait instances and their parameters.
+                items:
+                  properties:
+                    environmentConfigs:
+                      description: 'Per-environment values (only on component types:
+                        embedded traits).'
+                      x-kubernetes-preserve-unknown-fields: true
+                    instanceName:
+                      description: Distinguishes two uses of the same trait; defaults
+                        to the trait name. Used in names of the objects the trait
+                        creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    name:
+                      description: The ClusterTrait.
+                      maxLength: 63
+                      type: string
+                    parameters:
+                      description: Values for the trait's parameter schema.
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  type: object
+                type: array
+              traits:
+                description: Each trait at release time.
+                items:
+                  properties:
+                    name:
+                      type: string
+                    spec:
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  - spec
+                  type: object
+                type: array
+              workload:
+                description: The workload at release time.
+                properties:
+                  component:
+                    description: The Component this workload belongs to.
+                    type: string
+                  container:
+                    properties:
+                      args:
+                        items:
+                          type: string
+                        type: array
+                      command:
+                        items:
+                          type: string
+                        type: array
+                      env:
+                        items:
+                          properties:
+                            name:
+                              pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                              type: string
+                            value:
+                              type: string
+                          required:
+                          - name
+                          type: object
+                        maxItems: 128
+                        type: array
+                      files:
+                        items:
+                          properties:
+                            mountPath:
+                              type: string
+                            name:
+                              type: string
+                            value:
+                              type: string
+                          required:
+                          - mountPath
+                          - name
+                          type: object
+                        maxItems: 32
+                        type: array
+                      image:
+                        description: 'Image, preferably by digest. Leave it out for
+                          a component with spec.build: the build writes it.'
+                        type: string
+                    type: object
+                  dependencies:
+                    description: Endpoints of other components this workload calls
+                      (plan week 19).
+                    items:
+                      properties:
+                        application:
+                          type: string
+                        component:
+                          type: string
+                        endpoint:
+                          type: string
+                        envName:
+                          description: Environment variable that receives the endpoint's
+                            address.
+                          type: string
+                      required:
+                      - component
+                      - endpoint
+                      type: object
+                    maxItems: 32
+                    type: array
+                  endpoints:
+                    additionalProperties:
+                      properties:
+                        allowedCallers:
+                          description: Other applications whose components may call
+                            this endpoint (plan week 19). Components of the same application
+                            always may; others are refused unless listed here.
+                          items:
+                            type: string
+                          maxItems: 50
+                          type: array
+                        basePath:
+                          type: string
+                        port:
+                          maximum: 65535.0
+                          minimum: 1.0
+                          type: integer
+                        type:
+                          pattern: ^(HTTP|GRPC|GraphQL|Websocket|TCP|UDP)$
+                          type: string
+                        visibility:
+                          items:
+                            type: string
+                          maxItems: 4
+                          type: array
+                      required:
+                      - port
+                      - type
+                      type: object
+                      x-kubernetes-validations:
+                      - message: visibility must be project, namespace, internal or
+                          external
+                        rule: '!has(self.visibility) || self.visibility.all(v, v in
+                          [''project'', ''namespace'', ''internal'', ''external''])'
+                    description: Endpoints by name.
+                    maxProperties: 16
+                    type: object
+                  uses:
+                    description: 'Resources the workload uses (plan week 20): its
+                      binding waits until each is ready in the environment, and the
+                      outputs arrive as environment variables <envPrefix><OUTPUT>.'
+                    items:
+                      properties:
+                        envPrefix:
+                          description: 'Prefix of the variables, for example DB_ (default:
+                            the name in capitals and _).'
+                          type: string
+                        resource:
+                          description: 'The Resource: its name, or <name>-<environment>
+                            per environment.'
+                          type: string
+                      required:
+                      - resource
+                      type: object
+                    maxItems: 20
+                    type: array
+                required:
+                - component
+                - container
+                type: object
+            required:
+            - component
+            - componentType
+            - workload
+            type: object
+            x-kubernetes-validations:
+            - message: a ComponentRelease cannot change; create a new one
+              rule: self == oldSelf
+          status:
+            type: object
+        type: object
+    served: true
+    storage: true
+  conversion:
+    strategy: None

@@ -1,0 +1,154 @@
+# ssp-baseline: the first platform add-on, a placeholder for the baseline policy add-on (Pod
+# Security, required labels) that replaces it in plan week 17. Since 0.2.0 it also extends the
+# OCM work agent's permissions (aggregated ClusterRole): the agent holds Kubernetes' "admin",
+# which cannot write ResourceQuotas and LimitRanges, and every application namespace has both
+# (ns-<application> works, plan week 6). It runs one small Deployment, so
+# OCM reports it Available when the Deployment is available (template add-ons are health-checked by
+# workload availability). ClusterTypes list it in spec.addOns, so a cluster is Ready only once it
+# runs.
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: AddOnTemplate
+metadata:
+  name: ssp-baseline-0.4.0
+spec:
+  addonName: ssp-baseline
+  agentSpec:
+    workload:
+      manifests:
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          metadata:
+            name: ssp:work-agent:application-namespaces
+            labels:
+              open-cluster-management.io/aggregate-to-work: "true"
+          rules:
+            - apiGroups: [""]
+              resources: [resourcequotas, limitranges]
+              verbs: [get, list, watch, create, update, patch, delete]
+        # Since 0.3.0: one-hour client certificates for the cluster's OCM agent (plan week 11,
+        # SR-5). Only this field is applied (server-side apply), and the Klusterlet is orphaned if
+        # the add-on is removed. A cluster's current certificate is replaced at its next renewal;
+        # hack/short-lived-certs.sh renews it at once.
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          metadata:
+            name: ssp:work-agent:klusterlet-certificates
+            labels:
+              open-cluster-management.io/aggregate-to-work: "true"
+          rules:
+            - apiGroups: [operator.open-cluster-management.io]
+              resources: [klusterlets]
+              resourceNames: [klusterlet]
+              verbs: [get, list, watch, patch]
+        - apiVersion: operator.open-cluster-management.io/v1
+          kind: Klusterlet
+          metadata:
+            name: klusterlet
+          spec:
+            registrationConfiguration:
+              clientCertExpirationSeconds: 3600
+        # Since 0.4.0 (plan week 17): workloads in SSP application namespaces carry the labels
+        # that observability, cost and network policies rely on. Pod Security is set per namespace.
+        - apiVersion: admissionregistration.k8s.io/v1
+          kind: ValidatingAdmissionPolicy
+          metadata:
+            name: ssp-required-labels
+          spec:
+            failurePolicy: Fail
+            matchConstraints:
+              namespaceSelector:
+                matchLabels: {app.kubernetes.io/managed-by: ssp}
+              resourceRules:
+                - apiGroups: [apps]
+                  apiVersions: ["*"]
+                  operations: [CREATE, UPDATE]
+                  resources: [deployments, statefulsets, daemonsets]
+                - apiGroups: [batch]
+                  apiVersions: ["*"]
+                  operations: [CREATE, UPDATE]
+                  resources: [jobs, cronjobs]
+            validations:
+              - expression: >-
+                  has(object.metadata.labels)
+                  && 'ssp.io/application' in object.metadata.labels
+                  && 'ssp.io/component' in object.metadata.labels
+                messageExpression: >-
+                  object.kind + ' ' + object.metadata.name + ' needs the labels ssp.io/application and ssp.io/component'
+                reason: Invalid
+        - apiVersion: admissionregistration.k8s.io/v1
+          kind: ValidatingAdmissionPolicyBinding
+          metadata:
+            name: ssp-required-labels
+          spec:
+            policyName: ssp-required-labels
+            validationActions: [Deny]
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          metadata:
+            name: ssp:work-agent:admission-policies
+            labels:
+              open-cluster-management.io/aggregate-to-work: "true"
+          rules:
+            - apiGroups: [admissionregistration.k8s.io]
+              resources: [validatingadmissionpolicies, validatingadmissionpolicybindings]
+              resourceNames: [ssp-required-labels]
+              verbs: [get, list, watch, create, update, patch, delete]
+            - apiGroups: [admissionregistration.k8s.io]
+              resources: [validatingadmissionpolicies, validatingadmissionpolicybindings]
+              verbs: [create]
+        - apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: ssp-baseline
+            namespace: open-cluster-management-agent-addon
+            labels: {app: ssp-baseline}
+          spec:
+            replicas: 1
+            selector:
+              matchLabels: {app: ssp-baseline}
+            template:
+              metadata:
+                labels: {app: ssp-baseline}
+              spec:
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 65535
+                  seccompProfile: {type: RuntimeDefault}
+                containers:
+                  - name: baseline
+                    image: registry.k8s.io/pause:3.10
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities: {drop: [ALL]}
+                    resources:
+                      requests: {cpu: 1m, memory: 4Mi}
+                      limits: {memory: 16Mi}
+    manifestConfigs:
+      - resourceIdentifier: {group: operator.open-cluster-management.io, resource: klusterlets, name: klusterlet}
+        updateStrategy:
+          type: ServerSideApply
+          serverSideApply: {fieldManager: work-agent-ssp-baseline, force: true}
+    deleteOption:
+      propagationPolicy: SelectivelyOrphan
+      selectivelyOrphans:
+        orphaningRules:
+          - {group: operator.open-cluster-management.io, resource: klusterlets, name: klusterlet}
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: ssp-baseline
+spec:
+  addOnMeta:
+    displayName: SSP baseline
+    description: Placeholder for the platform baseline policy on every SSP cluster.
+  supportedConfigs:
+    - group: addon.open-cluster-management.io
+      resource: addontemplates
+      defaultConfig:
+        name: ssp-baseline-0.4.0
+  installStrategy:
+    type: Placements
+    placements:
+      - name: ssp-managed-clusters
+        namespace: ssp-addons

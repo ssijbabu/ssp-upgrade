@@ -1,0 +1,13 @@
+# dv follows the component's latest release: every merge to main deploys.
+apiVersion: ssp.io/v1alpha1
+kind: ReleaseBinding
+metadata:
+  name: checkout-api-dv
+spec:
+  component: checkout-api
+  environment: dv
+  overrides:
+    parameters:
+      resources: {cpu: 50m, memory: 128Mi}
+    env:
+      - {name: LOG_LEVEL, value: info}

@@ -1,0 +1,71 @@
+# Backstage software template: "Resource" (plan week 20). Writes deploy/resources/<name>.yaml in the
+# application's repository as a pull request. A component uses it with spec.uses on its Workload and
+# gets its outputs (host, port, ...) as environment variables.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-create-resource
+  title: Resource
+  description: A managed resource (for example PostgreSQL) for one environment. Opens a pull request to the application's repository.
+  tags: [ssp, resource, application-resource]
+spec:
+  owner: group:default/platform-engineers
+  type: resource
+  parameters:
+    - title: Resource
+      required: [application, name, type, environment]
+      properties:
+        application:
+          title: Application
+          type: string
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: System
+        name:
+          title: Resource name
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,40}[a-z0-9])?$'
+          description: Components refer to it by this name (spec.uses).
+        type:
+          title: Resource type
+          type: string
+          default: postgres
+          description: A resource type the platform publishes (Platform → Resource types).
+        environment:
+          title: Environment
+          type: string
+          default: dv
+        parameters:
+          title: Parameters (YAML)
+          type: string
+          default: |
+            version: "17"
+            database: app
+          ui:widget: textarea
+          ui:options:
+            rows: 6
+  steps:
+    - id: pr
+      name: Open a pull request to the application's repository
+      action: ssp:gitea:pull-request
+      input:
+        application: ${{ parameters.application }}
+        branch: resource-${{ parameters.name }}
+        title: Create resource ${{ parameters.name }} (${{ parameters.type }}) in ${{ parameters.environment }}
+        description: Requested through Backstage.
+        path: deploy/resources/${{ parameters.name }}.yaml
+        content: |
+          apiVersion: ssp.io/v1alpha1
+          kind: Resource
+          metadata:
+            name: ${{ parameters.name }}
+          spec:
+            type: ${{ parameters.type }}
+            environment: ${{ parameters.environment }}
+            parameters:
+          ${{ parameters.parameters | indent(4, true) }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}

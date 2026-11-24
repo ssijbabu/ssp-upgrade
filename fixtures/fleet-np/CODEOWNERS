@@ -1,0 +1,5 @@
+# Platform engineers approve every cluster request (KEP open question 10, decided 2026-11-21:
+# no automatic merge, not even within limits).
+/clusters/      @ssp/platform-engineers
+/environments/  @ssp/platform-engineers
+/applications/  @ssp/platform-engineers

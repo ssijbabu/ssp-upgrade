@@ -1,0 +1,77 @@
+# Renders each application's namespace on each cluster it may run on. SSP adds the Namespace
+# itself (with Pod Security labels) and the executor ServiceAccount ssp-app-<application>; this
+# type adds what the application may do there.
+apiVersion: ssp.io/v1alpha1
+kind: ApplicationType
+metadata:
+  name: standard
+spec:
+  environmentConfigs:
+    openAPIV3Schema:
+      type: object
+      properties:
+        cpu: {type: string, default: "4"}
+        memory: {type: string, default: "8Gi"}
+        pods: {type: string, default: "50"}
+  resources:
+    # The executor may manage application objects in this namespace only.
+    - id: executor-role
+      template:
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: Role
+        metadata: {name: ssp-app-executor, namespace: '${metadata.namespace}', labels: '${metadata.labels}'}
+        rules:
+          - apiGroups: ["", apps, autoscaling, batch, policy, networking.k8s.io, gateway.networking.k8s.io]
+            resources: [deployments, statefulsets, replicasets, services, configmaps, serviceaccounts,
+                        horizontalpodautoscalers, jobs, cronjobs, poddisruptionbudgets, httproutes,
+                        grpcroutes, tcproutes, udproutes, networkpolicies, persistentvolumeclaims]
+            verbs: ["*"]
+          - apiGroups: [""]
+            resources: [pods, events]
+            verbs: [get, list, watch]
+    - id: executor-binding
+      template:
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata: {name: ssp-app-executor, namespace: '${metadata.namespace}', labels: '${metadata.labels}'}
+        roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ssp-app-executor}
+        subjects:
+          - {kind: ServiceAccount, name: '${metadata.executor}', namespace: '${metadata.namespace}'}
+    - id: quota
+      template:
+        apiVersion: v1
+        kind: ResourceQuota
+        metadata: {name: ssp-quota, namespace: '${metadata.namespace}', labels: '${metadata.labels}'}
+        spec:
+          hard:
+            requests.cpu: ${environmentConfigs.cpu}
+            requests.memory: ${environmentConfigs.memory}
+            limits.memory: ${environmentConfigs.memory}
+            pods: ${environmentConfigs.pods}
+    - id: limits
+      template:
+        apiVersion: v1
+        kind: LimitRange
+        metadata: {name: ssp-defaults, namespace: '${metadata.namespace}', labels: '${metadata.labels}'}
+        spec:
+          limits:
+            - type: Container
+              default: {cpu: 500m, memory: 256Mi}
+              defaultRequest: {cpu: 50m, memory: 64Mi}
+    - id: default-deny
+      template:
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata: {name: ssp-default-deny, namespace: '${metadata.namespace}', labels: '${metadata.labels}'}
+        spec:
+          podSelector: {}
+          policyTypes: [Ingress]
+    - id: allow-same-namespace
+      template:
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata: {name: ssp-allow-same-namespace, namespace: '${metadata.namespace}', labels: '${metadata.labels}'}
+        spec:
+          podSelector: {}
+          ingress:
+            - from: [{podSelector: {}}]

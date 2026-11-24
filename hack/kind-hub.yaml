@@ -1,0 +1,15 @@
+# The local hub: one kind cluster that runs the OCM hub, Cluster API with the Docker provider,
+# Flux, Gitea and SSP. The Docker socket is mounted so the Docker provider can create the
+# containers that make up each local cluster.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: /var/run/docker.sock
+        containerPath: /var/run/docker.sock
+    extraPortMappings:
+      # Gitea, so the host can push the fixture repositories: http://localhost:3000
+      - containerPort: 30300
+        hostPort: 3000
+        protocol: TCP

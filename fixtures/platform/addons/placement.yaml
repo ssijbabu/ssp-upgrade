@@ -1,0 +1,27 @@
+# Every cluster SSP provisions (label ssp.io/managed=true) gets the platform add-ons. OCM's
+# "global" cluster set contains every cluster; binding it here lets this Placement see them.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ssp-addons
+---
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: global
+  namespace: ssp-addons
+spec:
+  clusterSet: global
+---
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: ssp-managed-clusters
+  namespace: ssp-addons
+spec:
+  clusterSets: [global]
+  predicates:
+    - requiredClusterSelector:
+        labelSelector:
+          matchLabels:
+            ssp.io/managed: "true"

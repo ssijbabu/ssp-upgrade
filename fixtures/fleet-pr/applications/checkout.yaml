@@ -1,0 +1,12 @@
+# In production an application has no repository: its releases and bindings come from
+# releases-pr, through Operator-approved pull requests.
+apiVersion: ssp.io/v1alpha1
+kind: Application
+metadata:
+  name: checkout
+spec:
+  owner:
+    team: payments
+    groups: [sg-payments-dev]
+  type: standard
+  clusterSets: [team-payments]

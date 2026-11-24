@@ -1,0 +1,60 @@
+# Production hub only (plan week 12, SR-9; applied by hack/deploy-ssp.sh when SSP_STACK=pr).
+#   1. Only Flux (the releases-pr and fleet-pr tenants) may create, change or delete the
+#      application kinds that decide what runs in production. People, Operators and cluster
+#      admins included, have read-only access: a release reaches production through an approved,
+#      signed merge to releases-pr, nowhere else.
+#   2. A ComponentRelease must have been exported (kubectl ssp release export) in an export schema
+#      this hub reads.
+# SSP itself, Kubernetes' garbage collector and namespace controller may update and delete (status,
+# finalizers, namespace removal). Break-glass is a separate, audited procedure (Operator runbook).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: ssp-production-flux-only
+  labels: {ssp.io/managed: "true"}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [ssp.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE, DELETE]
+        resources: [componentreleases, releasebindings, endpoints, resources, components, workloads, applications, environments, promotionpaths]
+  variables:
+    - name: user
+      expression: "request.userInfo.username"
+    - name: isFlux
+      expression: >-
+        variables.user in ['system:serviceaccount:flux-system:flux-releases',
+                           'system:serviceaccount:flux-system:flux-fleet',
+                           'system:serviceaccount:flux-system:kustomize-controller']
+    - name: isSystem
+      expression: >-
+        variables.user == 'system:serviceaccount:ssp-system:ssp-controllers'
+        || variables.user == 'system:serviceaccount:kube-system:namespace-controller'
+        || variables.user == 'system:serviceaccount:kube-system:generic-garbage-collector'
+  validations:
+    - expression: "variables.isFlux || (variables.isSystem && request.operation != 'CREATE')"
+      messageExpression: >-
+        'production: only Flux may write ' + request.kind.kind + 's; ' + variables.user
+        + ' may not (export the release and have an Operator approve it in releases-pr)'
+      reason: Forbidden
+    - expression: >-
+        request.operation == 'DELETE' || request.kind.kind != 'ComponentRelease'
+        || (has(object.metadata.annotations)
+            && 'ssp.io/exported-from' in object.metadata.annotations
+            && 'ssp.io/export-schema' in object.metadata.annotations
+            && object.metadata.annotations['ssp.io/export-schema'] in ['1'])
+      messageExpression: >-
+        'production: ComponentRelease ' + object.metadata.name
+        + ' must be exported with kubectl ssp release export in a schema this hub reads (1)'
+      reason: Invalid
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: ssp-production-flux-only
+  labels: {ssp.io/managed: "true"}
+spec:
+  policyName: ssp-production-flux-only
+  validationActions: [Deny]

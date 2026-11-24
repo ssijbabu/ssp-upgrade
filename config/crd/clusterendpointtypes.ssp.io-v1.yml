@@ -1,0 +1,144 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: clusterendpointtypes.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: ClusterEndpointType
+    plural: clusterendpointtypes
+    shortNames:
+    - cet
+    singular: clusterendpointtype
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              visibilities:
+                additionalProperties:
+                  properties:
+                    resources:
+                      description: Routes, network policies and the like, rendered
+                        per endpoint.
+                      items:
+                        properties:
+                          forEach:
+                            description: CEL expression in ${...} that yields a list
+                              or map; one object is rendered per item.
+                            type: string
+                          id:
+                            description: Identifier of this template, unique within
+                              its type. Required on component and application types;
+                              optional in a trait's creates.
+                            maxLength: 63
+                            pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                            type: string
+                          includeWhen:
+                            description: CEL expression in ${...}; the object is rendered
+                              only when it is true.
+                            type: string
+                          template:
+                            description: The Kubernetes object, with ${...} expressions.
+                            x-kubernetes-preserve-unknown-fields: true
+                          var:
+                            description: 'Name of the loop variable for forEach (default:
+                              item).'
+                            pattern: ^[a-zA-Z_][a-zA-Z0-9_]*$
+                            type: string
+                        required:
+                        - template
+                        type: object
+                      type: array
+                    url:
+                      description: The endpoint's address with this visibility, a
+                        template; for example http://${metadata.name}.${metadata.namespace}.svc:${endpoint.port}.
+                      type: string
+                  type: object
+                description: Objects to render per visibility.
+                type: object
+            type: object
+            x-kubernetes-validations:
+            - message: visibilities are project, namespace, internal and external
+              rule: '!has(self.visibilities) || self.visibilities.all(v, v in [''project'',
+                ''namespace'', ''internal'', ''external''])'
+          status:
+            type: object
+        type: object
+    served: true
+    storage: false
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              visibilities:
+                additionalProperties:
+                  properties:
+                    resources:
+                      description: Routes, network policies and the like, rendered
+                        per endpoint.
+                      items:
+                        properties:
+                          forEach:
+                            description: CEL expression in ${...} that yields a list
+                              or map; one object is rendered per item.
+                            type: string
+                          id:
+                            description: Identifier of this template, unique within
+                              its type. Required on component and application types;
+                              optional in a trait's creates.
+                            maxLength: 63
+                            pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                            type: string
+                          includeWhen:
+                            description: CEL expression in ${...}; the object is rendered
+                              only when it is true.
+                            type: string
+                          template:
+                            description: The Kubernetes object, with ${...} expressions.
+                            x-kubernetes-preserve-unknown-fields: true
+                          var:
+                            description: 'Name of the loop variable for forEach (default:
+                              item).'
+                            pattern: ^[a-zA-Z_][a-zA-Z0-9_]*$
+                            type: string
+                        required:
+                        - template
+                        type: object
+                      type: array
+                    url:
+                      description: The endpoint's address with this visibility, a
+                        template; for example http://${metadata.name}.${metadata.namespace}.svc:${endpoint.port}.
+                      type: string
+                  type: object
+                description: Objects to render per visibility.
+                type: object
+            type: object
+            x-kubernetes-validations:
+            - message: visibilities are project, namespace, internal and external
+              rule: '!has(self.visibilities) || self.visibilities.all(v, v in [''project'',
+                ''namespace'', ''internal'', ''external''])'
+          status:
+            type: object
+        type: object
+    served: true
+    storage: true
+  conversion:
+    strategy: None

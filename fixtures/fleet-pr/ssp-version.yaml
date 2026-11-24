@@ -1,0 +1,3 @@
+# What production runs; non-production upgrades first (KEP "Version Skew Strategy").
+sspVersion: 0.1.0
+exportSchemas: ["1"]

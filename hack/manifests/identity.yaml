@@ -1,0 +1,385 @@
+# Identity on the local hub (plan week 11), applied by hack/identity.sh. @NAME@ placeholders are
+# filled from hack/versions.env.
+#
+#   spire-server   root of the trust domain @TRUST_DOMAIN@. Each cluster runs its own SPIRE server
+#                  (the ssp-spire add-on) that attests to this one with the cluster's OCM add-on
+#                  certificate (x509pop) and gets an intermediate CA from it. Its CA is signed by
+#                  the spire-upstream-ca root. Sidecars: the OIDC discovery provider (Fulcio checks
+#                  JWT-SVIDs against it) and the controller manager (SSP declares one
+#                  ClusterStaticEntry per cluster, for that cluster's SPIRE server).
+#   fulcio         issues ten-minute code-signing certificates to builds that present a JWT-SVID.
+#   timestamp      signs the time of each image signature, so that signatures stay verifiable
+#                  after the certificate expires (there is no transparency log locally).
+#
+# Root keys are Secrets on the hub (local only); see docs/reference/sr5-inventory.md for the plan.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ssp-identity
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: spire-server
+  namespace: ssp-identity
+---
+# The controller manager reconciles ClusterStaticEntries (and ClusterSPIFFEIDs, none on the hub).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-spire-controller-manager
+rules:
+  - apiGroups: [""]
+    resources: [endpoints, namespaces, nodes, pods]
+    verbs: [get, list, watch]
+  - apiGroups: [spire.spiffe.io]
+    resources: [clusterfederatedtrustdomains, clusterspiffeids, clusterstaticentries]
+    verbs: [get, list, watch, update, patch]
+  - apiGroups: [spire.spiffe.io]
+    resources: [clusterfederatedtrustdomains/status, clusterspiffeids/status, clusterstaticentries/status]
+    verbs: [get, patch, update]
+  - apiGroups: [spire.spiffe.io]
+    resources: [clusterfederatedtrustdomains/finalizers, clusterspiffeids/finalizers, clusterstaticentries/finalizers]
+    verbs: [update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ssp-spire-controller-manager
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ssp-spire-controller-manager}
+subjects:
+  - {kind: ServiceAccount, name: spire-server, namespace: ssp-identity}
+---
+# OCM's add-on manager signs each cluster's ssp-spire certificate with spire-agent-ca.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ocm-addon-signer
+  namespace: ssp-identity
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [spire-agent-ca]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ocm-addon-signer
+  namespace: ssp-identity
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ocm-addon-signer}
+subjects:
+  - {kind: ServiceAccount, name: addon-manager-controller-sa, namespace: open-cluster-management-hub}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spire-server
+  namespace: ssp-identity
+data:
+  server.conf: |
+    server {
+      bind_address = "0.0.0.0"
+      bind_port = "8081"
+      socket_path = "/tmp/spire-server/private/api.sock"
+      trust_domain = "@TRUST_DOMAIN@"
+      data_dir = "/run/spire/data"
+      log_level = "INFO"
+      ca_key_type = "ec-p256"
+      ca_ttl = "72h"
+      default_x509_svid_ttl = "1h"
+      default_jwt_svid_ttl = "5m"
+      jwt_issuer = "http://spire-oidc.ssp-identity.svc.cluster.local"
+      ca_subject {
+        organization = ["SSP"]
+        common_name = "@TRUST_DOMAIN@ hub"
+      }
+    }
+    plugins {
+      DataStore "sql" {
+        plugin_data {
+          database_type = "sqlite3"
+          connection_string = "/run/spire/data/datastore.sqlite3"
+        }
+      }
+      KeyManager "memory" {
+        plugin_data {}
+      }
+      # Clusters attest with the certificate OCM issues to their ssp-spire add-on (24 hours,
+      # renewed by the klusterlet). Its common name is
+      # system:open-cluster-management:cluster:<cluster>:addon:ssp-spire:agent:<agent>, so the
+      # agent's SPIFFE ID is spiffe://@TRUST_DOMAIN@/spire/agent/x509pop/cluster/<cluster>.
+      NodeAttestor "x509pop" {
+        plugin_data {
+          ca_bundle_path = "/run/spire/agent-ca/ca.crt"
+          agent_path_template = "/x509pop/cluster/{{ regexReplaceAll \"^system:open-cluster-management:cluster:([a-z0-9.-]+):addon:.*$\" .Subject.CommonName \"$1\" }}"
+        }
+      }
+      UpstreamAuthority "disk" {
+        plugin_data {
+          cert_file_path = "/run/spire/upstream/tls.crt"
+          key_file_path = "/run/spire/upstream/tls.key"
+        }
+      }
+    }
+    health_checks {
+      listener_enabled = true
+      bind_address = "0.0.0.0"
+      bind_port = "8080"
+      live_path = "/live"
+      ready_path = "/ready"
+    }
+  oidc.conf: |
+    log_level = "INFO"
+    domains = ["spire-oidc.ssp-identity.svc.cluster.local", "spire-oidc.ssp-identity.svc", "spire-oidc"]
+    insecure_addr = ":8082"
+    allow_insecure_scheme = true
+    jwt_issuer = "http://spire-oidc.ssp-identity.svc.cluster.local"
+    server_api {
+      address = "unix:///tmp/spire-server/private/api.sock"
+    }
+    health_checks {
+      bind_port = "8083"
+      live_path = "/live"
+      ready_path = "/ready"
+    }
+  controller-manager.yaml: |
+    apiVersion: spire.spiffe.io/v1alpha1
+    kind: ControllerManagerConfig
+    metrics:
+      bindAddress: "0"
+    health:
+      healthProbeBindAddress: ":8084"
+    leaderElection:
+      leaderElect: false
+    clusterName: hub
+    trustDomain: @TRUST_DOMAIN@
+    spireServerSocketPath: /tmp/spire-server/private/api.sock
+    ignoreNamespaces: [".*"]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: spire-server
+  namespace: ssp-identity
+  labels: {app: spire-server}
+spec:
+  replicas: 1
+  serviceName: spire-server
+  selector:
+    matchLabels: {app: spire-server}
+  template:
+    metadata:
+      labels: {app: spire-server}
+    spec:
+      serviceAccountName: spire-server
+      shareProcessNamespace: true
+      containers:
+        - name: spire-server
+          image: ghcr.io/spiffe/spire-server:@SPIRE_VERSION@
+          args: ["-config", "/run/spire/config/server.conf"]
+          ports:
+            - {name: grpc, containerPort: 8081}
+          readinessProbe:
+            httpGet: {path: /ready, port: 8080}
+          livenessProbe:
+            httpGet: {path: /live, port: 8080}
+            initialDelaySeconds: 15
+          volumeMounts:
+            - {name: config, mountPath: /run/spire/config, readOnly: true}
+            - {name: data, mountPath: /run/spire/data}
+            - {name: socket, mountPath: /tmp/spire-server/private}
+            - {name: upstream, mountPath: /run/spire/upstream, readOnly: true}
+            - {name: agent-ca, mountPath: /run/spire/agent-ca, readOnly: true}
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+        - name: oidc-discovery-provider
+          image: ghcr.io/spiffe/oidc-discovery-provider:@SPIRE_VERSION@
+          args: ["-config", "/run/spire/config/oidc.conf"]
+          ports:
+            - {name: http, containerPort: 8082}
+          readinessProbe:
+            httpGet: {path: /ready, port: 8083}
+          volumeMounts:
+            - {name: config, mountPath: /run/spire/config, readOnly: true}
+            - {name: socket, mountPath: /tmp/spire-server/private, readOnly: true}
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 64Mi}
+        - name: controller-manager
+          image: ghcr.io/spiffe/spire-controller-manager:@SPIRE_CONTROLLER_MANAGER_VERSION@
+          args: ["--config=/run/spire/config/controller-manager.yaml"]
+          env:
+            - {name: ENABLE_WEBHOOKS, value: "false"}
+          volumeMounts:
+            - {name: config, mountPath: /run/spire/config, readOnly: true}
+            - {name: socket, mountPath: /tmp/spire-server/private}
+          resources:
+            requests: {cpu: 5m, memory: 32Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: config
+          configMap: {name: spire-server}
+        - name: data
+          emptyDir: {}
+        - name: socket
+          emptyDir: {}
+        - name: upstream
+          secret: {secretName: spire-upstream-ca}
+        # Only the certificate: the server never sees the agent CA's key.
+        - name: agent-ca
+          secret:
+            secretName: spire-agent-ca
+            items: [{key: ca.crt, path: ca.crt}]
+---
+# Cluster SPIRE servers reach this one at hub-control-plane:@SPIRE_NODE_PORT@.
+apiVersion: v1
+kind: Service
+metadata:
+  name: spire-server
+  namespace: ssp-identity
+spec:
+  type: NodePort
+  selector: {app: spire-server}
+  ports:
+    - {name: grpc, port: 8081, targetPort: 8081, nodePort: @SPIRE_NODE_PORT@}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spire-oidc
+  namespace: ssp-identity
+spec:
+  selector: {app: spire-server}
+  ports:
+    - {name: http, port: 80, targetPort: 8082}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fulcio
+  namespace: ssp-identity
+data:
+  # Fulcio accepts JWT-SVIDs from this trust domain (audience "sigstore") and puts their SPIFFE
+  # ID in the certificate's URI SAN.
+  config.json: |
+    {
+      "OIDCIssuers": {
+        "http://spire-oidc.ssp-identity.svc.cluster.local": {
+          "IssuerURL": "http://spire-oidc.ssp-identity.svc.cluster.local",
+          "ClientID": "sigstore",
+          "Type": "spiffe",
+          "SPIFFETrustDomain": "@TRUST_DOMAIN@"
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fulcio
+  namespace: ssp-identity
+  labels: {app: fulcio}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: fulcio}
+  template:
+    metadata:
+      labels: {app: fulcio}
+    spec:
+      containers:
+        - name: fulcio
+          image: ghcr.io/sigstore/fulcio:@FULCIO_VERSION@
+          args:
+            - serve
+            - --port=5555
+            - --grpc-port=5554
+            - --ca=fileca
+            - --fileca-cert=/run/fulcio/tls.crt
+            - --fileca-key=/run/fulcio/tls.key
+            - --fileca-key-passwd=
+            - --fileca-watch=false
+            - --ct-log-url=
+            - --config-path=/etc/fulcio/config.json
+            # The OIDC discovery provider is a cluster-internal service.
+            - --oidc-allowed-cidrs=10.0.0.0/8
+            - --log_type=prod
+          ports:
+            - {name: http, containerPort: 5555}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 5555}
+          volumeMounts:
+            - {name: config, mountPath: /etc/fulcio, readOnly: true}
+            - {name: ca, mountPath: /run/fulcio, readOnly: true}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: config
+          configMap: {name: fulcio}
+        - name: ca
+          secret: {secretName: fulcio-ca}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fulcio
+  namespace: ssp-identity
+spec:
+  type: NodePort
+  selector: {app: fulcio}
+  ports:
+    - {name: http, port: 80, targetPort: 5555, nodePort: @FULCIO_NODE_PORT@}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: timestamp
+  namespace: ssp-identity
+  labels: {app: timestamp}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: timestamp}
+  template:
+    metadata:
+      labels: {app: timestamp}
+    spec:
+      containers:
+        - name: timestamp
+          image: ghcr.io/sigstore/timestamp-server:@TIMESTAMP_AUTHORITY_VERSION@
+          command: [timestamp-server]
+          args:
+            - serve
+            - --host=0.0.0.0
+            - --port=3000
+            - --timestamp-signer=file
+            - --file-signer-key-path=/run/tsa/tls.key
+            - --certificate-chain-path=/run/tsa/chain.pem
+            - --disable-ntp-monitoring
+            - --log-type=prod
+          ports:
+            - {name: http, containerPort: 3000}
+          readinessProbe:
+            httpGet: {path: /ping, port: 3000}
+          volumeMounts:
+            - {name: signer, mountPath: /run/tsa, readOnly: true}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+      volumes:
+        - name: signer
+          secret: {secretName: tsa-signer}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: timestamp
+  namespace: ssp-identity
+spec:
+  type: NodePort
+  selector: {app: timestamp}
+  ports:
+    - {name: http, port: 80, targetPort: 3000, nodePort: @TSA_NODE_PORT@}

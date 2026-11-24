@@ -1,0 +1,36 @@
+apiVersion: work.open-cluster-management.io/v1alpha1
+kind: ManifestWorkReplicaSet
+metadata:
+  name: nginx
+  namespace: fanout-demo
+spec:
+  cascadeDeletionPolicy: Background
+  placementRefs:
+    - name: nginx
+      rolloutStrategy: {type: All}
+  manifestWorkTemplate:
+    deleteOption: {propagationPolicy: Foreground}
+    manifestConfigs:
+      - resourceIdentifier: {group: apps, resource: deployments, namespace: fanout-demo, name: nginx}
+        feedbackRules:
+          - type: JSONPaths
+            jsonPaths:
+              - {name: availableReplicas, path: .status.availableReplicas}
+    workload:
+      manifests:
+        - apiVersion: v1
+          kind: Namespace
+          metadata: {name: fanout-demo}
+        - apiVersion: apps/v1
+          kind: Deployment
+          metadata: {name: nginx, namespace: fanout-demo, labels: {app: nginx}}
+          spec:
+            replicas: 1
+            selector: {matchLabels: {app: nginx}}
+            template:
+              metadata: {labels: {app: nginx}}
+              spec:
+                containers:
+                  - name: nginx
+                    image: nginxinc/nginx-unprivileged:1.29-alpine
+                    ports: [{containerPort: 8080}]

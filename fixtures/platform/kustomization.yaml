@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cluster-classes
+  - cluster-types
+  - addons
+  - component-types
+  - traits
+  - application-types
+  - build-templates
+  - endpoint-types
+  - resource-types

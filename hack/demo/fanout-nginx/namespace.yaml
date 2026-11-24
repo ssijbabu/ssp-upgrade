@@ -1,0 +1,15 @@
+# Plan week 4: a hand-written ManifestWorkReplicaSet, applied by Flux, that runs nginx on the two
+# team-payments clusters (payments-dv and payments-te). Removing this folder from Git removes nginx.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fanout-demo
+---
+# Lets Placements in fanout-demo select clusters of the team-payments set.
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: team-payments
+  namespace: fanout-demo
+spec:
+  clusterSet: team-payments

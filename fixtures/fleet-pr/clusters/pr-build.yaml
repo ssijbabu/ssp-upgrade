@@ -1,0 +1,13 @@
+# The production build cluster: rebuilds exported releases from their commit (SR-3).
+apiVersion: ssp.io/v1alpha1
+kind: KubernetesCluster
+metadata:
+  name: pr-build
+spec:
+  type: local-build
+  team: platform
+  environment: build
+  stack: pr
+  plane: build
+  size: small
+  version: v1.36.1

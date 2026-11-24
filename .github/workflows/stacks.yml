@@ -1,0 +1,41 @@
+# Both stacks (plan weeks 12 and 18): the production path end to end (export, Operator approval,
+# signed merge, rebuild, run in pr) and the isolation check between the stacks. Weekly: it needs
+# a large runner (two hubs and their clusters).
+name: stacks
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+jobs:
+  production-path:
+    runs-on: ubuntu-latest-16-cores
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - uses: fluxcd/flux2/action@main
+      - name: Kind node image (cached)
+        uses: ./.github/actions/kind-image
+      - name: np hub and its clusters
+        run: hack/kind-up.sh && hack/dev-clusters.sh
+      - name: pr hub
+        run: SSP_STACK=pr hack/kind-up.sh
+      - name: Isolation between the stacks
+        run: hack/isolation-check.sh
+      - name: Production path
+        run: ./mvnw -B -Pe2e verify -pl e2e -am -Dspotless.check.skip=true -De2e.groups=stack-pr
+      - name: Logs on failure
+        if: failure()
+        run: |
+          for c in kind-hub kind-pr-hub; do
+            kubectl --context $c -n ssp-system logs deploy/ssp-controllers --tail=300 || true
+            kubectl --context $c get releasebindings,buildruns -A -o wide || true
+          done

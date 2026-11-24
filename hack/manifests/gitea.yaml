@@ -1,0 +1,90 @@
+# Gitea: the local Git server that stands in for the real Git host. Local development only; data
+# is lost when the pod restarts (rerun hack/gitea.sh).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitea
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitea
+  namespace: gitea
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: gitea}
+  template:
+    metadata:
+      labels: {app: gitea}
+    spec:
+      securityContext:
+        fsGroup: 1000
+      # Gitea reads its signing key when it starts: make the key first (plan week 12).
+      initContainers:
+        - name: signing-key
+          image: GITEA_IMAGE
+          command: [sh, -ec]
+          env:
+            - {name: GNUPGHOME, value: /var/lib/gitea/home/.gnupg}
+          args:
+            - |
+              export HOME=/var/lib/gitea/home
+              mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+              mkdir -p "$HOME"
+              if ! gpg --list-secret-keys gitea@ssp.local >/dev/null 2>&1; then
+                gpg --batch --passphrase "" --quick-gen-key "Gitea <gitea@ssp.local>" ed25519 sign never
+              fi
+              id=$(gpg --list-secret-keys --with-colons gitea@ssp.local | awk -F: '/^sec/{print $5; exit}')
+              git config --global user.signingkey "$id"
+              # Gitea signs with the default key only when git itself would sign.
+              git config --global commit.gpgsign true
+              git config --global user.name Gitea
+              git config --global user.email gitea@ssp.local
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/gitea}
+      containers:
+        - name: gitea
+          image: GITEA_IMAGE
+          env:
+            - {name: GITEA__security__INSTALL_LOCK, value: "true"}
+            - {name: GITEA__database__DB_TYPE, value: sqlite3}
+            - {name: GITEA__server__HTTP_PORT, value: "3000"}
+            - {name: GITEA__server__ROOT_URL, value: "http://localhost:GITEA_HOST_PORT/"}
+            - {name: GITEA__service__DISABLE_REGISTRATION, value: "true"}
+            - {name: GITEA__repository__DEFAULT_BRANCH, value: main}
+            # Push webhooks to Flux receivers in the hub (plan week 10).
+            - {name: GITEA__webhook__ALLOWED_HOST_LIST, value: "*.svc.cluster.local"}
+            # Gitea signs initial commits, web edits and merges with its own key (plan week 12);
+            # the production hub applies only commits signed with it (releases-pr).
+            - {name: GITEA__repository_0X2E_signing__SIGNING_KEY, value: default}
+            # One GPG home for git and Gitea (the image's HOME differs from Gitea's git home).
+            - {name: GNUPGHOME, value: /var/lib/gitea/home/.gnupg}
+            - {name: GITEA__repository_0X2E_signing__SIGNING_NAME, value: Gitea}
+            - {name: GITEA__repository_0X2E_signing__SIGNING_EMAIL, value: gitea@ssp.local}
+            - {name: GITEA__repository_0X2E_signing__INITIAL_COMMIT, value: always}
+            - {name: GITEA__repository_0X2E_signing__CRUD_ACTIONS, value: always}
+            - {name: GITEA__repository_0X2E_signing__MERGES, value: always}
+            - {name: GITEA__repository_0X2E_signing__WIKI, value: never}
+          ports:
+            - {name: http, containerPort: 3000}
+          readinessProbe:
+            httpGet: {path: /api/healthz, port: http}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/gitea}
+            - {name: config, mountPath: /etc/gitea}
+      volumes:
+        - {name: data, emptyDir: {}}
+        - {name: config, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitea-http
+  namespace: gitea
+spec:
+  type: NodePort
+  selector: {app: gitea}
+  ports:
+    - {name: http, port: 3000, targetPort: http, nodePort: GITEA_NODE_PORT}

@@ -1,0 +1,48 @@
+# Alert rules from the team (plan week 23). Each rule is PromQL over the component's metrics (the
+# ssp_* labels select it); SSP evaluates them on the stack's observability backend, not on the
+# application's clusters, and routes firing alerts to the environment's channels. No credential is
+# involved: channels are platform configuration.
+apiVersion: ssp.io/v1alpha1
+kind: ClusterTrait
+metadata:
+  name: alert-rules
+spec:
+  parameters:
+    openAPIV3Schema:
+      type: object
+      required: [rules]
+      properties:
+        rules:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [name, expr]
+            properties:
+              name: {type: string, pattern: "^[A-Za-z][A-Za-z0-9]*$"}
+              expr: {type: string}
+              for: {type: string, default: 5m}
+              severity: {type: string, enum: [critical, warning, info], default: warning}
+              summary: {type: string}
+  creates:
+    - template:
+        apiVersion: monitoring.coreos.com/v1
+        kind: PrometheusRule
+        metadata:
+          name: ${metadata.name}-alerts
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        spec:
+          groups:
+            - name: ${metadata.applicationName}-${metadata.componentName}-${metadata.environmentName}
+              rules: |
+                ${parameters.rules.map(r, {
+                  "alert": r.name,
+                  "expr": r.expr,
+                  "for": r.?for.orValue("5m"),
+                  "labels": {
+                    "severity": r.?severity.orValue("warning"),
+                    "ssp_application": metadata.applicationName,
+                    "ssp_component": metadata.componentName,
+                    "ssp_environment": metadata.environmentName},
+                  "annotations": {"summary": r.?summary.orValue(r.name)}})}

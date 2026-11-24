@@ -1,0 +1,144 @@
+# ssp-telemetry (plan week 22): an OpenTelemetry collector on every node. It reads the logs of
+# pods in SSP application namespaces and their kubelet metrics, labels them with the application,
+# team, component, environment and cluster, and sends them (OTLP) to the stack's observability
+# gateway. Other namespaces are dropped. {{HUB_HOST}} and {{OTLP_PORT}} come from the
+# AddOnDeploymentConfig ssp-addons/ssp-telemetry (hack/observe.sh); {{CLUSTER_NAME}} from OCM.
+# A real stack sends to its observability cluster over mTLS with the collector's SVID.
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: AddOnTemplate
+metadata:
+  name: ssp-telemetry-0.165.0
+spec:
+  addonName: ssp-telemetry
+  agentSpec:
+    workload:
+      manifests:
+        - apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: ssp-telemetry
+            labels: {pod-security.kubernetes.io/enforce: privileged}
+        - apiVersion: v1
+          kind: ServiceAccount
+          metadata: {name: collector, namespace: ssp-telemetry}
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          metadata: {name: "ssp:telemetry-collector"}
+          rules:
+            - apiGroups: [""]
+              resources: [pods, namespaces, nodes]
+              verbs: [get, list, watch]
+            - apiGroups: [""]
+              resources: [nodes/stats, nodes/proxy]
+              verbs: [get]
+            - apiGroups: [apps]
+              resources: [replicasets]
+              verbs: [get, list, watch]
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          metadata: {name: "ssp:telemetry-collector"}
+          roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: "ssp:telemetry-collector"}
+          subjects: [{kind: ServiceAccount, name: collector, namespace: ssp-telemetry}]
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata: {name: collector, namespace: ssp-telemetry}
+          data:
+            config.yaml: |
+              receivers:
+                filelog:
+                  include: [/var/log/pods/*/*/*.log]
+                  start_at: end
+                  include_file_path: true
+                  operators:
+                    - type: container
+                kubeletstats:
+                  auth_type: serviceAccount
+                  endpoint: https://${env:K8S_NODE_IP}:10250
+                  insecure_skip_verify: true
+                  collection_interval: 30s
+                  metric_groups: [pod, container]
+              processors:
+                k8sattributes:
+                  auth_type: serviceAccount
+                  filter: {node_from_env_var: K8S_NODE_NAME}
+                  extract:
+                    metadata: [k8s.namespace.name, k8s.pod.name, k8s.container.name]
+                    labels:
+                      - {tag_name: ssp.application, key: ssp.io/application, from: namespace}
+                      - {tag_name: ssp.team, key: ssp.io/team, from: namespace}
+                      - {tag_name: ssp.component, key: ssp.io/component, from: pod}
+                      - {tag_name: ssp.environment, key: ssp.io/environment, from: pod}
+                  pod_association:
+                    - sources: [{from: resource_attribute, name: k8s.pod.uid}]
+                    - sources: [{from: resource_attribute, name: k8s.pod.name}, {from: resource_attribute, name: k8s.namespace.name}]
+                # Only SSP application namespaces leave the cluster.
+                filter/ssp:
+                  error_mode: ignore
+                  logs:
+                    log_record: ['resource.attributes["ssp.application"] == nil']
+                  metrics:
+                    metric: ['resource.attributes["ssp.application"] == nil']
+                resource/cluster:
+                  attributes:
+                    - {action: upsert, key: ssp.cluster, value: "{{CLUSTER_NAME}}"}
+                batch: {}
+              exporters:
+                otlphttp:
+                  endpoint: http://{{HUB_HOST}}:{{OTLP_PORT}}
+              service:
+                pipelines:
+                  logs: {receivers: [filelog], processors: [k8sattributes, filter/ssp, resource/cluster, batch], exporters: [otlphttp]}
+                  metrics: {receivers: [kubeletstats], processors: [k8sattributes, filter/ssp, resource/cluster, batch], exporters: [otlphttp]}
+        - apiVersion: apps/v1
+          kind: DaemonSet
+          metadata:
+            name: collector
+            namespace: ssp-telemetry
+            labels: {app: ssp-telemetry}
+          spec:
+            selector:
+              matchLabels: {app: ssp-telemetry}
+            template:
+              metadata:
+                labels: {app: ssp-telemetry}
+              spec:
+                serviceAccountName: collector
+                tolerations: [{operator: Exists}]
+                containers:
+                  - name: collector
+                    image: otel/opentelemetry-collector-contrib:0.165.0
+                    args: ["--config=/conf/config.yaml"]
+                    env:
+                      - name: K8S_NODE_NAME
+                        valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+                      - name: K8S_NODE_IP
+                        valueFrom: {fieldRef: {fieldPath: status.hostIP}}
+                    volumeMounts:
+                      - {name: config, mountPath: /conf}
+                      - {name: pods, mountPath: /var/log/pods, readOnly: true}
+                    resources:
+                      requests: {cpu: 20m, memory: 64Mi}
+                      limits: {memory: 256Mi}
+                volumes:
+                  - {name: config, configMap: {name: collector}}
+                  - {name: pods, hostPath: {path: /var/log/pods}}
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: ssp-telemetry
+spec:
+  addOnMeta:
+    displayName: Telemetry
+    description: Logs and metrics of SSP applications, to the stack's observability backends.
+  supportedConfigs:
+    - group: addon.open-cluster-management.io
+      resource: addontemplates
+      defaultConfig: {name: ssp-telemetry-0.165.0}
+    - group: addon.open-cluster-management.io
+      resource: addondeploymentconfigs
+      defaultConfig: {name: ssp-telemetry, namespace: ssp-addons}
+  installStrategy:
+    type: Placements
+    placements:
+      - {name: ssp-managed-clusters, namespace: ssp-addons}

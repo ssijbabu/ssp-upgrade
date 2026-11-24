@@ -1,0 +1,22 @@
+# Restores the kind node image from the Actions cache (plan week 6, day 30), or pulls and saves it.
+# Kind and Cluster API's Docker provider then find it locally instead of pulling ~1 GB per run.
+name: kind node image
+description: Load the pinned kind node image from the cache.
+runs:
+  using: composite
+  steps:
+    - id: image
+      shell: bash
+      run: echo "name=$(sed -n 's/^KIND_NODE_IMAGE=//p' hack/versions.env)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ~/kind-image.tar
+        key: kind-node-${{ steps.image.outputs.name }}
+    - shell: bash
+      run: |
+        if [[ -f ~/kind-image.tar ]]; then
+          docker load -i ~/kind-image.tar
+        else
+          docker pull "${{ steps.image.outputs.name }}"
+          docker save -o ~/kind-image.tar "${{ steps.image.outputs.name }}"
+        fi

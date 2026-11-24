@@ -1,0 +1,68 @@
+# SSP's additions to the policy-controller in the ssp-image-policy add-on (source for
+# hack/update-identity.sh, which renders the policy-controller chart and adds these).
+#
+# Pods in namespaces labelled policy.sigstore.dev/include=true (SSP labels every application
+# namespace) may run images from the SSP registry (localhost:5000) only if an SSP build signed
+# them: a Fulcio certificate for the build runner's SPIFFE ID, with a time from SSP's timestamp
+# authority. Other images are allowed with a warning for now (no-match-policy: warn).
+#
+# The SSP_* variables are the stack's values, substituted by Flux from flux-system/ssp-trust-roots.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-policy-controller
+  namespace: ssp-image-policy
+data:
+  no-match-policy: warn
+---
+apiVersion: policy.sigstore.dev/v1alpha1
+kind: TrustRoot
+metadata:
+  name: ssp
+spec:
+  sigstoreKeys:
+    certificateAuthorities:
+      - subject: {organization: SSP, commonName: ssp-fulcio}
+        uri: http://${SSP_HUB_HOST}:30555
+        certChain: ${SSP_FULCIO_CHAIN_B64}
+    timestampAuthorities:
+      - subject: {organization: SSP, commonName: ssp-timestamp}
+        uri: http://${SSP_HUB_HOST}:30556/api/v1/timestamp
+        certChain: ${SSP_TSA_CHAIN_B64}
+---
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: ssp-builds
+spec:
+  images:
+    - glob: "localhost:5000/**"
+  authorities:
+    # Legacy (.sig) signatures: policy-controller does not verify Sigstore bundles for images yet.
+    - name: ssp-build
+      keyless:
+        trustRootRef: ssp
+        # No certificate transparency log locally; the timestamp proves when it was signed.
+        insecureIgnoreSCT: true
+        identities:
+          - issuer: http://spire-oidc.ssp-identity.svc.cluster.local
+            subjectRegExp: ^spiffe://${SSP_TRUST_DOMAIN_REGEX}/ns/ssp-builds/sa/ssp-build-runner$
+      rfc3161timestamp:
+        trustRootRef: ssp
+---
+# The work agent applies this add-on's CRDs with server-side apply, so that the controller's
+# conversion webhook settings (which it writes itself) are left alone; that needs "patch".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp:work-agent:image-policy
+  labels:
+    open-cluster-management.io/aggregate-to-work: "true"
+rules:
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    resourceNames: [clusterimagepolicies.policy.sigstore.dev, trustroots.policy.sigstore.dev]
+    verbs: [patch]
+  - apiGroups: [policy.sigstore.dev]
+    resources: [clusterimagepolicies, trustroots]
+    verbs: [get, list, watch, create, update, patch, delete]

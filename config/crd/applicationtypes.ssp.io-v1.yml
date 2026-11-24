@@ -1,0 +1,148 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: applicationtypes.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: ApplicationType
+    plural: applicationtypes
+    singular: applicationtype
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              environmentConfigs:
+                description: Per-environment values, for example quota sizes.
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              resources:
+                description: Objects rendered into the application's namespace on
+                  each cluster. The namespace itself and the executor ServiceAccount
+                  are added by SSP.
+                items:
+                  properties:
+                    forEach:
+                      description: CEL expression in ${...} that yields a list or
+                        map; one object is rendered per item.
+                      type: string
+                    id:
+                      description: Identifier of this template, unique within its
+                        type. Required on component and application types; optional
+                        in a trait's creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    includeWhen:
+                      description: CEL expression in ${...}; the object is rendered
+                        only when it is true.
+                      type: string
+                    template:
+                      description: The Kubernetes object, with ${...} expressions.
+                      x-kubernetes-preserve-unknown-fields: true
+                    var:
+                      description: 'Name of the loop variable for forEach (default:
+                        item).'
+                      pattern: ^[a-zA-Z_][a-zA-Z0-9_]*$
+                      type: string
+                  required:
+                  - template
+                  type: object
+                maxItems: 32
+                minItems: 1
+                type: array
+                x-kubernetes-validations:
+                - message: every resource needs an id
+                  rule: self.all(r, has(r.id))
+                - message: resource ids must be unique
+                  rule: self.all(r, self.exists_one(s, s.id == r.id))
+            required:
+            - resources
+            type: object
+          status:
+            type: object
+        type: object
+    served: true
+    storage: false
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              environmentConfigs:
+                description: Per-environment values, for example quota sizes.
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              resources:
+                description: Objects rendered into the application's namespace on
+                  each cluster. The namespace itself and the executor ServiceAccount
+                  are added by SSP.
+                items:
+                  properties:
+                    forEach:
+                      description: CEL expression in ${...} that yields a list or
+                        map; one object is rendered per item.
+                      type: string
+                    id:
+                      description: Identifier of this template, unique within its
+                        type. Required on component and application types; optional
+                        in a trait's creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    includeWhen:
+                      description: CEL expression in ${...}; the object is rendered
+                        only when it is true.
+                      type: string
+                    template:
+                      description: The Kubernetes object, with ${...} expressions.
+                      x-kubernetes-preserve-unknown-fields: true
+                    var:
+                      description: 'Name of the loop variable for forEach (default:
+                        item).'
+                      pattern: ^[a-zA-Z_][a-zA-Z0-9_]*$
+                      type: string
+                  required:
+                  - template
+                  type: object
+                maxItems: 32
+                minItems: 1
+                type: array
+                x-kubernetes-validations:
+                - message: every resource needs an id
+                  rule: self.all(r, has(r.id))
+                - message: resource ids must be unique
+                  rule: self.all(r, self.exists_one(s, s.id == r.id))
+            required:
+            - resources
+            type: object
+          status:
+            type: object
+        type: object
+    served: true
+    storage: true
+  conversion:
+    strategy: None

@@ -1,0 +1,103 @@
+# Adapted from OpenChoreo's samples/getting-started/component-types/service.yaml (ClusterComponentType
+# "service"): same shape and expression syntax, SSP group, without builds, secrets and dependencies
+# (later plan weeks).
+apiVersion: ssp.io/v1alpha1
+kind: ClusterComponentType
+metadata:
+  name: web-service
+  annotations:
+    ssp.io/description: "A long-running HTTP service with one or more endpoints"
+spec:
+  workloadType: deployment
+  allowedTraits: [autoscaler, set-replicas-annotation, alert-rules]
+  validations:
+    - rule: "${size(workload.endpoints) > 0}"
+      message: "A web-service needs at least one endpoint. Use another type for workers."
+  parameters:
+    openAPIV3Schema:
+      type: object
+      properties:
+        port:
+          type: integer
+          default: 8080
+          minimum: 1
+          maximum: 65535
+  environmentConfigs:
+    openAPIV3Schema:
+      type: object
+      properties:
+        replicas:
+          type: integer
+          default: 1
+          minimum: 0
+        resources:
+          type: object
+          default: {}
+          properties:
+            cpu: {type: string, default: "100m"}
+            memory: {type: string, default: "256Mi"}
+  resources:
+    - id: deployment
+      template:
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: ${metadata.name}
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        spec:
+          replicas: ${environmentConfigs.replicas}
+          selector:
+            matchLabels: ${metadata.podSelectors}
+          template:
+            metadata:
+              labels: ${oc_merge(metadata.labels, metadata.podSelectors)}
+              # Changed files restart the pods.
+              annotations:
+                ssp.io/files-hash: '${oc_hash(workload.container.files.map(f, f.name + "=" + f.value).join("\n"))}'
+            spec:
+              automountServiceAccountToken: false
+              volumes: |
+                ${size(workload.container.files) > 0 ? [{"name": "files", "configMap": {"name": metadata.name + "-files"}}] : oc_omit()}
+              containers:
+                - name: main
+                  image: ${workload.container.image}
+                  command: |
+                    ${has(workload.container.command) ? workload.container.command : oc_omit()}
+                  args: |
+                    ${has(workload.container.args) ? workload.container.args : oc_omit()}
+                  env: ${workload.container.env}
+                  volumeMounts: |
+                    ${workload.container.files.map(f, {"name": "files", "mountPath": f.mountPath, "subPath": f.name, "readOnly": true})}
+                  ports: |
+                    ${workload.endpoints.transformList(name, ep, {"name": name, "containerPort": ep.port})}
+                  resources:
+                    requests:
+                      cpu: ${environmentConfigs.resources.cpu}
+                      memory: ${environmentConfigs.resources.memory}
+                    limits:
+                      memory: ${environmentConfigs.resources.memory}
+    - id: files
+      includeWhen: ${size(workload.container.files) > 0}
+      template:
+        apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: ${metadata.name}-files
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        data: '${workload.container.files.transformMapEntry(i, f, {f.name: f.value})}'
+    - id: service
+      includeWhen: ${size(workload.endpoints) > 0}
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: ${metadata.name}
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        spec:
+          type: ClusterIP
+          selector: ${metadata.podSelectors}
+          ports: |
+            ${workload.endpoints.transformList(name, ep, {"name": name, "port": ep.port, "targetPort": ep.port})}

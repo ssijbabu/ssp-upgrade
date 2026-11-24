@@ -1,0 +1,5 @@
+# expect: spec.state
+apiVersion: ssp.io/v1alpha1
+kind: ReleaseBinding
+metadata: {name: e2e-invalid}
+spec: {environment: dv, release: x-1, state: Paused}

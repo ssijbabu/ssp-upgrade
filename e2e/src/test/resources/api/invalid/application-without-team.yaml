@@ -1,0 +1,6 @@
+# expect: spec.owner.team
+apiVersion: ssp.io/v1alpha1
+kind: Application
+metadata: {name: e2e-invalid}
+spec:
+  owner: {groups: [sg-x]}

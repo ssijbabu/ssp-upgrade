@@ -1,0 +1,150 @@
+# Backstage software template: "Component" (OpenChoreo's "Create component"). Writes the Component
+# and its Workload to deploy/components/<name>.yaml and a binding for the first environment to
+# deploy/bindings/<environment>/<name>.yaml in the application's own repository, as one pull request
+# (action ssp:gitea:pull-request with `application`). Once merged, SSP releases it and the first
+# environment runs it (built from source on every push, or the given image).
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-create-component
+  title: Component
+  description: A service built from source (Dockerfile) or deployed from an image, with an endpoint. Opens a pull request to the application's repository.
+  tags: [ssp, component, application-resource]
+spec:
+  owner: group:default/platform-engineers
+  type: component
+  parameters:
+    - title: Component
+      required: [application, name, type]
+      properties:
+        application:
+          title: Application
+          type: string
+          description: The application the component belongs to.
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: System
+        name:
+          title: Component name
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,40}[a-z0-9])?$'
+          description: Lower-case letters, digits and dashes.
+          ui:autofocus: true
+        type:
+          title: Component type
+          type: string
+          default: web-service
+          description: A component type the platform publishes (Platform → Component types).
+    - title: Source
+      required: [source]
+      properties:
+        source:
+          title: Source
+          type: string
+          enum: [build, image]
+          enumNames: [Build from the application's repository (Dockerfile), Deploy an existing image]
+          default: build
+      dependencies:
+        source:
+          oneOf:
+            - properties:
+                source: {const: build}
+                path:
+                  title: Folder with the Dockerfile
+                  type: string
+                  default: services/api
+                  description: Every push to main builds it; a changed image makes a new release.
+                buildTemplate:
+                  title: Build template
+                  type: string
+                  default: dockerfile
+              required: [path]
+            - properties:
+                source: {const: image}
+                image:
+                  title: Image
+                  type: string
+                  description: For example ghcr.io/org/app:1.2.3 (pinned to its digest when deployed).
+              required: [image]
+    - title: Endpoint and deployment
+      required: [port, environment]
+      properties:
+        port:
+          title: Port
+          type: integer
+          default: 8080
+        visibility:
+          title: Who may call it
+          type: array
+          uniqueItems: true
+          default: [project]
+          items:
+            type: string
+            enum: [project, namespace, internal, external]
+            enumNames: [This application, This namespace, Inside the organisation (internal gateway), Internet (external gateway)]
+          ui:widget: checkboxes
+        environment:
+          title: Deploy to
+          type: string
+          default: dv
+          description: The first environment; it follows every new release. Promote to the next from the component's Deploy tab.
+  steps:
+    - id: pr
+      name: Open a pull request to the application's repository
+      action: ssp:gitea:pull-request
+      input:
+        application: ${{ parameters.application }}
+        branch: component-${{ parameters.name }}
+        title: Create component ${{ parameters.name }}
+        description: |
+          Creates component ${{ parameters.name }} (${{ parameters.type }}) and deploys it to ${{ parameters.environment }}.
+          Requested through Backstage.
+        files:
+          - path: deploy/components/${{ parameters.name }}.yaml
+            content: |
+              apiVersion: ssp.io/v1alpha1
+              kind: Component
+              metadata:
+                name: ${{ parameters.name }}
+              spec:
+                type: ${{ parameters.type }}
+                parameters:
+                  port: ${{ parameters.port }}
+              {%- if parameters.source == 'build' %}
+                build:
+                  template: ${{ parameters.buildTemplate }}
+                  path: ${{ parameters.path }}
+              {%- endif %}
+              ---
+              apiVersion: ssp.io/v1alpha1
+              kind: Workload
+              metadata:
+                name: ${{ parameters.name }}
+              spec:
+                component: ${{ parameters.name }}
+              {%- if parameters.source == 'image' %}
+                container:
+                  image: ${{ parameters.image }}
+              {%- else %}
+                # No image: the build sets it (by digest).
+                container: {}
+              {%- endif %}
+                endpoints:
+                  http: {type: HTTP, port: ${{ parameters.port }}, visibility: ${{ parameters.visibility | dump }}}
+          - path: deploy/bindings/${{ parameters.environment }}/${{ parameters.name }}.yaml
+            content: |
+              # ${{ parameters.environment }} follows the component's latest release.
+              apiVersion: ssp.io/v1alpha1
+              kind: ReleaseBinding
+              metadata:
+                name: ${{ parameters.name }}-${{ parameters.environment }}
+              spec:
+                component: ${{ parameters.name }}
+                environment: ${{ parameters.environment }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}
+      - title: Application
+        url: /ssp/applications/${{ parameters.application | parseEntityRef | pick('name') }}

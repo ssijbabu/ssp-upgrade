@@ -1,0 +1,62 @@
+# Backstage software template: "Environment" (platform resource). Writes environments/<name>.yaml
+# to fleet-np as a pull request (code owners: platform engineers). Production environments live
+# in fleet-pr and are not created here.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-environment
+  title: Environment
+  description: Where releases run, with its gateways and alerting. Opens a pull request to fleet-np.
+  tags: [ssp, platform-resource]
+spec:
+  owner: group:default/platform-engineers
+  type: platform
+  parameters:
+    - title: Environment
+      required: [name]
+      properties:
+        name:
+          title: Name
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,14}[a-z0-9])?$'
+          description: Short, for example "st" (clusters are named <team>-<environment>).
+          ui:autofocus: true
+        host:
+          title: External host
+          type: string
+          description: Host name of the external gateway, for example st.ssp.local (default <name>.ssp.local).
+        alertRules:
+          title: Sync components' alert rules
+          type: boolean
+          default: true
+        incidents:
+          title: Open incidents for firing alerts
+          type: boolean
+          default: false
+  steps:
+    - id: pr
+      name: Open a pull request to fleet-np
+      action: ssp:gitea:pull-request
+      input:
+        repo: fleet-np
+        branch: environment-${{ parameters.name }}
+        path: environments/${{ parameters.name }}.yaml
+        title: Add environment ${{ parameters.name }}
+        description: Adds the non-production environment ${{ parameters.name }}. Requested through Backstage.
+        content: |
+          apiVersion: ssp.io/v1alpha1
+          kind: Environment
+          metadata:
+            name: ${{ parameters.name }}
+          spec:
+            stack: np
+            production: false
+            gateway: {name: ssp-gateway, namespace: ssp-gateway, host: ${{ parameters.host or (parameters.name + '.ssp.local') }}}
+            internalGateway: {name: ssp-internal-gateway, namespace: ssp-gateway, host: ${{ parameters.name }}.internal.ssp.local}
+            alerting: {rules: ${{ parameters.alertRules }}, incidents: ${{ parameters.incidents }}}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}
+      - title: Environments on the hub
+        url: /ssp/platform/environments

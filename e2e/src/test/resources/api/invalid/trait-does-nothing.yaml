@@ -1,0 +1,6 @@
+# expect: a trait must create or patch at least one object
+apiVersion: ssp.io/v1alpha1
+kind: ClusterTrait
+metadata: {name: e2e-invalid}
+spec:
+  parameters: {openAPIV3Schema: {type: object}}

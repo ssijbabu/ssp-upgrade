@@ -1,0 +1,10 @@
+apiVersion: ssp.io/v1alpha1
+kind: Environment
+metadata:
+  name: dv
+spec:
+  stack: np
+  production: false
+  gateway: {name: ssp-gateway, namespace: ssp-gateway, host: dv.ssp.local}
+  internalGateway: {name: ssp-internal-gateway, namespace: ssp-gateway, host: dv.internal.ssp.local}
+  alerting: {rules: true, incidents: true}

@@ -1,0 +1,9 @@
+# expect: two traits have the same instance name
+apiVersion: ssp.io/v1alpha1
+kind: Component
+metadata: {name: e2e-invalid}
+spec:
+  type: web-service
+  traits:
+    - name: autoscaler
+    - name: autoscaler

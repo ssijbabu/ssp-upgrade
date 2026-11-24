@@ -1,0 +1,558 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: releasebindings.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: ReleaseBinding
+    plural: releasebindings
+    shortNames:
+    - rb
+    singular: releasebinding
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.environment
+      name: Env
+      priority: 0
+      type: string
+    - jsonPath: .spec.state
+      name: State
+      priority: 0
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
+      priority: 0
+      type: string
+    - jsonPath: .status.release
+      name: Release
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              adopt:
+                description: 'Adoption (plan week 21, P6): bind read-only to workloads
+                  that already run in an existing namespace. SSP changes nothing there;
+                  it reports their health.'
+                properties:
+                  namespace:
+                    description: The namespace on the clusters where the workload
+                      already runs.
+                    type: string
+                required:
+                - namespace
+                type: object
+              component:
+                description: The Component. Without release, the binding follows the
+                  component's latest release (typical for dv); with release, it must
+                  be that component's.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$
+                type: string
+              environment:
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              line:
+                description: 'Release line (plan week 21): several releases of a component
+                  in one environment, each in its own binding with its own line; it
+                  runs as <component>-<line>.'
+                pattern: ^[a-z0-9]([-a-z0-9]{0,18}[a-z0-9])?$
+                type: string
+              overrides:
+                properties:
+                  env:
+                    items:
+                      properties:
+                        name:
+                          pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                          type: string
+                        value:
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    maxItems: 128
+                    type: array
+                  files:
+                    description: Files added to, or replacing (by name) those of,
+                      the workload.
+                    items:
+                      properties:
+                        mountPath:
+                          type: string
+                        name:
+                          type: string
+                        value:
+                          type: string
+                      required:
+                      - mountPath
+                      - name
+                      type: object
+                    maxItems: 32
+                    type: array
+                  parameters:
+                    description: Values for the component type's environmentConfigs
+                      schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  traits:
+                    additionalProperties:
+                      x-kubernetes-preserve-unknown-fields: true
+                    description: Per-environment values for each trait, by instance
+                      name.
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              release:
+                description: The ComponentRelease to run. Promotions pin a release.
+                type: string
+              rollout:
+                properties:
+                  progressive:
+                    properties:
+                      maxConcurrency:
+                        minimum: 1.0
+                        type: integer
+                      minSuccessTime:
+                        description: How long a cluster must stay healthy before the
+                          next one starts.
+                        type: string
+                    type: object
+                  type:
+                    default: All
+                    pattern: ^(All|Progressive|ProgressivePerGroup)$
+                    type: string
+                type: object
+              state:
+                default: Active
+                description: Active runs the release; Undeploy removes it from the
+                  clusters.
+                pattern: ^(Active|Undeploy)$
+                type: string
+              traffic:
+                description: 'Canary (plan week 18): a second release runs beside
+                  spec.release and takes canaryWeight percent of the traffic through
+                  the gateways. Remove it to end the canary; pin the canary''s release
+                  to promote it.'
+                properties:
+                  canaryRelease:
+                    description: The ComponentRelease that runs as the canary.
+                    type: string
+                  canaryWeight:
+                    description: Percent of the gateway traffic the canary takes.
+                    maximum: 100.0
+                    minimum: 0.0
+                    type: integer
+                required:
+                - canaryRelease
+                - canaryWeight
+                type: object
+            required:
+            - environment
+            type: object
+            x-kubernetes-validations:
+            - message: environment cannot change; create a binding for the other environment
+              rule: self.environment == oldSelf.environment
+            - message: set release (a fixed ComponentRelease) or component (follow
+                its latest release)
+              rule: has(self.component) || has(self.release)
+            - message: component cannot change; create a binding for the other component
+              rule: has(self.component) == has(oldSelf.component) && (!has(self.component)
+                || self.component == oldSelf.component)
+          status:
+            properties:
+              clusters:
+                items:
+                  properties:
+                    applied:
+                      type: boolean
+                    available:
+                      type: boolean
+                    degraded:
+                      type: boolean
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    state:
+                      type: string
+                  type: object
+                type: array
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              connections:
+                items:
+                  properties:
+                    application:
+                      type: string
+                    component:
+                      type: string
+                    endpoint:
+                      type: string
+                    envName:
+                      type: string
+                    message:
+                      type: string
+                    state:
+                      description: Resolved, Pending (the target does not run here
+                        yet) or Refused.
+                      type: string
+                    url:
+                      type: string
+                  type: object
+                type: array
+              endpoints:
+                items:
+                  properties:
+                    name:
+                      type: string
+                    type:
+                      type: string
+                    url:
+                      type: string
+                    visibility:
+                      type: string
+                  type: object
+                type: array
+              history:
+                items:
+                  properties:
+                    release:
+                      type: string
+                    since:
+                      type: string
+                  type: object
+                type: array
+              manifestWorkReplicaSet:
+                type: string
+              observedGeneration:
+                type: integer
+              pendingRelease:
+                description: A release the binding asks for but does not run yet (outside
+                  the change window, or waiting for its rebuild).
+                type: string
+              placement:
+                type: string
+              rebuild:
+                description: Production rebuild of the release (environments with
+                  spec.rebuild).
+                properties:
+                  buildRun:
+                    type: string
+                  exportedImage:
+                    description: The image non-production built (from the export).
+                    type: string
+                  image:
+                    description: The image this stack built and runs.
+                    type: string
+                  phase:
+                    type: string
+                  reproducible:
+                    description: Whether both builds gave the same digest (reproducibility
+                      check).
+                    type: boolean
+                type: object
+              release:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.environment
+      name: Env
+      priority: 0
+      type: string
+    - jsonPath: .spec.state
+      name: State
+      priority: 0
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
+      priority: 0
+      type: string
+    - jsonPath: .status.release
+      name: Release
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              adopt:
+                description: 'Adoption (plan week 21, P6): bind read-only to workloads
+                  that already run in an existing namespace. SSP changes nothing there;
+                  it reports their health.'
+                properties:
+                  namespace:
+                    description: The namespace on the clusters where the workload
+                      already runs.
+                    type: string
+                required:
+                - namespace
+                type: object
+              component:
+                description: The Component. Without release, the binding follows the
+                  component's latest release (typical for dv); with release, it must
+                  be that component's.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$
+                type: string
+              environment:
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              line:
+                description: 'Release line (plan week 21): several releases of a component
+                  in one environment, each in its own binding with its own line; it
+                  runs as <component>-<line>.'
+                pattern: ^[a-z0-9]([-a-z0-9]{0,18}[a-z0-9])?$
+                type: string
+              overrides:
+                properties:
+                  env:
+                    items:
+                      properties:
+                        name:
+                          pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                          type: string
+                        value:
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    maxItems: 128
+                    type: array
+                  files:
+                    description: Files added to, or replacing (by name) those of,
+                      the workload.
+                    items:
+                      properties:
+                        mountPath:
+                          type: string
+                        name:
+                          type: string
+                        value:
+                          type: string
+                      required:
+                      - mountPath
+                      - name
+                      type: object
+                    maxItems: 32
+                    type: array
+                  parameters:
+                    description: Values for the component type's environmentConfigs
+                      schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  traits:
+                    additionalProperties:
+                      x-kubernetes-preserve-unknown-fields: true
+                    description: Per-environment values for each trait, by instance
+                      name.
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              release:
+                description: The ComponentRelease to run. Promotions pin a release.
+                type: string
+              rollout:
+                properties:
+                  progressive:
+                    properties:
+                      maxConcurrency:
+                        minimum: 1.0
+                        type: integer
+                      minSuccessTime:
+                        description: How long a cluster must stay healthy before the
+                          next one starts.
+                        type: string
+                    type: object
+                  type:
+                    default: All
+                    pattern: ^(All|Progressive|ProgressivePerGroup)$
+                    type: string
+                type: object
+              state:
+                default: Active
+                description: Active runs the release; Undeploy removes it from the
+                  clusters.
+                pattern: ^(Active|Undeploy)$
+                type: string
+              traffic:
+                description: 'Canary (plan week 18): a second release runs beside
+                  spec.release and takes canaryWeight percent of the traffic through
+                  the gateways. Remove it to end the canary; pin the canary''s release
+                  to promote it.'
+                properties:
+                  canaryRelease:
+                    description: The ComponentRelease that runs as the canary.
+                    type: string
+                  canaryWeight:
+                    description: Percent of the gateway traffic the canary takes.
+                    maximum: 100.0
+                    minimum: 0.0
+                    type: integer
+                required:
+                - canaryRelease
+                - canaryWeight
+                type: object
+            required:
+            - environment
+            type: object
+            x-kubernetes-validations:
+            - message: environment cannot change; create a binding for the other environment
+              rule: self.environment == oldSelf.environment
+            - message: set release (a fixed ComponentRelease) or component (follow
+                its latest release)
+              rule: has(self.component) || has(self.release)
+            - message: component cannot change; create a binding for the other component
+              rule: has(self.component) == has(oldSelf.component) && (!has(self.component)
+                || self.component == oldSelf.component)
+          status:
+            properties:
+              clusters:
+                items:
+                  properties:
+                    applied:
+                      type: boolean
+                    available:
+                      type: boolean
+                    degraded:
+                      type: boolean
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    state:
+                      type: string
+                  type: object
+                type: array
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              connections:
+                items:
+                  properties:
+                    application:
+                      type: string
+                    component:
+                      type: string
+                    endpoint:
+                      type: string
+                    envName:
+                      type: string
+                    message:
+                      type: string
+                    state:
+                      description: Resolved, Pending (the target does not run here
+                        yet) or Refused.
+                      type: string
+                    url:
+                      type: string
+                  type: object
+                type: array
+              endpoints:
+                items:
+                  properties:
+                    name:
+                      type: string
+                    type:
+                      type: string
+                    url:
+                      type: string
+                    visibility:
+                      type: string
+                  type: object
+                type: array
+              history:
+                items:
+                  properties:
+                    release:
+                      type: string
+                    since:
+                      type: string
+                  type: object
+                type: array
+              manifestWorkReplicaSet:
+                type: string
+              observedGeneration:
+                type: integer
+              pendingRelease:
+                description: A release the binding asks for but does not run yet (outside
+                  the change window, or waiting for its rebuild).
+                type: string
+              placement:
+                type: string
+              rebuild:
+                description: Production rebuild of the release (environments with
+                  spec.rebuild).
+                properties:
+                  buildRun:
+                    type: string
+                  exportedImage:
+                    description: The image non-production built (from the export).
+                    type: string
+                  image:
+                    description: The image this stack built and runs.
+                    type: string
+                  phase:
+                    type: string
+                  reproducible:
+                    description: Whether both builds gave the same digest (reproducibility
+                      check).
+                    type: boolean
+                type: object
+              release:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+  conversion:
+    strategy: None

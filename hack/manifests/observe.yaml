@@ -1,0 +1,292 @@
+# Observability backends (plan week 22), applied by hack/observe.sh. Locally they run on the hub
+# in ssp-observe; a real stack runs them on its observability cluster (np-observe, pr-observe),
+# with OpenSearch for logs. Clusters send OTLP to the gateway at <hub>:@OTLP_NODE_PORT@; SSP's
+# observer API reads Prometheus and Loki.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ssp-observe
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway
+  namespace: ssp-observe
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          http: {endpoint: 0.0.0.0:4318}
+    processors:
+      batch: {}
+    exporters:
+      otlphttp/loki:
+        endpoint: http://loki.ssp-observe.svc:3100/otlp
+      prometheusremotewrite:
+        endpoint: http://prometheus.ssp-observe.svc:9090/api/v1/write
+        resource_to_telemetry_conversion: {enabled: true}
+    service:
+      pipelines:
+        logs: {receivers: [otlp], processors: [batch], exporters: [otlphttp/loki]}
+        metrics: {receivers: [otlp], processors: [batch], exporters: [prometheusremotewrite]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: ssp-observe
+  labels: {app: otel-gateway}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: otel-gateway}
+  template:
+    metadata:
+      labels: {app: otel-gateway}
+    spec:
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector-contrib:@OTEL_COLLECTOR_VERSION@
+          args: ["--config=/conf/config.yaml"]
+          ports: [{containerPort: 4318}]
+          volumeMounts: [{name: config, mountPath: /conf}]
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 512Mi}
+      volumes: [{name: config, configMap: {name: gateway}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: ssp-observe
+spec:
+  type: NodePort
+  selector: {app: otel-gateway}
+  ports: [{name: otlp-http, port: 4318, targetPort: 4318, nodePort: @OTLP_NODE_PORT@}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus
+  namespace: ssp-observe
+data:
+  prometheus.yml: |
+    global: {evaluation_interval: 30s}
+    # The teams' alert rules, written by SSP (plan week 23).
+    rule_files: [/etc/prometheus/rules/*.yaml]
+    alerting:
+      alertmanagers:
+        - static_configs: [{targets: ["alertmanager.ssp-observe.svc:9093"]}]
+---
+# Where alerts go (plan week 23): per environment, the SRE channel; and SSP, which opens incidents
+# where the environment turns them on. Channels are platform configuration; a real stack reads
+# their webhook addresses from Key Vault with workload identity. Nobody handles a credential.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager
+  namespace: ssp-observe
+data:
+  alertmanager.yml: |
+    route:
+      receiver: sre
+      group_by: [alertname, ssp_application, ssp_environment]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 4h
+      routes:
+        - receiver: ssp-incidents
+          continue: true
+          matchers: ['ssp_application=~".+"']
+        - receiver: sre
+          matchers: ['ssp_application=~".+"']
+    receivers:
+      - name: sre
+        webhook_configs: [{url: "http://sre-channel.ssp-observe.svc:8080/alerts", send_resolved: true}]
+      - name: ssp-incidents
+        webhook_configs: [{url: "http://ssp-controllers.ssp-system.svc/incidents/v1/alertmanager"}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: ssp-observe
+  labels: {app: alertmanager}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: alertmanager}
+  template:
+    metadata:
+      labels: {app: alertmanager}
+    spec:
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:@ALERTMANAGER_VERSION@
+          args: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+          ports: [{containerPort: 9093}]
+          volumeMounts: [{name: config, mountPath: /etc/alertmanager}]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+      volumes: [{name: config, configMap: {name: alertmanager}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: ssp-observe
+spec:
+  selector: {app: alertmanager}
+  ports: [{port: 9093, targetPort: 9093}]
+---
+# The local stand-in for the SRE channel (a chat webhook): logs every notification it receives.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-channel
+  namespace: ssp-observe
+  labels: {app: sre-channel}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: sre-channel}
+  template:
+    metadata:
+      labels: {app: sre-channel}
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:@HTTP_ECHO_VERSION@
+          env: [{name: HTTP_PORT, value: "8080"}, {name: LOG_WITHOUT_NEWLINE, value: "true"}]
+          ports: [{containerPort: 8080}]
+          resources:
+            requests: {cpu: 5m, memory: 32Mi}
+            limits: {memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sre-channel
+  namespace: ssp-observe
+spec:
+  selector: {app: sre-channel}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ssp-alert-rules
+  namespace: ssp-observe
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: ssp-observe
+  labels: {app: prometheus}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: prometheus}
+  template:
+    metadata:
+      labels: {app: prometheus}
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:@PROMETHEUS_VERSION@
+          args:
+            - --config.file=/etc/prometheus/config/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=7d
+            - --web.enable-remote-write-receiver
+            - --web.enable-lifecycle
+          ports: [{containerPort: 9090}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus/config}
+            - {name: rules, mountPath: /etc/prometheus/rules}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - {name: config, configMap: {name: prometheus}}
+        - {name: rules, configMap: {name: ssp-alert-rules}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: ssp-observe
+spec:
+  selector: {app: prometheus}
+  ports: [{port: 9090, targetPort: 9090}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki
+  namespace: ssp-observe
+data:
+  loki.yaml: |
+    auth_enabled: false
+    server: {http_listen_port: 3100}
+    common:
+      path_prefix: /loki
+      replication_factor: 1
+      ring: {kvstore: {store: inmemory}}
+      storage: {filesystem: {chunks_directory: /loki/chunks, rules_directory: /loki/rules}}
+    schema_config:
+      configs:
+        - {from: "2024-01-01", store: tsdb, object_store: filesystem, schema: v13, index: {prefix: index_, period: 24h}}
+    limits_config:
+      retention_period: 168h
+      allow_structured_metadata: true
+      # SSP's labels become Loki index labels (the observer API selects on them).
+      otlp_config:
+        resource_attributes:
+          attributes_config:
+            - action: index_label
+              attributes: [ssp.application, ssp.component, ssp.environment, ssp.cluster, ssp.team]
+    compactor: {working_directory: /loki/compactor, retention_enabled: true, delete_request_store: filesystem}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loki
+  namespace: ssp-observe
+  labels: {app: loki}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: loki}
+  template:
+    metadata:
+      labels: {app: loki}
+    spec:
+      securityContext: {fsGroup: 10001}
+      containers:
+        - name: loki
+          image: grafana/loki:@LOKI_VERSION@
+          args: ["-config.file=/etc/loki/loki.yaml"]
+          ports: [{containerPort: 3100}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/loki}
+            - {name: data, mountPath: /loki}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - {name: config, configMap: {name: loki}}
+        - {name: data, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loki
+  namespace: ssp-observe
+spec:
+  selector: {app: loki}
+  ports: [{port: 3100, targetPort: 3100}]

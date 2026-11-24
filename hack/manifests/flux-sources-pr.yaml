@@ -1,0 +1,124 @@
+# What Flux on the production hub (pr-hub) applies (plan week 12). @GITEA@ is the np hub's Gitea,
+# reached through its node: Git is the only link between the stacks (SR-3).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 30s
+  url: @GITEA@/ssp/platform.git
+  ref: {branch: main}
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: fleet-pr
+  namespace: flux-system
+spec:
+  interval: 30s
+  url: @GITEA@/ssp/fleet-pr.git
+  ref: {branch: main}
+---
+# Releases reach production only through here: merged pull requests that an Operator approved
+# (code owners), as commits signed by Gitea's merge key. A commit pushed around branch protection
+# is not signed by that key, and Flux does not apply it.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: releases-pr
+  namespace: flux-system
+spec:
+  interval: 30s
+  url: @GITEA@/ssp/releases-pr.git
+  ref: {branch: main}
+  verify:
+    mode: HEAD
+    secretRef: {name: gitea-merge-key}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef: {kind: GitRepository, name: platform}
+  path: ./
+  prune: true
+  serviceAccountName: flux-platform
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-stack
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: platform}
+  path: ./stack
+  prune: true
+  serviceAccountName: flux-platform
+  postBuild:
+    substituteFrom:
+      - {kind: ConfigMap, name: ssp-trust-roots}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-pr-clusters
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: fleet-pr}
+  path: ./clusters
+  prune: true
+  serviceAccountName: flux-fleet
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-pr-environments
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: fleet-pr}
+  path: ./environments
+  prune: true
+  serviceAccountName: flux-fleet
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-pr-applications
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: fleet-pr}
+  path: ./applications
+  prune: true
+  serviceAccountName: flux-fleet
+---
+# Exported releases and their pr bindings, as the releases Flux tenant (it may write application
+# kinds in app-* namespaces only; see hack/manifests/flux-tenants.yaml).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: releases-pr
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: fleet-pr-applications
+  sourceRef: {kind: GitRepository, name: releases-pr}
+  path: ./apps
+  prune: true
+  serviceAccountName: flux-releases

@@ -1,0 +1,9 @@
+# expect: resource ids must be unique
+apiVersion: ssp.io/v1alpha1
+kind: ClusterComponentType
+metadata: {name: e2e-invalid}
+spec:
+  workloadType: deployment
+  resources:
+    - {id: deployment, template: {apiVersion: apps/v1, kind: Deployment}}
+    - {id: deployment, template: {apiVersion: v1, kind: Service}}

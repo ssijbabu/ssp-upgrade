@@ -1,0 +1,16 @@
+# A patch-only trait: adds an annotation to the Deployment (used in tests of trait patches).
+apiVersion: ssp.io/v1alpha1
+kind: ClusterTrait
+metadata:
+  name: set-replicas-annotation
+spec:
+  parameters:
+    openAPIV3Schema:
+      type: object
+      properties:
+        note: {type: string, default: "managed by ssp"}
+  patches:
+    - target: {group: apps, version: v1, kind: Deployment}
+      operations:
+        - {op: add, path: /metadata/annotations, value: {}}
+        - {op: add, path: /metadata/annotations/ssp.io~1note, value: '${parameters.note}'}

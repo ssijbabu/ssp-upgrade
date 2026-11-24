@@ -1,0 +1,9 @@
+# expect: visibility must be project, namespace, internal or external
+apiVersion: ssp.io/v1alpha1
+kind: Workload
+metadata: {name: e2e-invalid}
+spec:
+  component: x
+  container: {image: nginx}
+  endpoints:
+    http: {type: HTTP, port: 8080, visibility: [public]}

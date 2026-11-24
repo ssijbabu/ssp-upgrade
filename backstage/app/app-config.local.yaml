@@ -1,0 +1,39 @@
+# Local development against the SSP kind hubs (copied into the Backstage app by
+# sync-ssp-plugins.sh). Gitea already uses port 3000.
+app:
+  title: Self-Service Platform
+  baseUrl: http://localhost:3001
+  # Lists replace the base config's: the SSP home page is at "/", the catalog at /catalog.
+  extensions:
+    - page:catalog:
+        config:
+          path: /catalog
+backend:
+  cors:
+    origin: http://localhost:3001
+ssp:
+  kubeconfigContext: kind-hub
+  impersonateUsers: false
+  fleetRepoUrl: http://localhost:3000/ssp/fleet-np
+  # Every change the portal proposes (templates, deploy, promote, export) is a pull request with
+  # the local Gitea developer's token (GITEA_DEVELOPER_TOKEN in ssp/.local/gitea.env); start.sh sets it.
+  gitea:
+    baseUrl: http://localhost:3000
+    org: ssp
+    token: ${SSP_GITEA_TOKEN}
+  # Logs and metrics through the observer API with short-lived tokens of this service account
+  # (config/rbac/roles.yaml binds it to ssp-viewer).
+  observer:
+    serviceAccount: ssp-system/ssp-portal
+  # The production hub, read-only (plan week 12): what runs in pr and what waits.
+  production:
+    kubeconfigContext: kind-pr-hub
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Template, Group, User]
+  locations:
+    # Every SSP template: application resources and platform resources.
+    - type: file
+      target: ../../../ssp/backstage/templates/*/template.yaml
+      rules:
+        - allow: [Template]

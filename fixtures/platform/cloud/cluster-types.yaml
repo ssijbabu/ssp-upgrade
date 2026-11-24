@@ -1,0 +1,82 @@
+apiVersion: ssp.io/v1alpha1
+kind: ClusterType
+metadata:
+  name: aks-standard
+spec:
+  provider: aks
+  clusterClass: {name: ssp-aks, namespace: ssp-cluster-classes}
+  workerClass: default-pool
+  kubernetesVersions: [v1.35.2]
+  sizes:
+    small:  {controlPlane: 1, workers: 2, monthlyCost: "EUR 380"}
+    medium: {controlPlane: 1, workers: 4, monthlyCost: "EUR 720"}
+    large:  {controlPlane: 1, workers: 8, monthlyCost: "EUR 1400"}
+  environments: [dv, te, pr]
+  stacks: [np, pr]
+  addOns: [ssp-baseline, ssp-spire, ssp-image-policy]
+  variables:
+    - {name: location, value: westeurope}
+    - {name: subscriptionID, value: "00000000-0000-0000-0000-000000000000"}
+    - {name: vmSize, value: Standard_D4s_v5}
+    - {name: privateCluster, value: false}
+---
+apiVersion: ssp.io/v1alpha1
+kind: ClusterType
+metadata:
+  name: aks-private
+spec:
+  provider: aks
+  clusterClass: {name: ssp-aks, namespace: ssp-cluster-classes}
+  workerClass: default-pool
+  kubernetesVersions: [v1.35.2]
+  sizes:
+    small:  {controlPlane: 1, workers: 2, monthlyCost: "EUR 420"}
+    medium: {controlPlane: 1, workers: 4, monthlyCost: "EUR 760"}
+  environments: [dv, te, pr]
+  stacks: [np, pr]
+  addOns: [ssp-baseline, ssp-spire, ssp-image-policy]
+  variables:
+    - {name: location, value: westeurope}
+    - {name: subscriptionID, value: "00000000-0000-0000-0000-000000000000"}
+    - {name: vmSize, value: Standard_D4s_v5}
+    - {name: privateCluster, value: true}
+---
+apiVersion: ssp.io/v1alpha1
+kind: ClusterType
+metadata:
+  name: vks-small
+spec:
+  provider: vks
+  clusterClass: {name: builtin-generic-v3.4.0, namespace: vmware-system-vks-public}
+  workerClass: node-pool
+  kubernetesVersions: [v1.35.2---vmware.1-vkr.1]
+  sizes:
+    small: {controlPlane: 1, workers: 2, monthlyCost: "EUR 210 (on-premises chargeback)"}
+  environments: [dv, te, pr]
+  stacks: [np, pr]
+  addOns: [ssp-baseline, ssp-spire, ssp-image-policy]
+  supervisor:
+    kubeconfigSecret: supervisor-np
+    namespaceTemplate: "{team}-{stack}"
+    vmClass: best-effort-medium
+    storageClass: vsan-default-storage-policy
+---
+apiVersion: ssp.io/v1alpha1
+kind: ClusterType
+metadata:
+  name: vks-medium
+spec:
+  provider: vks
+  clusterClass: {name: builtin-generic-v3.4.0, namespace: vmware-system-vks-public}
+  workerClass: node-pool
+  kubernetesVersions: [v1.35.2---vmware.1-vkr.1]
+  sizes:
+    medium: {controlPlane: 3, workers: 4, monthlyCost: "EUR 520 (on-premises chargeback)"}
+  environments: [dv, te, pr]
+  stacks: [np, pr]
+  addOns: [ssp-baseline, ssp-spire, ssp-image-policy]
+  supervisor:
+    kubeconfigSecret: supervisor-np
+    namespaceTemplate: "{team}-{stack}"
+    vmClass: best-effort-large
+    storageClass: vsan-default-storage-policy

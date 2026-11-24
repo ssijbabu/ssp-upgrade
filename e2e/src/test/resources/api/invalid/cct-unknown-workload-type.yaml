@@ -1,0 +1,8 @@
+# expect: spec.workloadType
+apiVersion: ssp.io/v1alpha1
+kind: ClusterComponentType
+metadata: {name: e2e-invalid}
+spec:
+  workloadType: daemonset
+  resources:
+    - {id: daemonset, template: {apiVersion: apps/v1, kind: DaemonSet}}

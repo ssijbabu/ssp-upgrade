@@ -1,0 +1,7 @@
+# Two reviewers per area; one approval from a code owner is required on main.
+*                       @ssp/maintainers
+/api/                   @ssp/controllers
+/controllers/           @ssp/controllers
+/cli/                   @ssp/experience
+/hack/ /fixtures/       @ssp/platform
+/docs/                  @ssp/experience

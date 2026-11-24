@@ -1,0 +1,108 @@
+# What Flux on the local hub applies. Repositories are read anonymously from the in-cluster Gitea,
+# so no Git credential is stored.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 30s
+  url: http://gitea-http.gitea.svc.cluster.local:3000/ssp/platform.git
+  ref: {branch: main}
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: fleet-np
+  namespace: flux-system
+spec:
+  interval: 30s
+  url: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet-np.git
+  ref: {branch: main}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef: {kind: GitRepository, name: platform}
+  path: ./
+  prune: true
+  serviceAccountName: flux-platform
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-np-clusters
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: fleet-np}
+  path: ./clusters
+  prune: true
+  serviceAccountName: flux-fleet
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-np-environments
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: fleet-np}
+  path: ./environments
+  prune: true
+  serviceAccountName: flux-fleet
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-np-promotion-paths
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: fleet-np-environments
+  sourceRef: {kind: GitRepository, name: fleet-np}
+  path: ./promotion-paths
+  prune: true
+  serviceAccountName: flux-fleet
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-np-applications
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: fleet-np}
+  path: ./applications
+  prune: true
+  serviceAccountName: flux-fleet
+---
+# Per-stack platform add-ons (identity, registry access), with the stack's values substituted from
+# the ConfigMap that hack/identity.sh writes (plan weeks 11 and 12).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-stack
+  namespace: flux-system
+spec:
+  interval: 1m
+  dependsOn:
+    - name: platform
+  sourceRef: {kind: GitRepository, name: platform}
+  path: ./stack
+  prune: true
+  serviceAccountName: flux-platform
+  postBuild:
+    substituteFrom:
+      - {kind: ConfigMap, name: ssp-trust-roots}

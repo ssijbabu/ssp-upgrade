@@ -1,0 +1,12 @@
+# At least one SSP replica serves the admission webhooks during node drains and rollouts (plan
+# week 9). With failurePolicy: Fail, no replica at all means writes are refused, never unchecked.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ssp-controllers
+  namespace: ssp-system
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ssp-controllers

@@ -1,0 +1,196 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: resources.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: Resource
+    plural: resources
+    shortNames:
+    - res
+    singular: resource
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.environment
+      name: Env
+      priority: 0
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              deletionPolicy:
+                description: 'What happens to the delivered objects (and their data)
+                  when the Resource is deleted: Delete (default) or Retain (left on
+                  the clusters, no longer managed).'
+                pattern: ^(Delete|Retain)$
+                type: string
+              environment:
+                description: The environment it lives in.
+                type: string
+              parameters:
+                description: Values for the type's parameter schema.
+                x-kubernetes-preserve-unknown-fields: true
+              type:
+                description: The ClusterResourceType, for example postgres.
+                type: string
+            required:
+            - environment
+            - type
+            type: object
+            x-kubernetes-validations:
+            - message: type and environment cannot change; create another Resource
+              rule: self.type == oldSelf.type && self.environment == oldSelf.environment
+          status:
+            properties:
+              clusters:
+                items:
+                  properties:
+                    applied:
+                      type: boolean
+                    available:
+                      type: boolean
+                    degraded:
+                      type: boolean
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    state:
+                      type: string
+                  type: object
+                type: array
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              observedGeneration:
+                type: integer
+              outputs:
+                additionalProperties:
+                  type: string
+                type: object
+            type: object
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .spec.environment
+      name: Env
+      priority: 0
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              deletionPolicy:
+                description: 'What happens to the delivered objects (and their data)
+                  when the Resource is deleted: Delete (default) or Retain (left on
+                  the clusters, no longer managed).'
+                pattern: ^(Delete|Retain)$
+                type: string
+              environment:
+                description: The environment it lives in.
+                type: string
+              parameters:
+                description: Values for the type's parameter schema.
+                x-kubernetes-preserve-unknown-fields: true
+              type:
+                description: The ClusterResourceType, for example postgres.
+                type: string
+            required:
+            - environment
+            - type
+            type: object
+            x-kubernetes-validations:
+            - message: type and environment cannot change; create another Resource
+              rule: self.type == oldSelf.type && self.environment == oldSelf.environment
+          status:
+            properties:
+              clusters:
+                items:
+                  properties:
+                    applied:
+                      type: boolean
+                    available:
+                      type: boolean
+                    degraded:
+                      type: boolean
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    state:
+                      type: string
+                  type: object
+                type: array
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              observedGeneration:
+                type: integer
+              outputs:
+                additionalProperties:
+                  type: string
+                type: object
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+  conversion:
+    strategy: None

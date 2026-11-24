@@ -1,0 +1,9 @@
+# expect: resources must include the workload itself
+apiVersion: ssp.io/v1alpha1
+kind: ClusterComponentType
+metadata: {name: e2e-invalid}
+spec:
+  workloadType: deployment
+  resources:
+    - id: service
+      template: {apiVersion: v1, kind: Service, metadata: {name: x}}

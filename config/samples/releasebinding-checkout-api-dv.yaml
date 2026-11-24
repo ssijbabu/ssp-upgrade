@@ -1,0 +1,16 @@
+apiVersion: ssp.io/v1alpha1
+kind: ReleaseBinding
+metadata:
+  name: checkout-api-dv
+  namespace: app-checkout
+spec:
+  environment: dv
+  release: checkout-api-1
+  overrides:
+    parameters: {replicas: 1}
+    env:
+      - {name: LOG_LEVEL, value: info}
+  rollout:
+    type: Progressive
+    progressive: {maxConcurrency: 1}
+  state: Active

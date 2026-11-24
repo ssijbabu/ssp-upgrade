@@ -1,0 +1,10 @@
+apiVersion: ssp.io/v1alpha1
+kind: KubernetesCluster
+metadata:
+  name: payments-dv
+spec:
+  type: local-small
+  team: payments
+  environment: dv
+  size: small
+  version: v1.36.1

@@ -1,0 +1,306 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: kubernetesclusters.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: KubernetesCluster
+    plural: kubernetesclusters
+    shortNames:
+    - kc
+    singular: kubernetescluster
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.environment
+      name: Env
+      priority: 0
+      type: string
+    - jsonPath: .spec.team
+      name: Team
+      priority: 0
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .spec.version
+      name: Version
+      priority: 0
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              environment:
+                description: Environment, for example dv, te or pr.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              plane:
+                description: 'What the cluster is for: application (default), build
+                  or observe. Platform clusters only; labelled ssp.io/plane.'
+                pattern: ^(application|build|observe)$
+                type: string
+              size:
+                default: small
+                description: A size defined by the ClusterType.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              stack:
+                default: np
+                description: 'Stack: np (non-production) or pr (production).'
+                pattern: ^(np|pr)$
+                type: string
+              team:
+                description: Owning team, or "shared" for a shared cluster, or "platform".
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              type:
+                description: The ClusterType to create this cluster from.
+                type: string
+              version:
+                description: Kubernetes version; must be one the ClusterType allows.
+                pattern: ^v[0-9]+\.[0-9]+\.[0-9]+$
+                type: string
+            required:
+            - environment
+            - team
+            - type
+            - version
+            type: object
+            x-kubernetes-validations:
+            - message: type, team, environment and stack cannot change after creation
+              rule: self.type == oldSelf.type && self.team == oldSelf.team && self.environment
+                == oldSelf.environment && self.stack == oldSelf.stack
+          status:
+            properties:
+              clusterRef:
+                description: The Cluster API Cluster that SSP created.
+                properties:
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+                required:
+                - name
+                - namespace
+                type: object
+              conditions:
+                description: InfrastructureReady, ControlPlaneReady, WorkersReady,
+                  Registered, AddOnsHealthy, Ready.
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              controlPlane:
+                properties:
+                  desired:
+                    type: integer
+                  ready:
+                    type: integer
+                type: object
+              kubernetesVersion:
+                description: The Kubernetes version Cluster API reports for the control
+                  plane.
+                type: string
+              message:
+                description: Why the cluster is in its phase, in one sentence.
+                type: string
+              observedGeneration:
+                type: integer
+              phase:
+                description: Pending, Provisioning, Registering, Ready, Deleting or
+                  Failed. Registering means the nodes are ready and the cluster is
+                  waiting to join OCM.
+                enum:
+                - Deleting
+                - Failed
+                - Pending
+                - Provisioning
+                - Ready
+                - Registering
+                type: string
+              workers:
+                properties:
+                  desired:
+                    type: integer
+                  ready:
+                    type: integer
+                type: object
+            type: object
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.environment
+      name: Env
+      priority: 0
+      type: string
+    - jsonPath: .spec.team
+      name: Team
+      priority: 0
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .spec.version
+      name: Version
+      priority: 0
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              environment:
+                description: Environment, for example dv, te or pr.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              plane:
+                description: 'What the cluster is for: application (default), build
+                  or observe. Platform clusters only; labelled ssp.io/plane.'
+                pattern: ^(application|build|observe)$
+                type: string
+              size:
+                default: small
+                description: A size defined by the ClusterType.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              stack:
+                default: np
+                description: 'Stack: np (non-production) or pr (production).'
+                pattern: ^(np|pr)$
+                type: string
+              team:
+                description: Owning team, or "shared" for a shared cluster, or "platform".
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+              type:
+                description: The ClusterType to create this cluster from.
+                type: string
+              version:
+                description: Kubernetes version; must be one the ClusterType allows.
+                pattern: ^v[0-9]+\.[0-9]+\.[0-9]+$
+                type: string
+            required:
+            - environment
+            - team
+            - type
+            - version
+            type: object
+            x-kubernetes-validations:
+            - message: type, team, environment and stack cannot change after creation
+              rule: self.type == oldSelf.type && self.team == oldSelf.team && self.environment
+                == oldSelf.environment && self.stack == oldSelf.stack
+          status:
+            properties:
+              clusterRef:
+                description: The Cluster API Cluster that SSP created.
+                properties:
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+                required:
+                - name
+                - namespace
+                type: object
+              conditions:
+                description: InfrastructureReady, ControlPlaneReady, WorkersReady,
+                  Registered, AddOnsHealthy, Ready.
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              controlPlane:
+                properties:
+                  desired:
+                    type: integer
+                  ready:
+                    type: integer
+                type: object
+              kubernetesVersion:
+                description: The Kubernetes version Cluster API reports for the control
+                  plane.
+                type: string
+              message:
+                description: Why the cluster is in its phase, in one sentence.
+                type: string
+              observedGeneration:
+                type: integer
+              phase:
+                description: Pending, Provisioning, Registering, Ready, Deleting or
+                  Failed. Registering means the nodes are ready and the cluster is
+                  waiting to join OCM.
+                enum:
+                - Deleting
+                - Failed
+                - Pending
+                - Provisioning
+                - Ready
+                - Registering
+                type: string
+              workers:
+                properties:
+                  desired:
+                    type: integer
+                  ready:
+                    type: integer
+                type: object
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+  conversion:
+    strategy: None

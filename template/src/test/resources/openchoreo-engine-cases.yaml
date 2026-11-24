@@ -1,0 +1,171 @@
+# Ported from OpenChoreo internal/template/engine_test.go (TestEngineRender), commit ca97537e5.
+# Each case: template (YAML), inputs (JSON), want (YAML). Apache-2.0, The OpenChoreo Authors.
+cases:
+- name: string literal without expressions
+  template: 'plain: hello'
+  inputs: '{}'
+  want: 'plain: hello'
+- name: string literal braces inside expression
+  template: 'literal: ${"{"}'
+  inputs: '{}'
+  want: 'literal: "{"'
+- name: string literal closed braces inside expression
+  template: 'literal: ${"{metadata.name}=" + metadata.name}'
+  inputs: "{\n  \"metadata\": {\"name\": \"checkout\"}\n\t\t\t}"
+  want: 'literal: ''{metadata.name}=checkout'''
+- name: string interpolation and numeric result
+  template: 'message: "${metadata.name} has ${spec.replicas} replicas"
+
+    numeric: ${spec.replicas}'
+  inputs: "{\n  \"metadata\": {\"name\": \"checkout\"},\n  \"spec\": {\"replicas\": 2}\n}"
+  want: 'message: checkout has 2 replicas
+
+    numeric: 2'
+- name: map with omit and merge helpers
+  template: "annotations:\n  base: '${oc_merge({\"team\": \"platform\"}, metadata.labels)}'\n  optional: '${has(spec.flag) && spec.flag ? {\"enabled\": \"true\"} : oc_omit()}'"
+  inputs: "{\n  \"metadata\": {\"labels\": {\"team\": \"payments\", \"region\": \"us\"}},\n  \"spec\": {\"flag\": true}\n}"
+  want: "annotations:\n  base:\n    region: us\n    team: payments\n  optional:\n    enabled: \"true\""
+- name: variadic oc_merge with three maps
+  template: 'config: ''${oc_merge({"a": 1, "b": 2}, {"b": 20, "c": 30}, {"c": 300, "d": 400})}'''
+  inputs: '{}'
+  want: "config:\n  a: 1\n  b: 20\n  c: 300\n  d: 400"
+- name: variadic oc_merge with four maps - layer overriding
+  template: "labels: '${oc_merge(\n  {\"app\": \"default\", \"env\": \"dev\", \"version\": \"v1\"},\n  metadata.labels,\n  parameters.labels,\n  {\"final\": \"true\"}\n)}'"
+  inputs: "{\n  \"metadata\": {\"labels\": {\"env\": \"staging\", \"team\": \"platform\"}},\n  \"parameters\": {\"labels\": {\"version\": \"v2\", \"canary\": \"true\"}}\n}"
+  want: "labels:\n  app: default\n  canary: \"true\"\n  env: staging\n  final: \"true\"\n  team: platform\n  version: v2"
+- name: oc_omit() inside map literals with conditional fields
+  template: "config: |\n  ${parameters.sizeLimit != \"\" || parameters.medium != \"\" ? {\n    \"sizeLimit\": parameters.sizeLimit != \"\" ? parameters.sizeLimit : oc_omit(),\n    \"medium\": parameters.medium != \"\" ? parameters.medium : oc_omit()\n  } : {}}"
+  inputs: "{\n  \"parameters\": {\n    \"sizeLimit\": \"1Gi\",\n    \"medium\": \"\"\n  }\n}"
+  want: "config:\n  sizeLimit: 1Gi"
+- name: oc_omit() inside map literals removes all omitted fields
+  template: "volumes:\n  - name: cache\n    emptyDir: |\n      ${parameters.cache.sizeLimit != \"\" || parameters.cache.medium != \"\" ? {\n        \"sizeLimit\": parameters.cache.sizeLimit != \"\" ? parameters.cache.sizeLimit : oc_omit(),\n        \"medium\": parameters.cache.medium != \"\" ? parameters.cache.medium : oc_omit()\n      } : {}}\n  - name: workspace\n    emptyDir: |\n      ${parameters.workspace.sizeLimit != \"\" || parameters.workspace.medium != \"\" ? {\n        \"sizeLimit\": parameters.workspace.sizeLimit != \"\" ? parameters.workspace.sizeLimit : oc_omit(),\n        \"medium\": parameters.workspace.medium != \"\" ? parameters.workspace.medium : oc_omit()\n      } : {}}"
+  inputs: "{\n  \"parameters\": {\n    \"cache\": {\n      \"sizeLimit\": \"\",\n      \"medium\": \"\"\n    },\n    \"workspace\": {\n      \"sizeLimit\": \"5Gi\",\n      \"medium\": \"Memory\"\n    }\n  }\n}"
+  want: "volumes:\n- emptyDir: {}\n  name: cache\n- emptyDir:\n    medium: Memory\n    sizeLimit: 5Gi\n  name: workspace"
+- name: full object literal
+  template: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ${metadata.name}\nspec:\n  replicas: ${spec.replicas}\n  template:\n    metadata:\n      labels: ${metadata.labels}"
+  inputs: "{\n  \"metadata\": {\"name\": \"web\", \"labels\": {\"app\": \"web\"}},\n  \"spec\": {\"replicas\": 3}\n}"
+  want: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  template:\n    metadata:\n      labels:\n        app: web"
+- name: oc_generate_name with single argument
+  template: 'name: ${oc_generate_name("Hello World!")}'
+  inputs: '{}'
+  want: 'name: hello-world-7f83b165'
+- name: oc_generate_name with multiple arguments
+  template: 'name: ${oc_generate_name("my-app", "v1.2.3")}'
+  inputs: '{}'
+  want: 'name: my-app-v1.2.3-4f878dd8'
+- name: oc_generate_name with many arguments
+  template: 'name: ${oc_generate_name("front", "-", "end", "-", "prod", "-", "us-west", "-", "99")}'
+  inputs: '{}'
+  want: 'name: front--end--prod--us-west--99-d5cf2aae'
+- name: oc_generate_name with dynamic values
+  template: 'name: ${oc_generate_name(metadata.name, "-", spec.version)}'
+  inputs: "{\n  \"metadata\": {\"name\": \"payment-service\"},\n  \"spec\": {\"version\": \"v2.0\"}\n}"
+  want: 'name: payment-service--v2.0-38fcb255'
+- name: oc_dns_label with single argument
+  template: 'name: ${oc_dns_label("Hello World!")}'
+  inputs: '{}'
+  want: 'name: hello-world-7f83b165'
+- name: oc_dns_label with multiple arguments
+  template: 'name: ${oc_dns_label("my-app", "v1.2.3")}'
+  inputs: '{}'
+  want: 'name: my-app-v1.2.3-4f878dd8'
+- name: oc_dns_label truncates to 63 characters
+  template: 'name: ${oc_dns_label("very-long-endpoint-name", "very-long-component-name", "very-long-env-name")}'
+  inputs: '{}'
+  want: 'name: very-long-endpoint-very-long-compone-very-long-env-nam-23ab5d45'
+- name: oc_dns_label with list argument
+  template: 'name: ${oc_dns_label(["http", "my-service", "prod", "default"])}'
+  inputs: '{}'
+  want: 'name: http-my-service-prod-default-800d0dd2'
+- name: oc_dns_label with dynamic values
+  template: 'name: ${oc_dns_label(metadata.endpointName, metadata.componentName, spec.environment)}'
+  inputs: "{\n  \"metadata\": {\"endpointName\": \"http\", \"componentName\": \"payment-service\"},\n  \"spec\": {\"environment\": \"prod\"}\n}"
+  want: 'name: http-payment-service-prod-779ef0c2'
+- name: oc_dns_label with special characters
+  template: 'name: ${oc_dns_label("My App!")}'
+  inputs: '{}'
+  want: 'name: my-app-6e06c02a'
+- name: oc_generate_name_limit with single argument
+  template: 'name: ${oc_generate_name_limit(20, "Hello World!")}'
+  inputs: '{}'
+  want: 'name: hello-world-7f83b165'
+- name: oc_generate_name_limit truncates to the given length
+  template: 'name: ${oc_generate_name_limit(30, "very-long-endpoint-name", "very-long-component-name", "very-long-env-name")}'
+  inputs: '{}'
+  want: 'name: very-lo-very-l-very-l-23ab5d45'
+- name: oc_generate_name_limit at 63 matches oc_dns_label
+  template: 'name: ${oc_generate_name_limit(63, "very-long-endpoint-name", "very-long-component-name", "very-long-env-name")}'
+  inputs: '{}'
+  want: 'name: very-long-endpoint-very-long-compone-very-long-env-nam-23ab5d45'
+- name: oc_generate_name_limit with list argument at 253 matches oc_generate_name
+  template: 'name: ${oc_generate_name_limit(253, ["http", "my-service", "prod", "default"])}'
+  inputs: '{}'
+  want: 'name: http-my-service-prod-default-800d0dd2'
+- name: oc_generate_name_limit with dynamic values
+  template: 'name: ${oc_generate_name_limit(int(spec.maxLength), metadata.componentName, spec.environment)}'
+  inputs: "{\n  \"metadata\": {\"componentName\": \"payment-service\"},\n  \"spec\": {\"environment\": \"prod\", \"maxLength\": 20}\n}"
+  want: 'name: payme-prod-59307a3d'
+- name: dynamic map key with string concatenation and number
+  template: "services:\n  ${'port-' + string(metadata.port)}: ${metadata.serviceName}"
+  inputs: "{\n  \"metadata\": {\"port\": 8080, \"serviceName\": \"web-service\"}\n}"
+  want: "services:\n  port-8080: web-service"
+- name: oc_omit() in list - removes omitted elements
+  template: "items: |\n  ${[\n    \"first\",\n    parameters.includeSecond ? \"second\" : oc_omit(),\n    \"third\",\n    parameters.includeFourth ? \"fourth\" : oc_omit()\n  ]}"
+  inputs: "{\n  \"parameters\": {\n    \"includeSecond\": false,\n    \"includeFourth\": true\n  }\n}"
+  want: 'items:
+
+    - first
+
+    - third
+
+    - fourth'
+- name: oc_omit() in nested maps within list
+  template: "resources: |\n  ${[\n    {\n      \"name\": \"cpu-request\",\n      \"value\": parameters.cpuRequest != \"\" ? parameters.cpuRequest : oc_omit()\n    },\n    {\n      \"name\": \"memory-request\",\n      \"value\": parameters.memRequest != \"\" ? parameters.memRequest : oc_omit()\n    },\n    {\n      \"name\": \"cpu-limit\",\n      \"value\": parameters.cpuLimit != \"\" ? parameters.cpuLimit : oc_omit()\n    }\n  ]}"
+  inputs: "{\n  \"parameters\": {\n    \"cpuRequest\": \"100m\",\n    \"memRequest\": \"\",\n    \"cpuLimit\": \"500m\"\n  }\n}"
+  want: "resources:\n- name: cpu-request\n  value: 100m\n- name: memory-request\n- name: cpu-limit\n  value: 500m"
+- name: oc_omit() in deeply nested structures
+  template: "config: |\n  ${{\n    \"level1\": {\n      \"level2\": {\n        \"enabled\": parameters.enabled,\n        \"setting1\": parameters.setting1 != \"\" ? parameters.setting1 : oc_omit(),\n        \"setting2\": parameters.setting2 != \"\" ? parameters.setting2 : oc_omit()\n      },\n      \"optional\": parameters.optionalEnabled ? {\n        \"value\": parameters.optionalValue\n      } : oc_omit()\n    }\n  }}"
+  inputs: "{\n  \"parameters\": {\n    \"enabled\": true,\n    \"setting1\": \"value1\",\n    \"setting2\": \"\",\n    \"optionalEnabled\": false,\n    \"optionalValue\": \"test\"\n  }\n}"
+  want: "config:\n  level1:\n    level2:\n      enabled: true\n      setting1: value1"
+- name: oc_omit() in list of lists with nested structures
+  template: "matrix: |\n  ${[\n    [\n      \"always-present\",\n      parameters.includeOptional1 ? \"optional1\" : oc_omit()\n    ],\n    parameters.includeRow2 ? [\n      \"row2-item1\",\n      \"row2-item2\"\n    ] : oc_omit(),\n    [\n      parameters.includeOptional2 ? \"optional2\" : oc_omit(),\n      \"always-present-2\"\n    ]\n  ]}"
+  inputs: "{\n  \"parameters\": {\n    \"includeOptional1\": true,\n    \"includeRow2\": false,\n    \"includeOptional2\": false\n  }\n}"
+  want: "matrix:\n- - always-present\n  - optional1\n- - always-present-2"
+- name: oc_omit() in map of maps with nested omissions
+  template: "settings: |\n  ${{\n    \"database\": {\n      \"host\": parameters.dbHost,\n      \"port\": parameters.dbPort != 0 ? parameters.dbPort : oc_omit(),\n      \"ssl\": parameters.dbSSL != \"\" ? {\n        \"enabled\": true,\n        \"cert\": parameters.dbSSL\n      } : oc_omit()\n    },\n    \"cache\": parameters.cacheEnabled ? {\n      \"host\": parameters.cacheHost,\n      \"ttl\": parameters.cacheTTL != 0 ? parameters.cacheTTL : oc_omit()\n    } : oc_omit()\n  }}"
+  inputs: "{\n  \"parameters\": {\n    \"dbHost\": \"localhost\",\n    \"dbPort\": 0,\n    \"dbSSL\": \"\",\n    \"cacheEnabled\": true,\n    \"cacheHost\": \"redis\",\n    \"cacheTTL\": 0\n  }\n}"
+  want: "settings:\n  cache:\n    host: redis\n  database:\n    host: localhost"
+- name: oc_omit() with list comprehension and filtering
+  template: "volumes: |\n  ${[\n    {\"name\": \"config\", \"configMap\": {\"name\": \"app-config\"}},\n    parameters.tmpStorage ? {\"name\": \"tmp\", \"emptyDir\": {}} : oc_omit(),\n    parameters.secretName != \"\" ? {\"name\": \"secret\", \"secret\": {\"secretName\": parameters.secretName}} : oc_omit()\n  ]}"
+  inputs: "{\n  \"parameters\": {\n    \"tmpStorage\": true,\n    \"secretName\": \"\"\n  }\n}"
+  want: "volumes:\n- configMap:\n    name: app-config\n  name: config\n- emptyDir: {}\n  name: tmp"
+- name: oc_omit() in mixed list with maps and primitives
+  template: "mixed: |\n  ${[\n    \"string-value\",\n    42,\n    parameters.includeMap ? {\"key\": \"value\"} : oc_omit(),\n    true,\n    parameters.includeNumber ? 99 : oc_omit(),\n    {\"nested\": parameters.includeNested ? \"present\" : oc_omit()}\n  ]}"
+  inputs: "{\n  \"parameters\": {\n    \"includeMap\": false,\n    \"includeNumber\": true,\n    \"includeNested\": false\n  }\n}"
+  want: 'mixed:
+
+    - string-value
+
+    - 42
+
+    - true
+
+    - 99
+
+    - {}'
+- name: hash function
+  template: 'hash: ${oc_hash("hello world")}
+
+    dynamicHash: ${oc_hash(metadata.value)}'
+  inputs: "{\n  \"metadata\": {\"value\": \"test data\"}\n}"
+  want: 'hash: d58b3fa7
+
+    dynamicHash: 578fbe87'
+- name: endpoint resources mapped into grpcroute matches
+  template: 'matches: ''${size(endpoint.resources) > 0 ? endpoint.resources.map(r, {"method": {"type": "Exact", "service": r.service, "method": r.method}}) : oc_omit()}'''
+  inputs: "{\n  \"endpoint\": {\"resources\": [\n    {\"kind\": \"gRPC\", \"service\": \"greeter.Greeter\", \"method\": \"SayHello\"}\n  ]}\n}"
+  want: "matches:\n- method:\n    method: SayHello\n    service: greeter.Greeter\n    type: Exact"
+- name: empty endpoint resources omit matches (catch-all fallback)
+  template: "rule:\n  matches: '${size(endpoint.resources) > 0 ? endpoint.resources.map(r, {\"method\": {\"type\": \"Exact\", \"service\": r.service, \"method\": r.method}}) : oc_omit()}'\n  port: ${endpoint.port}"
+  inputs: "{\n  \"endpoint\": {\"resources\": [], \"port\": 9090}\n}"
+  want: "rule:\n  port: 9090"

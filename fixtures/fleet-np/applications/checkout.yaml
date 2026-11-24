@@ -1,0 +1,14 @@
+apiVersion: ssp.io/v1alpha1
+kind: Application
+metadata:
+  name: checkout
+spec:
+  owner:
+    team: payments
+    groups: [sg-payments-dev]
+  type: standard
+  clusterSets: [team-payments, shared-te]
+  repository:
+    url: http://gitea-http.gitea.svc.cluster.local:3000/ssp/checkout.git
+    branch: main
+    path: ./deploy

@@ -1,0 +1,78 @@
+# Backstage software template: "Request a cluster". Writes clusters/<team>-<env>.yaml and opens a
+# pull request to fleet-np in the SSP Gitea (action ssp:gitea:pull-request); a platform engineer
+# reviews and merges it (KEP OQ 10), and SSP provisions the cluster. GitHub-hosted fleets would use
+# publish:github:pull-request instead.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-request-cluster
+  title: Cluster
+  description: Ask for a Kubernetes cluster for your team. Opens a pull request to fleet-np.
+  tags: [ssp, cluster, application-resource]
+spec:
+  owner: group:default/platform-engineers
+  type: cluster
+  parameters:
+    - title: Cluster
+      required: [team, environment, type, size, version]
+      properties:
+        team:
+          title: Team
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$'
+          description: Your team's name, as used in its cluster set (team-<name>).
+          ui:autofocus: true
+        environment:
+          title: Environment
+          type: string
+          enum: [dv, te]
+          enumNames: [Development (dv), Test (te)]
+        type:
+          title: Cluster type
+          type: string
+          default: local-small
+          description: A cluster type the platform publishes (Platform → Cluster types).
+        size:
+          title: Size
+          type: string
+          default: small
+          enum: [small, medium]
+        version:
+          title: Kubernetes version
+          type: string
+          default: v1.36.4
+          enum: [v1.36.1, v1.36.4]
+        suffix:
+          title: Name suffix (optional)
+          type: string
+          pattern: '^[a-z0-9-]*$'
+          description: Only for a second cluster in the same environment, for example "2".
+  steps:
+    - id: pr
+      name: Open a pull request to fleet-np
+      action: ssp:gitea:pull-request
+      input:
+        repo: fleet-np
+        branch: cluster-${{ parameters.team }}-${{ parameters.environment }}
+        path: clusters/${{ parameters.team }}-${{ parameters.environment }}${{ ('-' + parameters.suffix) if parameters.suffix else '' }}.yaml
+        title: Request cluster ${{ parameters.team }}-${{ parameters.environment }}${{ ('-' + parameters.suffix) if parameters.suffix else '' }}
+        description: |
+          Requests a ${{ parameters.type }} cluster (${{ parameters.size }}, ${{ parameters.version }})
+          for team ${{ parameters.team }} in ${{ parameters.environment }}. Requested through Backstage.
+        content: |
+          apiVersion: ssp.io/v1alpha1
+          kind: KubernetesCluster
+          metadata:
+            name: ${{ parameters.team }}-${{ parameters.environment }}${{ ('-' + parameters.suffix) if parameters.suffix else '' }}
+          spec:
+            type: ${{ parameters.type }}
+            team: ${{ parameters.team }}
+            environment: ${{ parameters.environment }}
+            size: ${{ parameters.size }}
+            version: ${{ parameters.version }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}
+      - title: Requests
+        url: /ssp/requests

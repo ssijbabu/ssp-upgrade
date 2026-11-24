@@ -1,0 +1,5 @@
+# expect: an environment cannot promote to itself
+apiVersion: ssp.io/v1alpha1
+kind: PromotionPath
+metadata: {name: e2e-invalid}
+spec: {source: dv, targets: [te, dv]}

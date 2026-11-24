@@ -1,0 +1,10 @@
+apiVersion: ssp.io/v1alpha1
+kind: Environment
+metadata:
+  name: te
+spec:
+  stack: np
+  production: false
+  gateway: {name: ssp-gateway, namespace: ssp-gateway, host: te.ssp.local}
+  internalGateway: {name: ssp-internal-gateway, namespace: ssp-gateway, host: te.internal.ssp.local}
+  alerting: {rules: true, incidents: true}

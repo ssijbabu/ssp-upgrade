@@ -1,0 +1,13 @@
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: nginx
+  namespace: fanout-demo
+spec:
+  clusterSets: [team-payments]
+  # payments-dv and payments-te; the "control plane only" taint is not used locally.
+  predicates:
+    - requiredClusterSelector:
+        labelSelector:
+          matchExpressions:
+            - {key: ssp.io/environment, operator: In, values: [dv, te]}

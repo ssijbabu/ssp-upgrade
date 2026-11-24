@@ -1,0 +1,5 @@
+# expect: a production environment must be in the pr stack
+apiVersion: ssp.io/v1alpha1
+kind: Environment
+metadata: {name: e2e-invalid}
+spec: {stack: np, production: true}

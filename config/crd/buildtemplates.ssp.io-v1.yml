@@ -1,0 +1,82 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: buildtemplates.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: BuildTemplate
+    plural: buildtemplates
+    shortNames:
+    - btpl
+    singular: buildtemplate
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              parameters:
+                description: Parameters a component's build may set (spec.build.parameters).
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              workflow:
+                description: 'The Argo Workflow. Variables: build (repository, revision,
+                  path, image, cacheImage, registry), metadata (name, namespace, applicationName,
+                  componentName), parameters. The workflow must output the pushed
+                  image''s digest as the global parameter "digest".'
+                x-kubernetes-preserve-unknown-fields: true
+            required:
+            - workflow
+            type: object
+          status:
+            type: object
+        type: object
+    served: true
+    storage: false
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              parameters:
+                description: Parameters a component's build may set (spec.build.parameters).
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              workflow:
+                description: 'The Argo Workflow. Variables: build (repository, revision,
+                  path, image, cacheImage, registry), metadata (name, namespace, applicationName,
+                  componentName), parameters. The workflow must output the pushed
+                  image''s digest as the global parameter "digest".'
+                x-kubernetes-preserve-unknown-fields: true
+            required:
+            - workflow
+            type: object
+          status:
+            type: object
+        type: object
+    served: true
+    storage: true
+  conversion:
+    strategy: None

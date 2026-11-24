@@ -1,0 +1,35 @@
+# A local cluster made of Docker containers on the machine that runs the hub (Cluster API Docker
+# provider). One control plane node and one worker by default.
+apiVersion: ssp.io/v1alpha1
+kind: ClusterType
+metadata:
+  name: local-small
+spec:
+  provider: local
+  clusterClass:
+    name: ssp-docker
+    namespace: ssp-cluster-classes
+  workerClass: default-worker
+  kubernetesVersions:
+    - v1.36.1
+    - v1.36.4
+  sizes:
+    small:  {controlPlane: 1, workers: 1}
+    medium: {controlPlane: 1, workers: 3}
+  environments: [dv, te, pr]
+  stacks: [np, pr]
+  addOns: [ssp-baseline]
+  clusterResources: [kindnet]
+  network:
+    pods: [192.168.0.0/16]
+    services: [10.128.0.0/12]
+    serviceDomain: cluster.local
+  variables:
+    - name: imageRepository
+      value: ""
+    - name: etcdImageTag
+      value: ""
+    - name: coreDNSImageTag
+      value: ""
+    - name: podSecurityStandard
+      value: {enabled: true, enforce: baseline, audit: restricted, warn: restricted}

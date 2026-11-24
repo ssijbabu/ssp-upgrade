@@ -1,0 +1,139 @@
+# gRPC endpoints: GRPCRoutes and network policies (plan weeks 17 and 18).
+apiVersion: ssp.io/v1alpha1
+kind: ClusterEndpointType
+metadata:
+  name: grpc
+spec:
+  visibilities:
+    # Only the application's own components (same namespace).
+    project:
+      url: 'grpc://${metadata.name}.${metadata.namespace}.svc.cluster.local:${endpoint.port}'
+      resources:
+        - id: allow-project
+          template:
+            apiVersion: networking.k8s.io/v1
+            kind: NetworkPolicy
+            metadata:
+              name: ${metadata.name}-${endpoint.name}-project
+              namespace: ${metadata.namespace}
+              labels: '${oc_merge(metadata.labels, {"ssp.io/endpoint": endpoint.name})}'
+            spec:
+              podSelector:
+                matchLabels: ${metadata.podSelectors}
+              policyTypes: [Ingress]
+              ingress:
+                - from:
+                    - podSelector: {}
+                  ports:
+                    - port: ${endpoint.port}
+                      protocol: TCP
+    # Other SSP applications on the same cluster.
+    namespace:
+      url: 'grpc://${metadata.name}.${metadata.namespace}.svc.cluster.local:${endpoint.port}'
+      resources:
+        - id: allow-namespace
+          template:
+            apiVersion: networking.k8s.io/v1
+            kind: NetworkPolicy
+            metadata:
+              name: ${metadata.name}-${endpoint.name}-namespace
+              namespace: ${metadata.namespace}
+              labels: '${oc_merge(metadata.labels, {"ssp.io/endpoint": endpoint.name})}'
+            spec:
+              podSelector:
+                matchLabels: ${metadata.podSelectors}
+              policyTypes: [Ingress]
+              ingress:
+                - from:
+                    # Every SSP application, or only allowedCallers (and this one) when the
+                    # endpoint lists them (plan week 19).
+                    - namespaceSelector: |
+                        ${size(endpoint.allowedCallers) > 0
+                          ? {"matchExpressions": [{"key": "kubernetes.io/metadata.name", "operator": "In",
+                              "values": endpoint.allowedCallers + [metadata.namespace]}]}
+                          : {"matchLabels": {"app.kubernetes.io/managed-by": "ssp"}}}
+                  ports:
+                    - port: ${endpoint.port}
+                      protocol: TCP
+    # Every cluster of the environment, through its internal gateway; not from outside.
+    internal:
+      url: 'grpc://${metadata.applicationName}-${metadata.componentName}.${internalGateway.host}'
+      resources:
+        - id: allow-internal
+          template:
+            apiVersion: networking.k8s.io/v1
+            kind: NetworkPolicy
+            metadata:
+              name: ${metadata.name}-${endpoint.name}-internal
+              namespace: ${metadata.namespace}
+              labels: '${oc_merge(metadata.labels, {"ssp.io/endpoint": endpoint.name})}'
+            spec:
+              podSelector:
+                matchLabels: ${metadata.podSelectors}
+              policyTypes: [Ingress]
+              ingress:
+                - from:
+                    - namespaceSelector:
+                        matchLabels: {kubernetes.io/metadata.name: '${internalGateway.namespace}'}
+                  ports:
+                    - port: ${endpoint.port}
+                      protocol: TCP
+        - id: route
+          template:
+            apiVersion: gateway.networking.k8s.io/v1
+            kind: GRPCRoute
+            metadata:
+              name: ${metadata.name}-${endpoint.name}-int
+              namespace: ${metadata.namespace}
+              labels: '${oc_merge(metadata.labels, {"ssp.io/endpoint": endpoint.name})}'
+            spec:
+              parentRefs:
+                - name: ${internalGateway.name}
+                  namespace: ${internalGateway.namespace}
+              hostnames:
+                - ${metadata.applicationName}-${metadata.componentName}.${internalGateway.host}
+              rules:
+                - backendRefs:
+                    - name: ${metadata.name}
+                      port: ${endpoint.port}
+    # From outside, through the environment's external gateway.
+    external:
+      url: 'grpcs://${metadata.applicationName}-${metadata.componentName}.${gateway.host}'
+      resources:
+        - id: allow-external
+          template:
+            apiVersion: networking.k8s.io/v1
+            kind: NetworkPolicy
+            metadata:
+              name: ${metadata.name}-${endpoint.name}-external
+              namespace: ${metadata.namespace}
+              labels: '${oc_merge(metadata.labels, {"ssp.io/endpoint": endpoint.name})}'
+            spec:
+              podSelector:
+                matchLabels: ${metadata.podSelectors}
+              policyTypes: [Ingress]
+              ingress:
+                - from:
+                    - namespaceSelector:
+                        matchLabels: {kubernetes.io/metadata.name: '${gateway.namespace}'}
+                  ports:
+                    - port: ${endpoint.port}
+                      protocol: TCP
+        - id: route
+          template:
+            apiVersion: gateway.networking.k8s.io/v1
+            kind: GRPCRoute
+            metadata:
+              name: ${metadata.name}-${endpoint.name}-ext
+              namespace: ${metadata.namespace}
+              labels: '${oc_merge(metadata.labels, {"ssp.io/endpoint": endpoint.name})}'
+            spec:
+              parentRefs:
+                - name: ${gateway.name}
+                  namespace: ${gateway.namespace}
+              hostnames:
+                - ${metadata.applicationName}-${metadata.componentName}.${gateway.host}
+              rules:
+                - backendRefs:
+                    - name: ${metadata.name}
+                      port: ${endpoint.port}

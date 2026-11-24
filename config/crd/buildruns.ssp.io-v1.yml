@@ -1,0 +1,256 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: buildruns.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: BuildRun
+    plural: buildruns
+    shortNames:
+    - br
+    singular: buildrun
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.component
+      name: Component
+      priority: 0
+      type: string
+    - jsonPath: .spec.revision
+      name: Revision
+      priority: 0
+      type: string
+    - jsonPath: .status.image
+      name: Image
+      priority: 1
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              build:
+                description: How to build, when there is no Component in this stack
+                  (a rebuild of an exported release).
+                properties:
+                  branch:
+                    description: Branch to build on every push (default main).
+                    type: string
+                  parameters:
+                    description: Values for the template's parameter schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  path:
+                    description: Folder of the source in the repository (the build
+                      context).
+                    type: string
+                  repository:
+                    description: Git URL the build cluster can read; the application's
+                      repository when omitted.
+                    type: string
+                  template:
+                    type: string
+                required:
+                - template
+                type: object
+              component:
+                description: The Component to build (its spec.build says how, unless
+                  spec.build is set). Empty for a standalone workflow (spec.template).
+                type: string
+              parameters:
+                description: Parameters of a standalone workflow's template.
+                x-kubernetes-preserve-unknown-fields: true
+              release:
+                description: 'A rebuild of this ComponentRelease (production): the
+                  image is not written to a Workload, the binding that asked for it
+                  uses it.'
+                type: string
+              revision:
+                description: The Git commit to build. Empty for a standalone workflow.
+                pattern: ^[0-9a-f]{7,40}$
+                type: string
+              template:
+                description: 'Standalone workflow (plan week 21): run this BuildTemplate
+                  with spec.parameters, without a component, for example to create
+                  a repository or produce a report.'
+                type: string
+            type: object
+            x-kubernetes-validations:
+            - message: a BuildRun cannot change; start a new one
+              rule: self == oldSelf
+            - message: set component and revision (a build), or template (a standalone
+                workflow)
+              rule: has(self.template) || (has(self.component) && has(self.revision))
+          status:
+            properties:
+              cluster:
+                type: string
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              finishedAt:
+                type: string
+              image:
+                type: string
+              message:
+                type: string
+              observedGeneration:
+                type: integer
+              phase:
+                type: string
+              startedAt:
+                type: string
+              workflow:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.component
+      name: Component
+      priority: 0
+      type: string
+    - jsonPath: .spec.revision
+      name: Revision
+      priority: 0
+      type: string
+    - jsonPath: .status.image
+      name: Image
+      priority: 1
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              build:
+                description: How to build, when there is no Component in this stack
+                  (a rebuild of an exported release).
+                properties:
+                  branch:
+                    description: Branch to build on every push (default main).
+                    type: string
+                  parameters:
+                    description: Values for the template's parameter schema.
+                    x-kubernetes-preserve-unknown-fields: true
+                  path:
+                    description: Folder of the source in the repository (the build
+                      context).
+                    type: string
+                  repository:
+                    description: Git URL the build cluster can read; the application's
+                      repository when omitted.
+                    type: string
+                  template:
+                    type: string
+                required:
+                - template
+                type: object
+              component:
+                description: The Component to build (its spec.build says how, unless
+                  spec.build is set). Empty for a standalone workflow (spec.template).
+                type: string
+              parameters:
+                description: Parameters of a standalone workflow's template.
+                x-kubernetes-preserve-unknown-fields: true
+              release:
+                description: 'A rebuild of this ComponentRelease (production): the
+                  image is not written to a Workload, the binding that asked for it
+                  uses it.'
+                type: string
+              revision:
+                description: The Git commit to build. Empty for a standalone workflow.
+                pattern: ^[0-9a-f]{7,40}$
+                type: string
+              template:
+                description: 'Standalone workflow (plan week 21): run this BuildTemplate
+                  with spec.parameters, without a component, for example to create
+                  a repository or produce a report.'
+                type: string
+            type: object
+            x-kubernetes-validations:
+            - message: a BuildRun cannot change; start a new one
+              rule: self == oldSelf
+            - message: set component and revision (a build), or template (a standalone
+                workflow)
+              rule: has(self.template) || (has(self.component) && has(self.revision))
+          status:
+            properties:
+              cluster:
+                type: string
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              finishedAt:
+                type: string
+              image:
+                type: string
+              message:
+                type: string
+              observedGeneration:
+                type: integer
+              phase:
+                type: string
+              startedAt:
+                type: string
+              workflow:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+  conversion:
+    strategy: None

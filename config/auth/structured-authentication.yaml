@@ -1,0 +1,24 @@
+# Stub (plan week 5): Kubernetes structured authentication for a hub with Entra ID. Pass it to the
+# API server with --authentication-config. Replace <tenant-id> and <client-id>. Group claims need
+# "groupMembershipClaims": "SecurityGroup" on the app registration; users in more than 200 groups
+# get an overage claim instead and need a group filter.
+apiVersion: apiserver.config.k8s.io/v1
+kind: AuthenticationConfiguration
+jwt:
+  - issuer:
+      url: https://login.microsoftonline.com/<tenant-id>/v2.0
+      audiences: ["<client-id>"]
+    claimMappings:
+      username:
+        claim: preferred_username
+        prefix: "entra:"
+      groups:
+        # Entra ID sends group object IDs; RoleBindings use the same IDs (or names, with a
+        # claim mapping to display names).
+        claim: groups
+        prefix: ""
+      uid:
+        claim: oid
+    claimValidationRules:
+      - expression: "claims.tid == '<tenant-id>'"
+        message: only users of the SSP tenant may sign in

@@ -1,0 +1,57 @@
+# Serving certificate for the SSP admission webhook (plan week 7, day 32). cert-manager (installed
+# with Cluster API) issues and rotates it; nothing is stored in Git.
+#
+# A self-signed root (ssp-webhook-ca, 10 years) signs short-lived serving certificates (24 h,
+# renewed 8 h before expiry). The webhook configuration trusts the root (cert-manager's cainjector
+# copies it in), so a renewal never changes what the API server trusts; the controllers reload the
+# new certificate files within 5 minutes (quarkus.http.ssl.certificate.reload-period).
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ssp-selfsigned
+  namespace: ssp-system
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ssp-webhook-ca
+  namespace: ssp-system
+spec:
+  isCA: true
+  secretName: ssp-webhook-ca
+  commonName: ssp-webhook-ca
+  subject:
+    organizations: [ssp]
+  duration: 87600h
+  privateKey: {algorithm: ECDSA, size: 256}
+  issuerRef: {name: ssp-selfsigned, kind: Issuer}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ssp-webhook-ca
+  namespace: ssp-system
+spec:
+  ca:
+    secretName: ssp-webhook-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ssp-webhook
+  namespace: ssp-system
+spec:
+  secretName: ssp-webhook-tls
+  # Java refuses certificates with an empty issuer or subject.
+  commonName: ssp-controllers.ssp-system.svc
+  subject:
+    organizations: [ssp]
+  duration: 24h
+  renewBefore: 8h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  dnsNames:
+    - ssp-controllers.ssp-system.svc
+    - ssp-controllers.ssp-system.svc.cluster.local
+  issuerRef: {name: ssp-webhook-ca, kind: Issuer}

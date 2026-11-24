@@ -1,0 +1,270 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: clustertraits.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: ClusterTrait
+    plural: clustertraits
+    shortNames:
+    - ctrait
+    singular: clustertrait
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              creates:
+                description: Objects the trait adds.
+                items:
+                  properties:
+                    forEach:
+                      description: CEL expression in ${...} that yields a list or
+                        map; one object is rendered per item.
+                      type: string
+                    id:
+                      description: Identifier of this template, unique within its
+                        type. Required on component and application types; optional
+                        in a trait's creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    includeWhen:
+                      description: CEL expression in ${...}; the object is rendered
+                        only when it is true.
+                      type: string
+                    template:
+                      description: The Kubernetes object, with ${...} expressions.
+                      x-kubernetes-preserve-unknown-fields: true
+                    var:
+                      description: 'Name of the loop variable for forEach (default:
+                        item).'
+                      pattern: ^[a-zA-Z_][a-zA-Z0-9_]*$
+                      type: string
+                  required:
+                  - template
+                  type: object
+                maxItems: 32
+                type: array
+              environmentConfigs:
+                description: Values a release binding may set per environment.
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              parameters:
+                description: Parameters a component sets when it adds the trait.
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              patches:
+                description: JSON patches to objects the component type rendered.
+                items:
+                  properties:
+                    operations:
+                      items:
+                        properties:
+                          op:
+                            pattern: ^(add|remove|replace)$
+                            type: string
+                          path:
+                            type: string
+                          value:
+                            x-kubernetes-preserve-unknown-fields: true
+                        required:
+                        - op
+                        - path
+                        type: object
+                      minItems: 1
+                      type: array
+                    target:
+                      properties:
+                        group:
+                          description: API group; empty for the core group.
+                          type: string
+                        kind:
+                          type: string
+                        version:
+                          type: string
+                        where:
+                          description: CEL expression in ${...}; only patch when it
+                            is true.
+                          type: string
+                      required:
+                      - kind
+                      - version
+                      type: object
+                  required:
+                  - operations
+                  - target
+                  type: object
+                maxItems: 32
+                type: array
+              validations:
+                description: CEL rules checked before rendering.
+                items:
+                  properties:
+                    message:
+                      description: Message shown when the rule is false.
+                      type: string
+                    rule:
+                      description: CEL expression in ${...} that must be true.
+                      type: string
+                  required:
+                  - message
+                  - rule
+                  type: object
+                maxItems: 32
+                type: array
+            type: object
+            x-kubernetes-validations:
+            - message: a trait must create or patch at least one object
+              rule: (has(self.creates) && size(self.creates) > 0) || (has(self.patches)
+                && size(self.patches) > 0)
+          status:
+            type: object
+        type: object
+    served: true
+    storage: false
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              creates:
+                description: Objects the trait adds.
+                items:
+                  properties:
+                    forEach:
+                      description: CEL expression in ${...} that yields a list or
+                        map; one object is rendered per item.
+                      type: string
+                    id:
+                      description: Identifier of this template, unique within its
+                        type. Required on component and application types; optional
+                        in a trait's creates.
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    includeWhen:
+                      description: CEL expression in ${...}; the object is rendered
+                        only when it is true.
+                      type: string
+                    template:
+                      description: The Kubernetes object, with ${...} expressions.
+                      x-kubernetes-preserve-unknown-fields: true
+                    var:
+                      description: 'Name of the loop variable for forEach (default:
+                        item).'
+                      pattern: ^[a-zA-Z_][a-zA-Z0-9_]*$
+                      type: string
+                  required:
+                  - template
+                  type: object
+                maxItems: 32
+                type: array
+              environmentConfigs:
+                description: Values a release binding may set per environment.
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              parameters:
+                description: Parameters a component sets when it adds the trait.
+                properties:
+                  openAPIV3Schema:
+                    description: OpenAPI v3 schema of the parameters, with defaults.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
+              patches:
+                description: JSON patches to objects the component type rendered.
+                items:
+                  properties:
+                    operations:
+                      items:
+                        properties:
+                          op:
+                            pattern: ^(add|remove|replace)$
+                            type: string
+                          path:
+                            type: string
+                          value:
+                            x-kubernetes-preserve-unknown-fields: true
+                        required:
+                        - op
+                        - path
+                        type: object
+                      minItems: 1
+                      type: array
+                    target:
+                      properties:
+                        group:
+                          description: API group; empty for the core group.
+                          type: string
+                        kind:
+                          type: string
+                        version:
+                          type: string
+                        where:
+                          description: CEL expression in ${...}; only patch when it
+                            is true.
+                          type: string
+                      required:
+                      - kind
+                      - version
+                      type: object
+                  required:
+                  - operations
+                  - target
+                  type: object
+                maxItems: 32
+                type: array
+              validations:
+                description: CEL rules checked before rendering.
+                items:
+                  properties:
+                    message:
+                      description: Message shown when the rule is false.
+                      type: string
+                    rule:
+                      description: CEL expression in ${...} that must be true.
+                      type: string
+                  required:
+                  - message
+                  - rule
+                  type: object
+                maxItems: 32
+                type: array
+            type: object
+            x-kubernetes-validations:
+            - message: a trait must create or patch at least one object
+              rule: (has(self.creates) && size(self.creates) > 0) || (has(self.patches)
+                && size(self.patches) > 0)
+          status:
+            type: object
+        type: object
+    served: true
+    storage: true
+  conversion:
+    strategy: None

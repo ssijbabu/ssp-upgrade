@@ -1,0 +1,49 @@
+# Flux reports what it did back to each Git commit (plan week 18): a commit status per
+# Kustomization in Gitea, so a developer sees on their commit whether the hub applied it (and why
+# not). The Gitea token is a platform credential in flux-system (local stack only; a production
+# Git host uses an app identity, OQ 1).
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Provider
+metadata:
+  name: gitea-platform
+  namespace: flux-system
+spec:
+  type: gitea
+  address: http://gitea-http.gitea.svc.cluster.local:3000/ssp/platform
+  secretRef: {name: gitea-commit-status}
+---
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Provider
+metadata:
+  name: gitea-fleet-np
+  namespace: flux-system
+spec:
+  type: gitea
+  address: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet-np
+  secretRef: {name: gitea-commit-status}
+---
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: platform-commit-status
+  namespace: flux-system
+spec:
+  providerRef: {name: gitea-platform}
+  eventSeverity: info
+  eventSources:
+    - {kind: Kustomization, name: platform}
+    - {kind: Kustomization, name: platform-stack}
+---
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: fleet-np-commit-status
+  namespace: flux-system
+spec:
+  providerRef: {name: gitea-fleet-np}
+  eventSeverity: info
+  eventSources:
+    - {kind: Kustomization, name: fleet-np-clusters}
+    - {kind: Kustomization, name: fleet-np-environments}
+    - {kind: Kustomization, name: fleet-np-promotion-paths}
+    - {kind: Kustomization, name: fleet-np-applications}

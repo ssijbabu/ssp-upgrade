@@ -1,0 +1,2 @@
+# Every production release needs an Operator (SR-9).
+apps/  @ssp/operators

@@ -1,0 +1,63 @@
+# ssp-local-registry (plan week 10, local stack only): lets every cluster pull images from the
+# hub's registry as localhost:5000. containerd pulls plain HTTP only from localhost, so a
+# host-network proxy on each node forwards 127.0.0.1:5000 to the registry's NodePort on the hub
+# node. Real stacks use a registry with TLS and workload identity instead (ACR).
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: AddOnTemplate
+metadata:
+  name: ssp-local-registry-0.2.0
+spec:
+  addonName: ssp-local-registry
+  agentSpec:
+    workload:
+      manifests:
+        # Its own namespace: the proxy needs the host network, which Pod Security "baseline"
+        # (enforced on SSP clusters) forbids elsewhere.
+        - apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: ssp-local-registry
+            labels:
+              pod-security.kubernetes.io/enforce: privileged
+        - apiVersion: apps/v1
+          kind: DaemonSet
+          metadata:
+            name: ssp-local-registry
+            namespace: ssp-local-registry
+            labels: {app: ssp-local-registry}
+          spec:
+            selector:
+              matchLabels: {app: ssp-local-registry}
+            template:
+              metadata:
+                labels: {app: ssp-local-registry}
+              spec:
+                hostNetwork: true
+                dnsPolicy: ClusterFirstWithHostNet
+                tolerations: [{operator: Exists}]
+                containers:
+                  - name: proxy
+                    image: alpine/socat:1.8.0.3
+                    args: ["TCP-LISTEN:5000,bind=127.0.0.1,fork,reuseaddr", "TCP:${SSP_HUB_HOST}:30500"]
+                    resources:
+                      requests: {cpu: 5m, memory: 8Mi}
+                      limits: {memory: 32Mi}
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: ssp-local-registry
+spec:
+  addOnMeta:
+    displayName: SSP local registry access
+    description: localhost:5000 on every cluster reaches the hub's local registry (local stack only).
+  supportedConfigs:
+    - group: addon.open-cluster-management.io
+      resource: addontemplates
+      defaultConfig:
+        name: ssp-local-registry-0.2.0
+  installStrategy:
+    type: Placements
+    placements:
+      - name: ssp-managed-clusters
+        namespace: ssp-addons

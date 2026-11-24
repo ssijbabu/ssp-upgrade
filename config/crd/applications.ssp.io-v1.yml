@@ -1,0 +1,250 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: applications.ssp.io
+spec:
+  group: ssp.io
+  names:
+    kind: Application
+    plural: applications
+    shortNames:
+    - sspapp
+    singular: application
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.owner.team
+      name: Team
+      priority: 0
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
+      priority: 0
+      type: string
+    - jsonPath: .status.namespace
+      name: Namespace
+      priority: 0
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              clusterSets:
+                description: Cluster sets the application may run on, for example
+                  team-payments or shared-te.
+                items:
+                  type: string
+                maxItems: 32
+                type: array
+              owner:
+                properties:
+                  groups:
+                    description: Identity-provider groups (Entra ID) whose members
+                      may write the app namespace.
+                    items:
+                      type: string
+                    maxItems: 32
+                    type: array
+                  team:
+                    pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                    type: string
+                required:
+                - team
+                type: object
+              repository:
+                description: The application's repository. SSP lets Flux apply its
+                  deploy folder into app-<name>, and nowhere else.
+                properties:
+                  branch:
+                    default: main
+                    type: string
+                  path:
+                    default: ./deploy
+                    description: Folder with components/ and bindings/<env>/.
+                    type: string
+                  url:
+                    description: Git URL that Flux on the hub can read, for example
+                      http://gitea/ssp/checkout.git
+                    type: string
+                required:
+                - url
+                type: object
+              type:
+                default: standard
+                description: The ApplicationType that renders the application's namespace
+                  on each cluster.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+            required:
+            - owner
+            type: object
+            x-kubernetes-validations:
+            - message: owner.team cannot change; onboard a new application instead
+              rule: self.owner.team == oldSelf.owner.team
+          status:
+            properties:
+              boundClusterSets:
+                items:
+                  type: string
+                type: array
+              clusters:
+                items:
+                  type: string
+                type: array
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              namespace:
+                type: string
+              observedGeneration:
+                type: integer
+            type: object
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+    deprecated: true
+    deprecationWarning: ssp.io/v1alpha1 is deprecated; use ssp.io/v1beta1 (same fields)
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      priority: 0
+      type: date
+    - jsonPath: .spec.owner.team
+      name: Team
+      priority: 0
+      type: string
+    - jsonPath: .spec.type
+      name: Type
+      priority: 0
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
+      priority: 0
+      type: string
+    - jsonPath: .status.namespace
+      name: Namespace
+      priority: 0
+      type: string
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              clusterSets:
+                description: Cluster sets the application may run on, for example
+                  team-payments or shared-te.
+                items:
+                  type: string
+                maxItems: 32
+                type: array
+              owner:
+                properties:
+                  groups:
+                    description: Identity-provider groups (Entra ID) whose members
+                      may write the app namespace.
+                    items:
+                      type: string
+                    maxItems: 32
+                    type: array
+                  team:
+                    pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                    type: string
+                required:
+                - team
+                type: object
+              repository:
+                description: The application's repository. SSP lets Flux apply its
+                  deploy folder into app-<name>, and nowhere else.
+                properties:
+                  branch:
+                    default: main
+                    type: string
+                  path:
+                    default: ./deploy
+                    description: Folder with components/ and bindings/<env>/.
+                    type: string
+                  url:
+                    description: Git URL that Flux on the hub can read, for example
+                      http://gitea/ssp/checkout.git
+                    type: string
+                required:
+                - url
+                type: object
+              type:
+                default: standard
+                description: The ApplicationType that renders the application's namespace
+                  on each cluster.
+                pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                type: string
+            required:
+            - owner
+            type: object
+            x-kubernetes-validations:
+            - message: owner.team cannot change; onboard a new application instead
+              rule: self.owner.team == oldSelf.owner.team
+          status:
+            properties:
+              boundClusterSets:
+                items:
+                  type: string
+                type: array
+              clusters:
+                items:
+                  type: string
+                type: array
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      type: string
+                    message:
+                      type: string
+                    observedGeneration:
+                      type: integer
+                    reason:
+                      type: string
+                    status:
+                      type: string
+                    type:
+                      type: string
+                  type: object
+                type: array
+              namespace:
+                type: string
+              observedGeneration:
+                type: integer
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+  conversion:
+    strategy: None

@@ -1,0 +1,87 @@
+# Backstage software template: "Onboard application" (plan week 6). It writes
+# applications/<name>.yaml and opens a pull request to fleet-np in the SSP Gitea (action
+# ssp:gitea:pull-request from the ssp-backend plugin); a platform engineer reviews and merges it
+# (KEP OQ 10), and SSP onboards the application: hub namespace app-<name>, team access, cluster set
+# bindings, and the namespace on every cluster of the sets.
+#
+# The form checks names, so mistakes are caught here and not in review (plan day 29).
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-onboard-application
+  title: Application
+  description: Give your application a namespace on the hub and on your team's clusters. Opens a pull request to fleet-np.
+  tags: [ssp, application, application-resource]
+spec:
+  owner: group:default/platform-engineers
+  type: application
+  parameters:
+    - title: Application
+      required: [name, team, clusterSets]
+      properties:
+        name:
+          title: Application name
+          type: string
+          # app-<name> must be a namespace name (at most 63 characters).
+          pattern: '^[a-z0-9]([-a-z0-9]{0,57}[a-z0-9])?$'
+          maxLength: 59
+          description: Lower-case letters, digits and dashes; at most 59 characters. The hub namespace is app-<name>.
+          ui:autofocus: true
+        team:
+          title: Owning team
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$'
+          description: The team that owns it, as in its cluster set team-<team>.
+        groups:
+          title: Owner groups
+          type: array
+          description: Identity-provider (Entra ID) groups whose members may change the application on the hub.
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$'
+          default: []
+        type:
+          title: Application type
+          type: string
+          enum: [standard]
+          default: standard
+          description: How the application's namespace is set up on each cluster (quota, network policy, Pod Security).
+        clusterSets:
+          title: Cluster sets
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: Where the application may run, for example team-payments and shared-te.
+          items:
+            type: string
+            pattern: '^(team|shared|platform)-[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$'
+  steps:
+    - id: pr
+      name: Open a pull request to fleet-np
+      action: ssp:gitea:pull-request
+      input:
+        repo: fleet-np
+        path: applications/${{ parameters.name }}.yaml
+        branch: onboard-${{ parameters.name }}
+        title: Onboard application ${{ parameters.name }}
+        description: |
+          Onboards application ${{ parameters.name }} for team ${{ parameters.team }}
+          (cluster sets: ${{ parameters.clusterSets | join(', ') }}).
+          Requested through Backstage. A platform engineer reviews and merges it.
+        content: |
+          apiVersion: ssp.io/v1alpha1
+          kind: Application
+          metadata:
+            name: ${{ parameters.name }}
+          spec:
+            owner:
+              team: ${{ parameters.team }}
+              groups: ${{ parameters.groups | dump }}
+            type: ${{ parameters.type }}
+            clusterSets: ${{ parameters.clusterSets | dump }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}
+      - title: Requests
+        url: /ssp/requests

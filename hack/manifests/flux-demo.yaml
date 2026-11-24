@@ -1,0 +1,15 @@
+# Plan week 4 demo: Flux applies fleet-np/demo/fanout-nginx (a hand-written ManifestWorkReplicaSet).
+# Runs as flux-platform because binding a cluster set needs managedclustersets/bind.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fleet-np-demo-fanout
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef: {kind: GitRepository, name: fleet-np}
+  path: ./demo/fanout-nginx
+  prune: true
+  wait: true
+  timeout: 5m
+  serviceAccountName: flux-platform

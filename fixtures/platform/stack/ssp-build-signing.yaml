@@ -1,0 +1,44 @@
+# ssp-build-signing (plan week 11): on build clusters, the ssp-sigstore ConfigMap that the build
+# templates' signing step reads: the roots to trust (trusted-root.json for cosign, fulcio-root.pem
+# for the certificate Fulcio returns), substituted by Flux from flux-system/ssp-trust-roots, and
+# where Fulcio and the timestamp authority are. Public information only: builds sign with a
+# certificate Fulcio issues to their SPIFFE ID.
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: AddOnTemplate
+metadata:
+  name: ssp-build-signing-0.2.0
+spec:
+  addonName: ssp-build-signing
+  agentSpec:
+    workload:
+      manifests:
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: ssp-sigstore
+            namespace: ssp-builds
+          binaryData:
+            trusted-root.json: ${SSP_TRUSTED_ROOT_B64}
+            fulcio-root.pem: ${SSP_FULCIO_CHAIN_B64}
+          data:
+            fulcio-url: http://${SSP_HUB_HOST}:30555
+            timestamp-url: http://${SSP_HUB_HOST}:30556/api/v1/timestamp
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: ssp-build-signing
+spec:
+  addOnMeta:
+    displayName: Build signing
+    description: Where builds sign their images (Fulcio, timestamp authority, trusted roots).
+  supportedConfigs:
+    - group: addon.open-cluster-management.io
+      resource: addontemplates
+      defaultConfig:
+        name: ssp-build-signing-0.2.0
+  installStrategy:
+    type: Placements
+    placements:
+      - name: ssp-build-clusters
+        namespace: ssp-addons

@@ -1,0 +1,75 @@
+# PostgreSQL for the local stack (plan week 20): a StatefulSet in the application's namespace on
+# each cluster of the environment. Ready when its pod is ready. Callers get host, port, database
+# and user; locally the server trusts in-namespace connections, so there is no password, and
+# the data is not persistent (no storage class on local clusters). The cloud
+# type of the same name (cloud/postgres-azure.yaml) is Azure Database for PostgreSQL with Entra
+# sign-in through workload identity: no password there either.
+apiVersion: ssp.io/v1alpha1
+kind: ClusterResourceType
+metadata:
+  name: postgres
+spec:
+  parameters:
+    openAPIV3Schema:
+      type: object
+      properties:
+        version: {type: string, default: "17", enum: ["16", "17"]}
+        database: {type: string, default: app, pattern: "^[a-z][a-z0-9_]{0,62}$"}
+        storage: {type: string, default: 1Gi}
+  resources:
+    - id: service
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: ${metadata.name}
+          namespace: ${metadata.namespace}
+          labels: ${metadata.labels}
+        spec:
+          selector: {ssp.io/resource: '${metadata.name}'}
+          ports: [{name: postgres, port: 5432, targetPort: 5432}]
+    - id: statefulset
+      template:
+        apiVersion: apps/v1
+        kind: StatefulSet
+        metadata:
+          name: ${metadata.name}
+          namespace: ${metadata.namespace}
+          labels: '${oc_merge(metadata.labels, {"ssp.io/component": metadata.name})}'
+        spec:
+          serviceName: ${metadata.name}
+          replicas: 1
+          selector:
+            matchLabels: {ssp.io/resource: '${metadata.name}'}
+          template:
+            metadata:
+              labels: '${oc_merge(metadata.labels, {"ssp.io/component": metadata.name})}'
+            spec:
+              securityContext: {runAsNonRoot: true, runAsUser: 70, fsGroup: 70, seccompProfile: {type: RuntimeDefault}}
+              containers:
+                - name: postgres
+                  image: postgres:${parameters.version}-alpine
+                  env:
+                    - {name: POSTGRES_DB, value: '${parameters.database}'}
+                    - {name: POSTGRES_USER, value: app}
+                    - {name: POSTGRES_HOST_AUTH_METHOD, value: trust}
+                    - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+                  ports: [{containerPort: 5432}]
+                  readinessProbe:
+                    exec: {command: [pg_isready, -U, app]}
+                  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+                  resources:
+                    requests: {cpu: 50m, memory: 128Mi}
+                    limits: {memory: 512Mi}
+                  volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+              # Local clusters have no storage class: the data lives as long as the pod. The Azure
+              # type keeps data in the managed service.
+              volumes: [{name: data, emptyDir: {sizeLimit: '${parameters.storage}'}}]
+
+  readyWhen:
+    - {group: apps, resource: statefulsets, kind: StatefulSet, jsonPath: .status.readyReplicas, equals: "1"}
+  outputs:
+    host: ${metadata.name}.${metadata.namespace}.svc.cluster.local
+    port: "5432"
+    database: ${parameters.database}
+    user: app

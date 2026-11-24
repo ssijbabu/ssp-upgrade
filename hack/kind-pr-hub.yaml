@@ -1,0 +1,9 @@
+# The production hub (plan week 12): like the np hub, without Gitea (it reads Git from the np
+# hub's Gitea, the one thing the stacks share) and without host ports.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: /var/run/docker.sock
+        containerPath: /var/run/docker.sock
