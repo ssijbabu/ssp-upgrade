@@ -1,0 +1,20 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: production-stack.home-card}
+spec:
+  slot: home.card@v1
+  title: Production that needs a look
+  order: 5
+  when: "persona == 'operator' || persona == 'sre'"
+  data:
+    rows: {api: "/view", live: {interval: 60}}
+  layout:
+    - type: table
+      from: rows
+      filter: "state != 'Ready'"
+      empty: Everything in production is Ready.
+      columns:
+        - {title: Component, value: "{application}/{component}"}
+        - {title: Runs, value: "{release}", format: code}
+        - {title: Waiting, value: "{pendingRelease}", format: code}
+        - {title: State, value: "{state}", format: status}

@@ -1,0 +1,18 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: build.home-card}
+spec:
+  slot: home.card@v1
+  title: Recent builds
+  order: 10
+  when: "persona == 'developer'"
+  data:
+    builds: {api: "/builds", live: {notices: [buildruns], interval: 60}}
+  layout:
+    - type: table
+      from: builds
+      empty: No builds yet.
+      columns:
+        - {title: Component, value: "{application}/{component}", link: "/ssp/applications/{application}/components/{component}/m/build/build"}
+        - {title: State, value: "{phase}", format: status}
+        - {title: Started, value: "{startedAt}", format: relative-time}

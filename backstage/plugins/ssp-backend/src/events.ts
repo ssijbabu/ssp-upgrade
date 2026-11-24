@@ -21,29 +21,41 @@ export type Notice = {
   name?: string;
   /** The application it belongs to, when it does (namespace app-<name>, or the repository). */
   application?: string;
+  /** The module whose resource changed (from its NoticeSource), so its views can refresh alone. */
+  module?: string;
 };
 
 /** A watched collection: the API path of the list, and an optional field selector. */
-export type WatchSpec = { kind: string; path: string; fieldSelector?: string };
+export type WatchSpec = { kind: string; path: string; fieldSelector?: string; module?: string };
 
-const SSP = '/apis/ssp.io/v1alpha1';
+const SSP = '/apis/ssp.io/v1beta2';
 
-/** What the non-production hub's pages show. */
+/** What core's pages show; modules add theirs with NoticeSource objects (ADR-013 contract 8). */
 export const HUB_WATCHES: WatchSpec[] = [
-  ...['applications', 'components', 'componentreleases', 'releasebindings', 'buildruns', 'workloads', 'resources',
-    'kubernetesclusters', 'clustertypes', 'environments', 'promotionpaths', 'applicationtypes', 'buildtemplates',
-    'clustercomponenttypes', 'clusterendpointtypes', 'clusterresourcetypes', 'clustertraits']
+  ...['applications', 'components', 'componentreleases', 'releasebindings', 'workloads', 'environments',
+    'promotionpaths', 'applicationtypes', 'clustercomponenttypes', 'clustertraits']
     .map(kind => ({ kind, path: `${SSP}/${kind}` })),
-  { kind: 'managedclusteraddons', path: '/apis/addon.open-cluster-management.io/v1alpha1/managedclusteraddons' },
   { kind: 'gitrepositories', path: '/apis/source.toolkit.fluxcd.io/v1/gitrepositories' },
-  { kind: 'incidents', path: '/api/v1/events', fieldSelector: 'reason=Incident,involvedObject.kind=ReleaseBinding' },
+  // Enabling, upgrading or removing a module changes what the portal shows (discovery).
+  { kind: 'modules', path: '/apis/ssp.io/v1alpha1/modules' },
 ];
 
-/** What the production hub's pages show. */
+/** What the production hub's pages show (read by the production-stack module's view too). */
 export const PRODUCTION_WATCHES: WatchSpec[] = [
-  ...['releasebindings', 'environments', 'kubernetesclusters'].map(kind => ({ kind, path: `${SSP}/${kind}` })),
-  { kind: 'incidents', path: '/api/v1/events', fieldSelector: 'reason=Incident,involvedObject.kind=ReleaseBinding' },
+  ...['releasebindings', 'environments'].map(kind => ({ kind, path: `${SSP}/${kind}` })),
 ];
+
+/** The watches a NoticeSource asks for. */
+export function noticeSourceWatches(sources: any[]): WatchSpec[] {
+  const out: WatchSpec[] = [];
+  for (const ns of sources) {
+    for (const r of ns.spec?.resources ?? []) {
+      const base = r.group ? `/apis/${r.group}/${r.version ?? 'v1'}` : `/api/${r.version ?? 'v1'}`;
+      out.push({ kind: r.resource, path: `${base}/${r.resource}`, fieldSelector: r.fieldSelector, module: ns.spec?.module });
+    }
+  }
+  return out;
+}
 
 /** A watch event as a notice. */
 export function noticeOf(source: Notice['source'], kind: string, type: string, obj: any): Notice {
@@ -156,8 +168,18 @@ export class KubeWatcher {
     private readonly logger: LoggerService,
   ) {}
 
+  private readonly started = new Set<string>();
+
   start() {
-    for (const spec of this.specs) void this.run(spec);
+    for (const spec of this.specs) this.add(spec);
+  }
+
+  /** Starts watching one more collection (a module's NoticeSource), once. */
+  add(spec: WatchSpec) {
+    const key = `${spec.path}?${spec.fieldSelector ?? ''}`;
+    if (this.started.has(key) || this.stopped) return;
+    this.started.add(key);
+    void this.run(spec);
   }
 
   stop() {
@@ -195,7 +217,7 @@ export class KubeWatcher {
                 if (v) version = v;
                 if (type === 'BOOKMARK') return;
                 failures = 0;
-                this.bus.publish(noticeOf(this.source, spec.kind, type, obj));
+                this.bus.publish({ ...noticeOf(this.source, spec.kind, type, obj), module: spec.module });
               },
               err => {
                 if (abort) this.aborts.delete(abort);

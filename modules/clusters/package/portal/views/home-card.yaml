@@ -1,0 +1,19 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: clusters.home-card}
+spec:
+  slot: home.card@v1
+  title: Clusters not Ready
+  order: 30
+  when: "persona == 'platform-engineer' || persona == 'sre'"
+  data:
+    clusters: {api: "/clusters", live: {notices: [kubernetesclusters], interval: 60}}
+  layout:
+    - type: table
+      from: clusters
+      filter: "status.phase != 'Ready'"
+      empty: Every cluster is Ready.
+      columns:
+        - {title: Cluster, value: "{metadata.name}", link: "/ssp/clusters?cluster={metadata.name}"}
+        - {title: Phase, value: "{status.phase}", format: status}
+        - {title: Detail, value: "{status.message}"}

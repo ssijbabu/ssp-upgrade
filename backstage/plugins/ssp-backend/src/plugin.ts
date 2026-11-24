@@ -2,7 +2,7 @@ import { coreServices, createBackendPlugin } from '@backstage/backend-plugin-api
 import { createRouter } from './router';
 import { HubClient } from './hub';
 import { giteaFromConfig } from './scaffolder';
-import { GitWatcher, HUB_WATCHES, KubeWatcher, NoticeBus, PRODUCTION_WATCHES } from './events';
+import { GitWatcher, HUB_WATCHES, KubeWatcher, NoticeBus, noticeSourceWatches, PRODUCTION_WATCHES } from './events';
 
 /** Reads SSP objects (cluster requests and types) from the hub for the SSP frontend plugin. */
 export const sspPlugin = createBackendPlugin({
@@ -36,8 +36,25 @@ export const sspPlugin = createBackendPlugin({
             ...(production ? [new KubeWatcher(production.kubeConfig(), 'production', PRODUCTION_WATCHES, notices, logger)] : []),
             ...(gitea ? [new GitWatcher(gitea, notices, logger)] : []),
           ];
-          lifecycle.addStartupHook(() => watchers.forEach(w => w.start()));
-          lifecycle.addShutdownHook(() => watchers.forEach(w => w.stop()));
+          // Modules say what to watch for them (NoticeSource); new modules are picked up within a minute.
+          const hubWatcher = watchers[0] as KubeWatcher;
+          const addModuleWatches = async () => {
+            try {
+              noticeSourceWatches(await hub.listNoticeSources()).forEach(w => hubWatcher.add(w));
+            } catch (e: any) {
+              logger.debug(`ssp events: notice sources not read: ${e?.message ?? e}`);
+            }
+          };
+          let timer: ReturnType<typeof setInterval> | undefined;
+          lifecycle.addStartupHook(() => {
+            watchers.forEach(w => w.start());
+            void addModuleWatches();
+            timer = setInterval(() => void addModuleWatches(), 60_000);
+          });
+          lifecycle.addShutdownHook(() => {
+            if (timer) clearInterval(timer);
+            watchers.forEach(w => w.stop());
+          });
         }
         httpRouter.use(await createRouter({ hub, httpAuth, userInfo, logger, gitea, production, notices }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });

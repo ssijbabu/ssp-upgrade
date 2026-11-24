@@ -2,7 +2,9 @@ import https from 'node:https';
 import { CustomObjectsApi, CoreV1Api, KubeConfig } from '@kubernetes/client-node';
 
 const GROUP = 'ssp.io';
-const VERSION = 'v1alpha1';
+const VERSION = 'v1beta2';
+/** Version of the module framework kinds (Module, ModuleDefinition, NoticeSource...). */
+const MODULES_VERSION = 'v1alpha1';
 
 export type HubOptions = {
   /** kubeconfig context for the hub; the default context when omitted. */
@@ -52,8 +54,15 @@ export class HubClient {
     return this.config(user).makeApiClient(CustomObjectsApi);
   }
 
+  /** Cluster requests (the clusters module's kind); none when the module is not enabled. */
   async listClusters(user?: string): Promise<unknown[]> {
-    return this.listCluster('kubernetesclusters', user);
+    try {
+      const res: any = await this.custom(user).listClusterCustomObject({ group: 'clusters.ssp.io', version: VERSION, plural: 'kubernetesclusters' });
+      return res.items ?? [];
+    } catch (e: any) {
+      if (e?.code === 404) return [];
+      throw e;
+    }
   }
 
   async getCluster(name: string, user?: string): Promise<unknown | undefined> {
@@ -284,6 +293,84 @@ export class HubClient {
         });
       });
       req.on('error', reject);
+      req.end();
+    });
+  }
+
+  /** Module objects (ADR-012). */
+  async listModules(): Promise<any[]> {
+    try {
+      const res: any = await this.custom().listClusterCustomObject({ group: GROUP, version: MODULES_VERSION, plural: 'modules' });
+      return res.items ?? [];
+    } catch (e: any) {
+      if (e?.code === 404) return [];
+      throw e;
+    }
+  }
+
+  /** NoticeSource objects: what each module wants the portal to watch (ADR-013 contract 8). */
+  async listNoticeSources(): Promise<any[]> {
+    try {
+      const res: any = await this.custom().listClusterCustomObject({ group: GROUP, version: MODULES_VERSION, plural: 'noticesources' });
+      return res.items ?? [];
+    } catch (e: any) {
+      if (e?.code === 404) return [];
+      throw e;
+    }
+  }
+
+  /** The experience ConfigMaps the module manager writes (views, forms, commands, bundle). */
+  async listExperiences(): Promise<any[]> {
+    const res = await this.base.makeApiClient(CoreV1Api).listNamespacedConfigMap({
+      namespace: 'ssp-system', labelSelector: 'ssp.io/experience=true',
+    });
+    return res.items ?? [];
+  }
+
+  /** The key the portal signs user headers with (Secret ssp-portal-user-signing). */
+  async userKey(): Promise<Buffer> {
+    if (this.signingKey) return this.signingKey;
+    const s = await this.base.makeApiClient(CoreV1Api).readNamespacedSecret({ name: 'ssp-portal-user-signing', namespace: 'ssp-system' });
+    const v = s.data?.key;
+    if (!v) throw new Error('Secret ssp-system/ssp-portal-user-signing has no key');
+    this.signingKey = Buffer.from(Buffer.from(v, 'base64').toString('utf8'));
+    return this.signingKey;
+  }
+
+  private signingKey?: Buffer;
+
+  /**
+   * A request to a module API through the hub's service proxy, with the caller's signed header.
+   * Answers status, content type and body (text).
+   */
+  async moduleRequest(path: string, method: string, userHeader: string, body?: unknown): Promise<{ status: number; type: string; body: string }> {
+    const cluster = this.base.getCurrentCluster();
+    if (!cluster) throw new Error('no hub cluster in the kubeconfig');
+    const url = new URL(cluster.server.replace(/\/$/, '') + path);
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const options: https.RequestOptions = {
+      method,
+      headers: {
+        'X-SSP-User': userHeader,
+        Accept: 'application/json',
+        ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}),
+      },
+      timeout: 60_000,
+    };
+    await this.base.applyToHTTPSOptions(options);
+    return new Promise((resolve, reject) => {
+      const req = https.request(url, options, res => {
+        const chunks: Buffer[] = [];
+        res.on('data', d => chunks.push(Buffer.from(d)));
+        res.on('end', () => resolve({
+          status: res.statusCode ?? 502,
+          type: String(res.headers['content-type'] ?? 'application/json'),
+          body: Buffer.concat(chunks).toString('utf8'),
+        }));
+      });
+      req.on('timeout', () => req.destroy(new Error('module did not answer in 60 s')));
+      req.on('error', reject);
+      if (payload) req.write(payload);
       req.end();
     });
   }

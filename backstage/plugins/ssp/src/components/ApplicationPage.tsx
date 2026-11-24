@@ -5,13 +5,13 @@ import {
   Table, TabbedLayout,
 } from '../ui';
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
-import { ComponentReleases, Condition, ManagedResource, sspApiRef } from '../api';
+import { ComponentReleases, Condition, sspApiRef } from '../api';
 import { PhaseChip } from './PhaseChip';
 import { appStage } from './ApplicationsPage';
 import { bindingState } from './ComponentPage';
 import { CellDiagram } from './CellDiagram';
 import { age, environmentOrder } from './common';
-import { BuildsTable, IncidentsTable } from './tables';
+import { useSlotTabs } from '../modules';
 
 /** The scaffolder form of a template, with fields filled in. */
 export function templateLink(template: string, formData?: Record<string, unknown>): string {
@@ -19,7 +19,7 @@ export function templateLink(template: string, formData?: Record<string, unknown
   return `/ssp/create/default/${template}${q}`;
 }
 
-/** One application (OpenChoreo's project): its components, where they run, builds and resources. */
+/** One application (OpenChoreo's project): its components, where they run, and modules' sections. */
 export const ApplicationPage = () => {
   const { name = '' } = useParams();
   const api = useApi(sspApiRef);
@@ -28,6 +28,7 @@ export const ApplicationPage = () => {
   const components = useLive(() => api.listComponents(name), [api, name]);
   const pipeline = useLive(() => api.pipeline(), [api]);
   const repo = useLive(() => api.repository(name), [api, name]);
+  const sections = useSlotTabs('application.section', { application: name });
   const envs = environmentOrder(pipeline.value).filter(e => !pipeline.value?.environments.find(x => x.name === e)?.production);
   const items = components.value ?? [];
   return (
@@ -94,7 +95,6 @@ export const ApplicationPage = () => {
                       title: e,
                       render: (c: ComponentReleases) => <PhaseChip phase={bindingState(c.bindings.find(b => b.environment === e))} />,
                     })),
-                    { title: 'Last build', render: c => (c.builds[0] ? <PhaseChip phase={c.builds[0].phase === 'Succeeded' ? 'Ready' : c.builds[0].phase} /> : '') },
                   ]}
                   data={items}
                 />
@@ -141,60 +141,20 @@ export const ApplicationPage = () => {
               data={items}
             />
           </TabbedLayout.Route>
-          <TabbedLayout.Route path="/builds" title="Builds">
-            <BuildsTable
-              loading={components.loading}
-              items={items
-                .flatMap(c => c.builds.map(b => ({ ...b, application: name, component: c.component.metadata.name, revision: b.revision ?? '' })))
-                .sort((x, y) => String(y.started).localeCompare(String(x.started)))}
-            />
-          </TabbedLayout.Route>
-          <TabbedLayout.Route path="/resources" title="Resources">
-            <ResourcesTab name={name} />
-          </TabbedLayout.Route>
           <TabbedLayout.Route path="/dependencies" title="Dependencies">
             <DependenciesTab name={name} items={items} />
           </TabbedLayout.Route>
-          <TabbedLayout.Route path="/incidents" title="Incidents">
-            <AppIncidents name={name} />
-          </TabbedLayout.Route>
+          {/* Resources and other application sections come from modules (ADR-014). */}
+          {sections.map(t => (
+            <TabbedLayout.Route key={t.key} path={t.path} title={t.title}>
+              {t.node}
+            </TabbedLayout.Route>
+          ))}
         </TabbedLayout>
       )}
     </Page>
   );
 };
-
-const ResourcesTab = ({ name }: { name: string }) => {
-  const api = useApi(sspApiRef);
-  const r = useLive(() => api.resources(name), [api, name]);
-  return (
-    <>
-      {r.error && <ResponseErrorPanel error={r.error} />}
-      <Table<ManagedResource>
-        title="Managed resources"
-        actions={
-          <Button small primary icon={Icons.plus} to={templateLink('ssp-create-resource', { application: `system:default/${name}` })}>
-            Create resource
-          </Button>
-        }
-        isLoading={r.loading}
-        options={{ paging: false, search: false }}
-        emptyContent={<>No resources. Components use them through spec.uses on their Workload.</>}
-        columns={[
-          { title: 'Resource', field: 'name' },
-          { title: 'Type', field: 'type' },
-          { title: 'Environment', field: 'environment' },
-          { title: 'Status', render: x => <PhaseChip phase={x.ready ? 'Ready' : 'Progressing'} /> },
-          { title: 'Outputs', render: x => Object.entries(x.outputs).map(([k, v]) => <div key={k}><code>{k}</code>: {v}</div>) },
-          { title: 'Clusters', render: x => x.clusters.map(c => `${c.name}: ${c.state ?? '?'}`).join(', ') },
-          { title: 'Detail', render: x => (x.ready ? '' : x.message) },
-        ]}
-        data={r.value ?? []}
-      />
-    </>
-  );
-};
-
 const DependenciesTab = ({ name, items }: { name: string; items: ComponentReleases[] }) => {
   const rows = items.flatMap(c => c.bindings.flatMap(b => (b.connections ?? []).map(x => ({ ...x, from: c.component.metadata.name, environment: b.environment }))));
   return (
@@ -214,8 +174,3 @@ const DependenciesTab = ({ name, items }: { name: string; items: ComponentReleas
   );
 };
 
-const AppIncidents = ({ name }: { name: string }) => {
-  const api = useApi(sspApiRef);
-  const i = useLive(() => api.incidents(name), [api, name]);
-  return <IncidentsTable items={i.value ?? []} loading={i.loading} showApplication={false} />;
-};

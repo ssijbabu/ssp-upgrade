@@ -2,18 +2,15 @@ import { Route, Routes } from 'react-router-dom';
 import { useApi } from '@backstage/core-plugin-api';
 import { sspApiRef } from '../api';
 import { useNotices } from '../live';
+import { ModulePage } from '../modules';
 import { HomePage } from './HomePage';
-import { ClustersPage } from './ClustersPage';
-import { ClusterPage } from './ClusterPage';
 import { ApplicationsPage } from './ApplicationsPage';
 import { ApplicationPage } from './ApplicationPage';
 import { RequestsPage } from './RequestsPage';
 import { ComponentPage } from './ComponentPage';
-import { ProductionPage } from './ProductionPage';
 import { CreatePage, TaskPage, TemplateFormPage } from './CreatePage';
 import { CatalogPage, DocsPage, EntityPage, RegisterPage } from './CatalogPages';
 import { PlatformKindPage, PlatformPage } from './PlatformPage';
-import { BuildsPage, HealthPage, IncidentsPage } from './FleetPages';
 
 export const SspRouter = () => {
   const api = useApi(sspApiRef);
@@ -25,9 +22,6 @@ export const SspRouter = () => {
     <Route path="/applications" element={<ApplicationsPage />} />
     <Route path="/applications/:name/*" element={<ApplicationPage />} />
     <Route path="/applications/:app/components/:name/*" element={<ComponentPage />} />
-    <Route path="/builds" element={<BuildsPage />} />
-    <Route path="/incidents" element={<IncidentsPage />} />
-    <Route path="/health" element={<HealthPage />} />
     <Route path="/create" element={<CreatePage />} />
     <Route path="/create/:namespace/:name" element={<TemplateFormPage />} />
     <Route path="/tasks/:taskId" element={<TaskPage />} />
@@ -38,10 +32,9 @@ export const SspRouter = () => {
     <Route path="/docs" element={<DocsPage />} />
     <Route path="/platform" element={<PlatformPage />} />
     <Route path="/platform/:kind" element={<PlatformKindPage />} />
-    <Route path="/clusters" element={<ClustersPage />} />
-    <Route path="/clusters/:name" element={<ClusterPage />} />
     <Route path="/requests" element={<RequestsPage />} />
-    <Route path="/production" element={<ProductionPage />} />
+    {/* Pages of enabled modules (slot page@v1): /ssp/builds, /ssp/clusters, ... */}
+    <Route path="/:page/*" element={<ModulePage />} />
   </Routes>
   );
 };

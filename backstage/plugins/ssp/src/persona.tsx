@@ -78,36 +78,27 @@ type NavItem = { to: string; text: string; icon: NavIcon };
 
 type NavIcon = 'home' | 'apps' | 'build' | 'incident' | 'plus' | 'request' | 'layers' | 'cluster' | 'shield' | 'pulse';
 
-/** Each persona's navigation. */
+/** Each persona's navigation to core pages; module pages are added from discovery (ADR-014). */
 export const NAV: Record<Persona, NavItem[]> = {
   developer: [
     { to: '/ssp', text: 'Home', icon: 'home' },
     { to: '/ssp/applications', text: 'Applications', icon: 'apps' },
-    { to: '/ssp/builds', text: 'Builds', icon: 'build' },
-    { to: '/ssp/incidents', text: 'Incidents', icon: 'incident' },
     { to: '/ssp/create', text: 'Create', icon: 'plus' },
     { to: '/ssp/requests', text: 'Requests', icon: 'request' },
   ],
   'platform-engineer': [
     { to: '/ssp', text: 'Home', icon: 'home' },
     { to: '/ssp/platform', text: 'Platform', icon: 'layers' },
-    { to: '/ssp/clusters', text: 'Clusters', icon: 'cluster' },
     { to: '/ssp/applications', text: 'Applications', icon: 'apps' },
     { to: '/ssp/requests', text: 'Requests', icon: 'request' },
     { to: '/ssp/create', text: 'Create', icon: 'plus' },
   ],
   operator: [
     { to: '/ssp', text: 'Home', icon: 'home' },
-    { to: '/ssp/production', text: 'Production', icon: 'shield' },
     { to: '/ssp/applications', text: 'Applications', icon: 'apps' },
-    { to: '/ssp/incidents', text: 'Incidents', icon: 'incident' },
   ],
   sre: [
     { to: '/ssp', text: 'Home', icon: 'home' },
-    { to: '/ssp/incidents', text: 'Incidents', icon: 'incident' },
-    { to: '/ssp/health', text: 'Health', icon: 'pulse' },
-    { to: '/ssp/clusters', text: 'Clusters', icon: 'cluster' },
-    { to: '/ssp/production', text: 'Production', icon: 'shield' },
     { to: '/ssp/applications', text: 'Applications', icon: 'apps' },
   ],
 };

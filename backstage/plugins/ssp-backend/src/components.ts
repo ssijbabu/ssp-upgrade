@@ -25,13 +25,16 @@ export function componentsWithReleases(components: any[], releases: any[], bindi
         state: b.spec?.state ?? 'Active',
         ready: (b.status?.conditions ?? []).find((x: any) => x.type === 'Ready'),
         clusters: b.status?.clusters ?? [],
-        endpoints: b.status?.endpoints ?? [],
-        traffic: b.spec?.traffic,
+        // Module sections (ADR-013): what modules add to the binding and report about it.
+        specExtensions: b.spec?.extensions ?? {},
+        statusExtensions: b.status?.extensions ?? {},
+        endpoints: b.status?.extensions?.networking?.endpoints ?? [],
+        traffic: b.spec?.extensions?.['progressive-delivery']?.traffic,
         overrides: overrideDiff(releases.find(r => r.metadata.name === (b.status?.release ?? b.spec?.release)), b),
         pendingRelease: b.status?.pendingRelease,
-        line: b.spec?.line,
-        adopted: !!b.spec?.adopt,
-        connections: b.status?.connections ?? [],
+        line: b.spec?.extensions?.['production-stack']?.line,
+        adopted: !!b.spec?.extensions?.['production-stack']?.adopt,
+        connections: b.status?.extensions?.networking?.connections ?? [],
         history: b.status?.history ?? [],
       }));
     const builds = buildRuns

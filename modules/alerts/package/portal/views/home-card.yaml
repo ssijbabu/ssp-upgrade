@@ -1,0 +1,18 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: alerts.home-card}
+spec:
+  slot: home.card@v1
+  title: Latest incidents
+  order: 20
+  data:
+    incidents: {api: "/incidents", live: {notices: [events], interval: 60}}
+  layout:
+    - type: table
+      from: incidents
+      empty: No incidents.
+      columns:
+        - {title: Severity, value: "{severity}", format: severity}
+        - {title: Component, value: "{application}/{component}", link: "/ssp/applications/{application}/components/{component}/m/alerts/incidents"}
+        - {title: Environment, value: "{environment}"}
+        - {title: Last seen, value: "{lastSeen}", format: relative-time}

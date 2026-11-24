@@ -90,36 +90,77 @@ export type ComponentReleases = {
   builds: { name: string; revision: string; phase: string; image?: string; message?: string; started?: string; finished?: string }[];
 };
 
+/** A module as the portal's discovery document describes it (ADR-014). */
+export type ModuleInfo = {
+  name: string;
+  version?: string;
+  phase?: string;
+  displayName?: string;
+  description?: string;
+  api?: { service: string; port: number; basePath?: string; namespace: string };
+  allowCode: boolean;
+  views: ModuleViewDef[];
+  forms: any[];
+  commands?: any;
+  docs: Record<string, string>;
+};
+
+/** A Module on the hub and what the module manager did (ADR-012). */
+export type ModuleStatusRow = {
+  name: string;
+  enabled: boolean;
+  version?: string;
+  observedVersion?: string;
+  phase: string;
+  conditions: Condition[];
+  inUse: { what: string; count: number; names: string[] }[];
+  planes: { control?: { ready: boolean; message?: string }; addOns?: { name: string; clusters: number; available: number }[]; platformKinds?: string[]; experience?: { views: number; forms: number } };
+  permissions: string[];
+};
+
+/** A declarative view (portal.ssp.io/v1 View). */
+export type ModuleViewDef = {
+  apiVersion: string;
+  kind: 'View';
+  metadata: { name: string };
+  spec: {
+    slot: string;
+    title?: string;
+    path?: string;
+    order?: number;
+    when?: string;
+    nav?: { title: string; icon?: string; order?: number; persona?: string };
+    params?: { name: string; type: 'environment' | 'select'; options?: string[]; default?: string }[];
+    data?: Record<string, { api: string; live?: { notices?: string[]; interval?: number } }>;
+    layout?: any[];
+  };
+};
+
 export interface SspApi {
+  /** Enabled modules, their views, forms and API (ADR-014). */
+  modules(): Promise<ModuleInfo[]>;
+  /** A call to a module's API through the portal's proxy, as the signed-in user. */
+  moduleCall<T = any>(module: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T>;
+  /** Where a module's coded bundle is served (modules with allowCode only). */
+  moduleBundleUrl(module: string): Promise<string>;
+  /** Every Module on the hub with its state per plane (Platform page). */
+  moduleStatus(): Promise<ModuleStatusRow[]>;
+  /** Enable, disable or upgrade a module: a pull request to the platform repository. */
+  changeModule(module: string, change: { enabled?: boolean; version?: string }): Promise<{ pullRequest: string }>;
   /** The backend's change notices (server-sent events); 204 when it does not push them. */
   openNotices(signal: AbortSignal): Promise<Response>;
-  listClusters(): Promise<KubernetesCluster[]>;
-  listClusterTypes(): Promise<any[]>;
-  production(): Promise<ProductionView>;
-  getCluster(name: string): Promise<KubernetesCluster>;
-  listAddOns(cluster: string): Promise<AddOn[]>;
   listApplications(): Promise<Application[]>;
   getApplication(name: string): Promise<Application>;
   listRequests(): Promise<{ items: RequestStatus[]; note?: string }>;
   listComponents(application: string): Promise<ComponentReleases[]>;
-  promote(application: string, component: string, from: string, to: string): Promise<{ release: string; pullRequest: string }>;
-  build(application: string, component: string, revision?: string): Promise<{ name: string; revision: string }>;
-  buildLogs(application: string, build: string): Promise<{ pod: string; container: string; log: string }[]>;
+  promote(application: string, component: string, from: string, to: string): Promise<{ release: string; pullRequest: string }>; revision: string }>; container: string; log: string }[]>;
   deploy(application: string, component: string, environment: string): Promise<{ pullRequest: string }>;
   setState(application: string, component: string, environment: string, state: 'Active' | 'Undeploy'): Promise<{ pullRequest: string }>;
-  exportRelease(application: string, component: string, release: string, from: string, to: string): Promise<{ pullRequest: string }>;
-  /** Back to the release the environment ran before: a pull request (releases-pr for production). */
+  /** Back to the release the environment ran before: a pull request to the application's repository. */
   rollback(application: string, component: string, environment: string): Promise<{ release: string; pullRequest: string }>;
-  logs(application: string, component: string, q: { environment?: string; since?: string; limit?: number }): Promise<LogLine[]>;
-  metrics(application: string, component: string, environment?: string): Promise<Usage[]>;
-  alerts(application: string, component: string, environment?: string): Promise<AlertRule[]>;
-  incidents(application?: string): Promise<Incident[]>;
-  resources(application: string): Promise<ManagedResource[]>;
   repository(application: string): Promise<{ name: string; url?: string }>;
-  builds(limit?: number): Promise<BuildRow[]>;
   bindings(): Promise<BindingRow[]>;
   pipeline(): Promise<Pipeline>;
-  addOns(): Promise<AddOnRow[]>;
   platform(): Promise<PlatformKind[]>;
   platformObjects(kind: string): Promise<{ kind: PlatformKind; items: any[] }>;
   pullRequests(repos: string[]): Promise<{ items: (PullRequestRow & { repo: string })[]; note?: string }>;
@@ -161,22 +202,50 @@ export class SspClient implements SspApi {
     return (await res.json()) as T;
   }
 
+  async modules(): Promise<ModuleInfo[]> {
+    return (await this.get<{ items: ModuleInfo[] }>('/modules')).items;
+  }
+
+  async moduleCall<T = any>(module: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+    const base = await this.options.discoveryApi.getBaseUrl('ssp');
+    const p = path.startsWith('/') ? path : `/${path}`;
+    const res = await this.options.fetchApi.fetch(`${base}/modules/${encodeURIComponent(module)}/api${p}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let json: any;
+    try {
+      json = text ? JSON.parse(text) : undefined;
+    } catch {
+      json = text;
+    }
+    if (!res.ok) {
+      throw new Error(json?.error?.message ?? json?.error ?? json?.message ?? `module ${module} answered ${res.status}`);
+    }
+    return json as T;
+  }
+
+  async moduleBundleUrl(module: string): Promise<string> {
+    return `${await this.options.discoveryApi.getBaseUrl('ssp')}/modules/${encodeURIComponent(module)}/bundle.js`;
+  }
+
+  async moduleStatus(): Promise<ModuleStatusRow[]> {
+    return (await this.get<{ items: ModuleStatusRow[] }>('/modules/status')).items;
+  }
+
+  async changeModule(module: string, change: { enabled?: boolean; version?: string }) {
+    return this.post<{ pullRequest: string }>(`/modules/${encodeURIComponent(module)}/change`, change);
+  }
+
   async openNotices(signal: AbortSignal): Promise<Response> {
     const base = await this.options.discoveryApi.getBaseUrl('ssp');
     return this.options.fetchApi.fetch(`${base}/events`, { signal, headers: { Accept: 'text/event-stream' } });
   }
 
-  async listClusters(): Promise<KubernetesCluster[]> {
-    return (await this.get<{ items: KubernetesCluster[] }>('/clusters')).items;
-  }
 
-  async getCluster(name: string): Promise<KubernetesCluster> {
-    return this.get<KubernetesCluster>(`/clusters/${encodeURIComponent(name)}`);
-  }
 
-  async listAddOns(cluster: string): Promise<AddOn[]> {
-    return (await this.get<{ items: AddOn[] }>(`/clusters/${encodeURIComponent(cluster)}/addons`)).items;
-  }
 
   async listApplications(): Promise<Application[]> {
     return (await this.get<{ items: Application[] }>('/applications')).items;
@@ -217,14 +286,7 @@ export class SspClient implements SspApi {
     return this.post<{ release: string; pullRequest: string }>(`${this.component(application, component)}/promote`, { from, to });
   }
 
-  async build(application: string, component: string, revision?: string) {
-    return this.post<{ name: string; revision: string }>(`${this.component(application, component)}/builds`, { revision });
-  }
 
-  async buildLogs(application: string, build: string) {
-    return (await this.getOrError<{ items: { pod: string; container: string; log: string }[] }>(
-      `/applications/${encodeURIComponent(application)}/builds/${encodeURIComponent(build)}/logs`)).items;
-  }
 
   async deploy(application: string, component: string, environment: string) {
     return this.post<{ pullRequest: string }>(`${this.component(application, component)}/deploy`, { environment });
@@ -234,48 +296,20 @@ export class SspClient implements SspApi {
     return this.post<{ pullRequest: string }>(`${this.component(application, component)}/state`, { environment, state });
   }
 
-  async exportRelease(application: string, component: string, release: string, from: string, to: string) {
-    return this.post<{ pullRequest: string }>(`${this.component(application, component)}/export`, { release, from, to });
-  }
 
   async rollback(application: string, component: string, environment: string) {
     return this.post<{ release: string; pullRequest: string }>(`${this.component(application, component)}/rollback`, { environment });
   }
 
-  async logs(application: string, component: string, q: { environment?: string; since?: string; limit?: number }) {
-    const p = new URLSearchParams();
-    if (q.environment) p.set('environment', q.environment);
-    if (q.since) p.set('since', q.since);
-    if (q.limit) p.set('limit', String(q.limit));
-    return (await this.getOrError<{ items: LogLine[] }>(`${this.component(application, component)}/logs?${p}`)).items;
-  }
 
-  async alerts(application: string, component: string, environment?: string) {
-    const p = environment ? `?environment=${encodeURIComponent(environment)}` : '';
-    return (await this.getOrError<{ items: AlertRule[] }>(`${this.component(application, component)}/alerts${p}`)).items;
-  }
 
-  async metrics(application: string, component: string, environment?: string) {
-    const p = environment ? `?environment=${encodeURIComponent(environment)}` : '';
-    return (await this.getOrError<{ items: Usage[] }>(`${this.component(application, component)}/metrics${p}`)).items;
-  }
 
-  async incidents(application?: string) {
-    const p = application ? `?application=${encodeURIComponent(application)}` : '';
-    return (await this.get<{ items: Incident[] }>(`/incidents${p}`)).items;
-  }
 
-  async resources(application: string) {
-    return (await this.get<{ items: ManagedResource[] }>(`/applications/${encodeURIComponent(application)}/resources`)).items;
-  }
 
   async repository(application: string) {
     return this.get<{ name: string; url?: string }>(`/applications/${encodeURIComponent(application)}/repository`);
   }
 
-  async builds(limit = 20) {
-    return (await this.get<{ items: BuildRow[] }>(`/builds?limit=${limit}`)).items;
-  }
 
   async bindings() {
     return (await this.get<{ items: BindingRow[] }>('/bindings')).items;
@@ -285,9 +319,6 @@ export class SspClient implements SspApi {
     return this.get<Pipeline>('/pipeline');
   }
 
-  async addOns() {
-    return (await this.get<{ items: AddOnRow[] }>('/addons')).items;
-  }
 
   async platform() {
     return (await this.get<{ items: PlatformKind[] }>('/platform')).items;
@@ -309,13 +340,7 @@ export class SspClient implements SspApi {
     return this.get<{ items: RequestStatus[]; note?: string }>('/requests');
   }
 
-  async listClusterTypes(): Promise<any[]> {
-    return (await this.get<{ items: any[] }>('/cluster-types')).items;
-  }
 
-  async production(): Promise<ProductionView> {
-    return this.get<ProductionView>('/production');
-  }
 }
 
 /** Production (read-only, plan week 12). */

@@ -7,6 +7,7 @@ import { appThemeApiRef, identityApiRef, useApi } from '@backstage/core-plugin-a
 import { useTheme } from '@material-ui/core';
 import { NAV, PERSONAS, Persona, setPersona, usePersona } from '../persona';
 import { Icons, SspStyles } from './components';
+import { ModulesProvider, useModuleNav } from '../modules';
 
 /** Sets `data-ssp-theme` on <html> from the Material UI theme, so the design tokens follow it. */
 const ThemeSync = () => {
@@ -19,12 +20,15 @@ const ThemeSync = () => {
 
 /** The app layout: navigation and content. */
 export const AppShell = ({ nav, children }: { nav: ReactNode; children: ReactNode }) => (
-  <div className="ssp-shell">
-    <SspStyles />
-    <ThemeSync />
-    <aside className="ssp-shell-nav">{nav}</aside>
-    <main className="ssp-shell-main">{children}</main>
-  </div>
+  // Modules are known to the whole frame: the navigation lists their pages (ADR-014).
+  <ModulesProvider>
+    <div className="ssp-shell">
+      <SspStyles />
+      <ThemeSync />
+      <aside className="ssp-shell-nav">{nav}</aside>
+      <main className="ssp-shell-main">{children}</main>
+    </div>
+  </ModulesProvider>
 );
 
 export type ExtraNavItem = { title: string; href: string; icon?: keyof typeof Icons };
@@ -68,6 +72,7 @@ export const SspNav = ({ extra = [] }: { extra?: ExtraNavItem[] }) => {
   const profile = useAsync(() => identity.getProfileInfo(), [identity]);
   const theme = useActiveTheme();
   const name = profile.value?.displayName ?? 'Guest';
+  const modulePages = useModuleNav(persona);
   return (
     <nav className="ssp-nav" aria-label="Main">
       <RouterLink to="/ssp" className="ssp-nav-brand">
@@ -80,6 +85,10 @@ export const SspNav = ({ extra = [] }: { extra?: ExtraNavItem[] }) => {
       <div className="ssp-nav-scroll">
         {NAV[persona].map(i => (
           <NavItem key={i.to} to={i.to} title={i.text} icon={Icons[i.icon]} exact={i.to === '/ssp'} />
+        ))}
+        {modulePages.length > 0 && <div className="ssp-nav-section">Modules</div>}
+        {modulePages.map(i => (
+          <NavItem key={i.to} to={i.to} title={i.text} icon={(Icons as any)[i.icon ?? 'layers'] ?? Icons.layers} />
         ))}
         {extra.length > 0 && <div className="ssp-nav-section">Tools</div>}
         {extra.map(i => (

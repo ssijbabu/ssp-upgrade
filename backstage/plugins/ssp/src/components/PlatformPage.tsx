@@ -1,10 +1,11 @@
 import { useParams } from 'react-router-dom';
 import { useLive } from '../live';
-import { Button, Content, Header, Icons, Page, Progress, ResponseErrorPanel, Table, Tile, Tiles } from '../ui';
+import { Button, Content, Header, Icons, Page, Progress, ResponseErrorPanel, Section, Table, Tile, Tiles } from '../ui';
 import { useApi } from '@backstage/core-plugin-api';
-import { sspApiRef } from '../api';
+import { ModuleStatusRow, sspApiRef } from '../api';
+import { Slot } from '../modules';
 import { PhaseChip } from './PhaseChip';
-import { age, DefinitionButton, HeaderActionButton } from './common';
+import { age, DefinitionButton, HeaderActionButton, useAction } from './common';
 
 /** What platform engineers publish, kind by kind (OpenChoreo's Platform page). */
 export const PlatformPage = () => {
@@ -97,5 +98,60 @@ export const PlatformKindPage = () => {
         )}
       </Content>
     </Page>
+  );
+};
+
+/**
+ * The modules of this hub (ADR-012): version, state per plane, what uses them. Enable, disable and
+ * upgrade open pull requests to modules/<name>.yaml in the platform repository.
+ */
+const ModulesSection = () => {
+  const api = useApi(sspApiRef);
+  const modules = useLive(() => api.moduleStatus(), [api]);
+  const [run, message] = useAction();
+  const upgrade = (m: ModuleStatusRow) => {
+    const version = window.prompt(`Upgrade ${m.name} from ${m.version} to version:`, m.version);
+    if (version && version !== m.version) run(`Upgrade ${m.name} to ${version}`, () => api.changeModule(m.name, { version }));
+  };
+  return (
+    <Section title="Modules">
+      {message}
+      {modules.error && <ResponseErrorPanel error={modules.error} />}
+      <Table<ModuleStatusRow>
+        isLoading={modules.loading}
+        options={{ paging: false, search: false }}
+        emptyContent="No modules: this hub runs core only."
+        columns={[
+          { title: 'Module', field: 'name' },
+          { title: 'Version', render: m => (m.observedVersion && m.observedVersion !== m.version ? `${m.observedVersion} → ${m.version}` : m.version ?? '') },
+          { title: 'State', render: m => <PhaseChip phase={m.enabled ? m.phase : 'Disabled'} /> },
+          {
+            title: 'Planes',
+            render: m => (
+              <span className="ssp-small">
+                {m.planes.control ? `control ${m.planes.control.ready ? 'ready' : 'not ready'}` : ''}
+                {(m.planes.addOns ?? []).map(a => ` · ${a.name} ${a.available}/${a.clusters}`).join('')}
+                {m.planes.experience ? ` · ${m.planes.experience.views} views, ${m.planes.experience.forms} forms` : ''}
+              </span>
+            ),
+          },
+          { title: 'In use by', render: m => m.inUse.map(u => `${u.count} ${u.what}`).join('; ') },
+          {
+            title: '',
+            render: m => (
+              <span className="ssp-row" style={{ gap: 6 }}>
+                {m.name !== 'core' && (
+                  <Button small onClick={() => run(`${m.enabled ? 'Disable' : 'Enable'} ${m.name}`, () => api.changeModule(m.name, { enabled: !m.enabled }))}>
+                    {m.enabled ? 'Disable' : 'Enable'}
+                  </Button>
+                )}
+                {m.name !== 'core' && <Button small onClick={() => upgrade(m)}>Upgrade</Button>}
+              </span>
+            ),
+          },
+        ]}
+        data={modules.value ?? []}
+      />
+    </Section>
   );
 };
