@@ -13,6 +13,10 @@ metadata:
   namespace: {{ .Values.ssp.namespace }}
 spec:
   secretName: ssp-clusters-webhook-tls
+  # Java refuses certificates with an empty issuer or subject (a self-signed one is its own issuer).
+  commonName: ssp-clusters-webhook.{{ .Values.ssp.namespace }}.svc
+  subject:
+    organizations: [ssp]
   duration: 24h
   renewBefore: 8h
   dnsNames:

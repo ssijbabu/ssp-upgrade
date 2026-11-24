@@ -19,9 +19,39 @@ public record Artifact(
     files = new LinkedHashMap<>(files);
   }
 
+  /**
+   * A file of the folders, or of the chart: the chart travels as a Helm package, so {@code
+   * chart/values.schema.json} (the chart folder in the package, then the file) is read from it.
+   */
   public String text(String path) {
     byte[] b = files.get(normalize(path));
+    if (b == null) {
+      b = chartFile(normalize(path));
+    }
     return b == null ? null : new String(b, StandardCharsets.UTF_8);
+  }
+
+  /** {@code <chart folder>/<file>}: the file at the root of the packaged chart, or null. */
+  byte[] chartFile(String path) {
+    int slash = path.indexOf('/');
+    if (chart == null || slash < 0) {
+      return null;
+    }
+    String inChart = path.substring(slash + 1);
+    try (var tar =
+        new org.apache.commons.compress.archivers.tar.TarArchiveInputStream(
+            new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(chart)))) {
+      for (var e = tar.getNextEntry(); e != null; e = tar.getNextEntry()) {
+        String name = e.getName();
+        int top = name.indexOf('/');
+        if (!e.isDirectory() && top > 0 && name.substring(top + 1).equals(inChart)) {
+          return tar.readAllBytes();
+        }
+      }
+    } catch (java.io.IOException e) {
+      return null;
+    }
+    return null;
   }
 
   public boolean has(String path) {

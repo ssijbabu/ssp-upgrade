@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Identity on the local hub (plan week 11): the SPIRE server (root of the trust domain), Fulcio and
-# a timestamp authority. See hack/manifests/identity.yaml.
+# The local hub's identity roots (plan week 11), made before the identity module is installed. The
+# module (modules/identity: SPIRE server, Fulcio, timestamp authority) uses them; kind-up runs this.
 #
 # The local roots are made here once, with openssl, and kept as Secrets in ssp-identity on the hub:
 #   spire-upstream-ca  signs the hub SPIRE server's CA
@@ -9,14 +9,17 @@
 #   tsa-signer         the timestamp authority's key and chain (its EKU must be critical, which
 #                      cert-manager cannot do)
 # Their public halves go into the ConfigMap flux-system/ssp-trust-roots, which Flux substitutes
-# into the identity add-ons (fixtures/platform/identity). A real stack keeps these keys in Key
+# (and the module manager, into module add-ons) as ${SSP_*}. A real stack keeps these keys in Key
 # Vault and commits the public roots to its platform repository instead.
 source "$(dirname "$0")/lib.sh"
 need kubectl openssl python3
 
 ns=ssp-identity
 hub create namespace "$ns" --dry-run=client -o yaml | hub apply -f - >/dev/null
-hub apply --server-side -f "$ROOT/hack/manifests/spire-crds.yaml" >/dev/null
+# The identity module's chart declares this namespace too: let its Helm release adopt it.
+hub label namespace "$ns" app.kubernetes.io/managed-by=Helm --overwrite >/dev/null
+hub annotate namespace "$ns" meta.helm.sh/release-name=ssp-module-identity \
+  meta.helm.sh/release-namespace=ssp-module-identity --overwrite >/dev/null
 
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 ca() { # name, common name, extra -addext
@@ -108,17 +111,4 @@ PY
 hub create namespace flux-system --dry-run=client -o yaml | hub apply -f - >/dev/null
 hub apply -f "$work/roots.yaml" >/dev/null
 
-log "SPIRE server, Fulcio and the timestamp authority"
-sed -e "s|@SPIRE_VERSION@|${SPIRE_VERSION}|g" \
-    -e "s|@SPIRE_CONTROLLER_MANAGER_VERSION@|${SPIRE_CONTROLLER_MANAGER_VERSION}|g" \
-    -e "s|@FULCIO_VERSION@|${FULCIO_VERSION}|g" \
-    -e "s|@TIMESTAMP_AUTHORITY_VERSION@|${TIMESTAMP_AUTHORITY_VERSION}|g" \
-    -e "s|@TRUST_DOMAIN@|${TRUST_DOMAIN}|g" \
-    -e "s|@SPIRE_NODE_PORT@|${SPIRE_NODE_PORT}|g" \
-    -e "s|@FULCIO_NODE_PORT@|${FULCIO_NODE_PORT}|g" \
-    -e "s|@TSA_NODE_PORT@|${TSA_NODE_PORT}|g" \
-    "$ROOT/hack/manifests/identity.yaml" | hub apply -f - >/dev/null
-hub -n "$ns" rollout status statefulset/spire-server --timeout=300s >/dev/null
-hub -n "$ns" rollout status deploy/fulcio --timeout=300s >/dev/null
-hub -n "$ns" rollout status deploy/timestamp --timeout=300s >/dev/null
-log "Identity ready: trust domain ${TRUST_DOMAIN}"
+log "Identity roots ready: trust domain ${TRUST_DOMAIN} (the identity module runs the servers)"

@@ -27,6 +27,14 @@ rules:
   - apiGroups: ["ssp.io"]
     resources: ["kubernetesclusters", "applications", "environments", "promotionpaths"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Kinds the fleet repositories hold that moved to module groups (ADR-011): clusters, and the
+  # policies attached to environments.
+  - apiGroups: ["clusters.ssp.io"]
+    resources: ["kubernetesclusters"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.ssp.io", "alerts.ssp.io", "supplychain.ssp.io", "production.ssp.io"]
+    resources: ["environmentgateways", "alertingpolicies", "rebuildpolicies", "productionlinks"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -44,6 +52,22 @@ metadata:
 rules:
   - apiGroups: ["ssp.io"]
     resources: ["clustertypes", "clustercomponenttypes", "clustertraits", "applicationtypes", "buildtemplates", "clusterendpointtypes", "clusterresourcetypes"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # The module layout (ADR-012): which modules run, and where they may come from.
+  - apiGroups: ["ssp.io"]
+    resources: ["modules", "moduletrusts"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["clusters.ssp.io"]
+    resources: ["clustertypes", "clusterproviderregistrations"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["build.ssp.io"]
+    resources: ["buildtemplates"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.ssp.io"]
+    resources: ["clusterendpointtypes"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["resources.ssp.io"]
+    resources: ["clusterresourcetypes"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: ["addon.open-cluster-management.io"]
     resources: ["clustermanagementaddons", "addontemplates"]

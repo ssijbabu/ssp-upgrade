@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Build module settings",
+  "description": "What a hub may set in Module/build spec.config (the module manager also adds ssp.*).",
+  "type": "object",
+  "properties": {
+    "env": {
+      "description": "Environment of the build controller, for example SSP_BUILD_GIT_URL_REWRITE (from=to: how build pods reach Git).",
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "replicas": {"type": "integer", "minimum": 0},
+    "image": {
+      "type": "object",
+      "properties": {"repository": {"type": "string"}, "tag": {"type": "string"}}
+    }
+  }
+}

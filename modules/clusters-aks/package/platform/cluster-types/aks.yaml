@@ -1,4 +1,4 @@
-apiVersion: ssp.io/v1alpha1
+apiVersion: clusters.ssp.io/v1beta2
 kind: ClusterType
 metadata:
   name: aks-standard
@@ -20,7 +20,7 @@ spec:
     - {name: vmSize, value: Standard_D4s_v5}
     - {name: privateCluster, value: false}
 ---
-apiVersion: ssp.io/v1alpha1
+apiVersion: clusters.ssp.io/v1beta2
 kind: ClusterType
 metadata:
   name: aks-private
@@ -41,7 +41,7 @@ spec:
     - {name: vmSize, value: Standard_D4s_v5}
     - {name: privateCluster, value: true}
 ---
-apiVersion: ssp.io/v1alpha1
+apiVersion: clusters.ssp.io/v1beta2
 kind: ClusterType
 metadata:
   name: vks-small
@@ -61,7 +61,7 @@ spec:
     vmClass: best-effort-medium
     storageClass: vsan-default-storage-policy
 ---
-apiVersion: ssp.io/v1alpha1
+apiVersion: clusters.ssp.io/v1beta2
 kind: ClusterType
 metadata:
   name: vks-medium

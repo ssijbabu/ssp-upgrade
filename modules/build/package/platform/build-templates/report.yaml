@@ -1,7 +1,7 @@
 # A standalone workflow (plan week 21): runs without a component, from a BuildRun with
 # spec.template: report. It writes a short report of the parameters it got; real templates create
 # repositories, rotate data or run scheduled jobs the same way.
-apiVersion: ssp.io/v1alpha1
+apiVersion: build.ssp.io/v1beta2
 kind: BuildTemplate
 metadata:
   name: report

@@ -3,9 +3,9 @@
 # release: its CRDs without their schemas (the full ones are 12 MB, far over what OCM delivers in
 # one ManifestWork; Argo's own minimal Workflow CRD is the same), the workflow controller and its
 # RBAC, without the argo-server UI. Plus the ssp-builds namespace that SSP's builds run in.
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/../../../hack/lib.sh"
 need curl python3
-out="$ROOT/fixtures/platform/addons/ssp-argo-workflows.yaml"
+out="$ROOT/modules/build/package/addons/ssp-argo-workflows.yaml"
 tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
 curl -fsSL -o "$tmp" "https://github.com/argoproj/argo-workflows/releases/download/${ARGO_WORKFLOWS_VERSION}/install.yaml"
 python3 - "$tmp" "$out" "$ARGO_WORKFLOWS_VERSION" <<'PY'

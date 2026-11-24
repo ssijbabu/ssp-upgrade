@@ -45,7 +45,8 @@ spec:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: ssp-portal-viewer
+  # Not ssp-portal-viewer: core's chart has that one, for a portal run outside the hub.
+  name: ssp-module-portal-viewer
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ssp-viewer}
 subjects:
   - {kind: ServiceAccount, name: ssp-portal, namespace: "{{ .Values.ssp.namespace }}"}

@@ -72,6 +72,16 @@ def _verify(pkg):
     import re
     if not re.match(r'^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$', str(spec.get('version', ''))):
         problems.append('spec.version must be semver')
+    schema = (spec.get('config') or {}).get('schema')
+    if schema:
+        path = os.path.join(pkg, schema)
+        if not os.path.exists(path):
+            problems.append(f'config.schema: {schema} not found')
+        else:
+            try:
+                json.load(open(path))
+            except ValueError as e:
+                problems.append(f'config.schema: {schema}: {e}')
     planes = spec.get('planes') or {}
     control = planes.get('control') or {}
     if control.get('chart') and not os.path.isdir(os.path.join(pkg, control['chart'])):
@@ -112,6 +122,9 @@ def _verify(pkg):
         for doc in yaml.safe_load_all(open(k)):
             if doc and not doc.get('kind'):
                 problems.append(f'{os.path.relpath(k, pkg)}: a document without kind')
+            elif doc and str(doc.get('apiVersion', '')).startswith('kustomize.config.k8s.io/'):
+                problems.append(f'{os.path.relpath(k, pkg)}: platform kinds are plain objects; '
+                                'the module manager does not run kustomize')
     return problems
 
 
@@ -166,8 +179,11 @@ def package(pkg, build):
     if problems:
         sys.exit('\n'.join(['refusing to package:'] + problems))
     module_dir = os.path.dirname(os.path.abspath(pkg))
-    if build and os.path.exists(os.path.join(module_dir, 'pom.xml')):
-        run(os.path.join(ROOT, 'mvnw'), '-q', '-f', os.path.join(module_dir, 'pom.xml'), '-am', '-DskipTests',
+    # The module's Quarkus project: next to the package, or in controller/ (modules with an api/).
+    pom = next((p for p in (os.path.join(module_dir, 'pom.xml'), os.path.join(module_dir, 'controller', 'pom.xml'))
+                if os.path.exists(p)), None)
+    if build and pom:
+        run(os.path.join(ROOT, 'mvnw'), '-q', '-f', pom, '-DskipTests',
             'package', '-Dquarkus.container-image.build=true', cwd=ROOT)
     chart = (d['spec'].get('planes', {}).get('control') or {}).get('chart')
     if chart:
@@ -214,7 +230,14 @@ def push(pkg, repo):
 
 
 def sign(ref, key):
-    run('cosign', 'sign', '--yes', '--key', key, '--tlog-upload=false', ref)
+    # The hub reads the legacy format (a .sig manifest next to the artifact, signature in the layer
+    # annotations); cosign 3 writes Sigstore bundles as referrers unless told otherwise.
+    import re
+    host = ref.split('/', 1)[0]
+    plain = bool(re.match(r'^(localhost|[0-9.]+|[A-Za-z0-9-]+)(:[0-9]+)?$', host)) or '.svc' in host or host.endswith('.local')
+    run('cosign', 'sign', '--yes', '--key', key, '--tlog-upload=false',
+        '--new-bundle-format=false', '--use-signing-config=false',
+        *(['--allow-http-registry', '--allow-insecure-registry'] if plain else []), ref)
 
 
 INIT_FILES = {
@@ -309,6 +332,9 @@ quarkus.http.port=8080
 quarkus.container-image.group=ssp
 quarkus.container-image.name=ssp-module-{name}
 ssp.module.user-key-file=/etc/ssp/portal-user-key/key
+# Without a reconciler the operator SDK starts no operator and reports DOWN; remove this line
+# when you add one.
+quarkus.smallrye-health.check."io.quarkiverse.operatorsdk.runtime.OperatorHealthCheck".enabled=false
 ''',
     'pom.xml': '''<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

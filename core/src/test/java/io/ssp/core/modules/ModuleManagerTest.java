@@ -28,6 +28,47 @@ class ModuleManagerTest {
   }
 
   @Test
+  void addOnsGetTheStacksValues() {
+    String text = "domain: ${SSP_TRUST_DOMAIN}\nhub: ${SSP_HUB_HOST}:30081\nshell: ${HOME}\n";
+    String out =
+        Installer.substitute(
+            text,
+            Map.of("SSP_TRUST_DOMAIN", "np.ssp.internal", "SSP_HUB_HOST", "hub-control-plane"),
+            "x");
+    assertThat(out)
+        .isEqualTo("domain: np.ssp.internal\nhub: hub-control-plane:30081\nshell: ${HOME}\n");
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> Installer.substitute(text, Map.of("SSP_HUB_HOST", "h"), "ssp-spire"))
+        .hasMessageContaining("ssp-spire needs SSP_TRUST_DOMAIN");
+  }
+
+  @Test
+  void everyStackVariableAnAddOnUsesIsOneTheStackProvides() throws Exception {
+    // hack/identity.sh (the platform install, in production) writes these to ssp-trust-roots.
+    var provided =
+        java.util.Set.of(
+            "SSP_SPIRE_BUNDLE_B64",
+            "SSP_FULCIO_CHAIN_B64",
+            "SSP_TSA_CHAIN_B64",
+            "SSP_TRUSTED_ROOT_B64",
+            "SSP_HUB_HOST",
+            "SSP_TRUST_DOMAIN",
+            "SSP_TRUST_DOMAIN_REGEX");
+    try (Stream<Path> files = Files.walk(Path.of("../modules"))) {
+      for (Path f :
+          files
+              .filter(
+                  x -> x.toString().contains("/package/addons/") && x.toString().endsWith(".yaml"))
+              .toList()) {
+        var m = Installer.STACK_VARIABLE.matcher(Files.readString(f));
+        while (m.find()) {
+          assertThat(provided).as(f + " uses " + m.group(1)).contains(m.group(1));
+        }
+      }
+    }
+  }
+
+  @Test
   void everyFirstPartyModuleYamlIsAValidDefinition() throws Exception {
     List<Path> files;
     try (Stream<Path> s = Files.walk(Path.of("../modules"))) {
@@ -88,6 +129,8 @@ class ModuleManagerTest {
     JsonNode bad = Serialization.unmarshal("{\"mode\":\"x\"}", JsonNode.class);
     assertThat(Resolution.problems("alerts", alerts, ok, bad, schema))
         .anyMatch(s -> s.startsWith("config:"));
+    // A Module without spec.config is valid (it takes the defaults).
+    assertThat(Resolution.problems("alerts", alerts, ok, null, schema)).isEmpty();
   }
 
   @Test
@@ -135,6 +178,29 @@ class ModuleManagerTest {
     assertThat(a.expand(List.of("portal/views/*.yaml")))
         .containsExactly("portal/views/a.yaml", "portal/views/b.yaml");
     assertThat(a.text("./portal/forms/f.yaml")).contains("portal/forms/f.yaml");
+  }
+
+  @Test
+  void configSchemaIsReadFromThePackagedChart() throws Exception {
+    // module.yaml says chart/values.schema.json; helm package puts it under the chart's name.
+    ByteArrayOutputStream tgz = new ByteArrayOutputStream();
+    try (TarArchiveOutputStream tar =
+        new TarArchiveOutputStream(new GzipCompressorOutputStream(tgz))) {
+      for (String name :
+          List.of("ssp-module-build/Chart.yaml", "ssp-module-build/values.schema.json")) {
+        byte[] b = ("{\"file\": \"" + name + "\"}").getBytes(StandardCharsets.UTF_8);
+        TarArchiveEntry e = new TarArchiveEntry(name);
+        e.setSize(b.length);
+        tar.putArchiveEntry(e);
+        tar.write(b);
+        tar.closeArchiveEntry();
+      }
+    }
+    Artifact a = new Artifact("r", "sha256:x", "", tgz.toByteArray(), Map.of());
+    assertThat(a.text("chart/values.schema.json")).contains("ssp-module-build/values.schema.json");
+    assertThat(a.text("chart/missing.json")).isNull();
+    assertThat(new Artifact("r", "sha256:x", "", null, Map.of()).text("chart/values.schema.json"))
+        .isNull();
   }
 
   @Test

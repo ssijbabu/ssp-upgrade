@@ -1,5 +1,5 @@
 # gRPC endpoints: GRPCRoutes and network policies (plan weeks 17 and 18).
-apiVersion: ssp.io/v1alpha1
+apiVersion: networking.ssp.io/v1beta2
 kind: ClusterEndpointType
 metadata:
   name: grpc

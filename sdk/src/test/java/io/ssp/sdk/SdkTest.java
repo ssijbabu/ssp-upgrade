@@ -9,6 +9,19 @@ import org.junit.jupiter.api.Test;
 class SdkTest {
 
   @Test
+  void apiServerAndCoreCallsNeedNoUser() {
+    // The API server calls the conversion webhook without a user; a 401 there breaks every apply.
+    assertThat(ModuleApiFilter.exempt("/convert")).isTrue();
+    assertThat(ModuleApiFilter.exempt("convert")).isTrue();
+    assertThat(ModuleApiFilter.exempt("/admission/validate")).isTrue();
+    assertThat(ModuleApiFilter.exempt("/render/v1")).isTrue();
+    assertThat(ModuleApiFilter.exempt("/q/health")).isTrue();
+    assertThat(ModuleApiFilter.exempt("/clusters/v1/info")).isTrue();
+    assertThat(ModuleApiFilter.exempt("/alerts/v1/environments/dv")).isFalse();
+    assertThat(ModuleApiFilter.exempt("/converter")).isFalse();
+  }
+
+  @Test
   void semverRanges() {
     assertThat(SemverRange.satisfies("1.4.0", ">=1.2.0 <2.0.0")).isTrue();
     assertThat(SemverRange.satisfies("2.0.0", ">=1.2.0 <2.0.0")).isFalse();

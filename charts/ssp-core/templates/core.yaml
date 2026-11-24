@@ -13,6 +13,13 @@ rules:
   - apiGroups: [ssp.io]
     resources: ["*"]
     verbs: ["*"]
+  # The first-party modules' groups: the module manager applies their platform objects (cluster
+  # types, build templates, endpoint and resource types, policies). Other kinds a module ships need
+  # its privileged rules, granted per module (ssp-module-<name>-platform).
+  - apiGroups: [alerts.ssp.io, build.ssp.io, clusters.ssp.io, networking.ssp.io, production.ssp.io,
+                resources.ssp.io, supplychain.ssp.io]
+    resources: ["*"]
+    verbs: ["*"]
   # Delivery through OCM: placements, replica sets, works; cluster sets of applications.
   - apiGroups: [cluster.open-cluster-management.io, work.open-cluster-management.io, addon.open-cluster-management.io]
     resources: ["*"]

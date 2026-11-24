@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Regenerates the identity add-ons in fixtures/platform/stack (plan week 11) and the hub's
+# Regenerates the identity add-ons (plan week 11) in modules/identity and modules/supply-chain and the hub's
 # SPIRE controller manager CRDs (hack/manifests/spire-crds.yaml) from the versions pinned in
-# hack/versions.env and the sources in hack/identity:
+# hack/versions.env and the sources in modules/identity/package/hack-identity:
 #   ssp-spire          SPIRE on every cluster, nested under the hub's server (hack/identity/ssp-spire.yaml)
 #   ssp-spiffe-ids     the ClusterSPIFFEID for every cluster (a ManifestWorkReplicaSet: OCM's add-on
 #                      templates would eat its Go template braces)
 #   ssp-image-policy   the Sigstore policy-controller and SSP's policy (hack/identity/ssp-image-policy.yaml)
 #   ssp-build-signing  where builds sign: Fulcio, the timestamp authority and their roots
-# Flux applies the folder with the stack's values substituted (Kustomization platform-stack).
-source "$(dirname "$0")/lib.sh"
+# The module manager applies them with the stack's values substituted (flux-system/ssp-trust-roots).
+source "$(dirname "$0")/../../../hack/lib.sh"
 need curl python3 helm
-out="$ROOT/fixtures/platform/stack"
-mkdir -p "$out"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+out="$tmp/out"
+mkdir -p "$out"
 export SPIRE_VERSION SPIRE_CONTROLLER_MANAGER_VERSION SPIFFE_CSI_VERSION CSI_NODE_DRIVER_REGISTRAR_VERSION POLICY_CONTROLLER_VERSION
 
 cm="https://raw.githubusercontent.com/spiffe/spire-controller-manager/v${SPIRE_CONTROLLER_MANAGER_VERSION}/config/crd/bases"
@@ -87,7 +87,7 @@ with open(f"{root}/hack/manifests/spire-crds.yaml", "w") as f:
 
 # ssp-spire
 spire_version = env["SPIRE_VERSION"]
-spire = template("ssp-spire", spire_version, crds + load(f"{root}/hack/identity/ssp-spire.yaml", True))
+spire = template("ssp-spire", spire_version, crds + load(f"{root}/modules/identity/package/hack-identity/ssp-spire.yaml", True))
 spire["spec"]["agentSpec"]["manifestConfigs"] = [{
     "resourceIdentifier": {"group": "", "resource": "configmaps", "name": "spire-bundle", "namespace": "spire-system"},
     "updateStrategy": {"type": "CreateOnly"}}]
@@ -122,7 +122,7 @@ for p in ("pc-crd-cip.yaml", "pc-crd-trustroot.yaml"):
         if conv:
             conv["namespace"] = "ssp-image-policy"
         manifests.append(strip_crd(d))
-ours = load(f"{root}/hack/identity/ssp-image-policy.yaml")
+ours = load(f"{root}/modules/identity/package/hack-identity/ssp-image-policy.yaml")
 our_names = {(d["kind"], d["metadata"]["name"]) for d in ours}
 for d in load(f"{tmp}/pc.yaml"):
     kind, name = d["kind"], d["metadata"]["name"]
@@ -167,4 +167,7 @@ write("ssp-image-policy.yaml",
                    "Refuses unsigned images from the SSP registry in application namespaces.",
                    f"ssp-image-policy-{pc_version.lstrip('v')}", "ssp-managed-clusters")])
 PY
-log "Identity add-ons written to ${out#$ROOT/}"
+# Each add-on goes to the module that owns it.
+cp "$out/ssp-spire.yaml" "$ROOT/modules/identity/package/addons/"
+cp "$out/ssp-image-policy.yaml" "$ROOT/modules/supply-chain/package/addons/"
+log "Identity add-ons written to modules/identity and modules/supply-chain"

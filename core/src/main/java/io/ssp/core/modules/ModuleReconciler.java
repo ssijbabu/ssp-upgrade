@@ -168,13 +168,26 @@ public class ModuleReconciler implements Reconciler<Module>, Cleaner<Module> {
       String release = installer.controlPlane(m, def, a, enabledVersions(name));
       installer.extensions(m, def, a);
       status.planes.addOns = installer.addOns(m, def, a);
-      status.planes.platformKinds = installer.platformKinds(m, def, a);
+      // Platform objects need the kinds' CRDs, which the module's chart (or a module it depends
+      // on) installs through Flux: apply them once the control plane is up, and wait for a CRD
+      // that is not there yet instead of failing.
+      ModuleStatus.Control early = installer.controlStatus(name, release);
+      String waiting = null;
+      if (!early.ready) {
+        waiting = "waiting for the control plane";
+      } else {
+        try {
+          status.planes.platformKinds = installer.platformKinds(m, def, a);
+        } catch (Installer.MissingKind e) {
+          waiting = e.getMessage();
+        }
+      }
       set(
           m,
           KINDS,
-          Conditions.TRUE,
-          "Applied",
-          status.planes.platformKinds.size() + " platform kinds");
+          waiting == null ? Conditions.TRUE : Conditions.FALSE,
+          waiting == null ? "Applied" : "Waiting",
+          waiting == null ? status.planes.platformKinds.size() + " platform kinds" : waiting);
       installer.observability(m, def, a, enabledVersions(name).containsKey("observability"));
       status.planes.experience = installer.experience(m, def, a);
       set(
@@ -217,7 +230,8 @@ public class ModuleReconciler implements Reconciler<Module>, Cleaner<Module> {
             .map(x -> x.name + " " + x.available + "/" + x.clusters)
             .reduce((x, y) -> x + ", " + y)
             .orElse("none"));
-    boolean ready = status.planes.control.ready && addOnsReady;
+    boolean kindsApplied = Conditions.TRUE.equals(conditionStatus(m, KINDS));
+    boolean ready = status.planes.control.ready && addOnsReady && kindsApplied;
     if (ready && !def.getSpec().version.equals(status.observedVersion)) {
       Events.normal(client, m, "Installed", name + " " + def.getSpec().version + " is ready");
     }
@@ -489,6 +503,14 @@ public class ModuleReconciler implements Reconciler<Module>, Cleaner<Module> {
   private static String annotation(Module m, String key) {
     Map<String, String> a = m.getMetadata().getAnnotations();
     return a == null ? null : a.get(key);
+  }
+
+  private static String conditionStatus(Module m, String type) {
+    return m.getStatus().conditions.stream()
+        .filter(c -> type.equals(c.getType()))
+        .map(c -> c.getStatus())
+        .findFirst()
+        .orElse(null);
   }
 
   private static void set(Module m, String type, String status, String reason, String message) {

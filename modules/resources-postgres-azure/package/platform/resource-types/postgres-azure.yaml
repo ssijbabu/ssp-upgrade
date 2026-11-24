@@ -2,7 +2,7 @@
 # Service Operator, with Entra authentication only (no password). The workload signs in with its
 # workload identity (federated with the cluster's OIDC issuer); the platform grants the identity a
 # database role. Untested against Azure; validate on a test subscription.
-apiVersion: ssp.io/v1alpha1
+apiVersion: resources.ssp.io/v1beta2
 kind: ClusterResourceType
 metadata:
   name: postgres

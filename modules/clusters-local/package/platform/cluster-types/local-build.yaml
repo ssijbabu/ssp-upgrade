@@ -1,7 +1,7 @@
 # A local build cluster (plan week 10): runs Argo Workflows (add-on ssp-argo-workflows) for SSP's
 # builds. Same Cluster API Docker provider as local-small; environment "build" keeps it out of
 # the application environments.
-apiVersion: ssp.io/v1alpha1
+apiVersion: clusters.ssp.io/v1beta2
 kind: ClusterType
 metadata:
   name: local-build

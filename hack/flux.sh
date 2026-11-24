@@ -3,9 +3,11 @@
 source "$(dirname "$0")/lib.sh"
 need flux kubectl curl
 
-if ! hub get deploy -n flux-system kustomize-controller >/dev/null 2>&1; then
+# helm-controller: the module manager installs each module's chart as a HelmRelease (ADR-012).
+if ! hub get deploy -n flux-system helm-controller >/dev/null 2>&1; then
   log "Installing Flux"
-  flux install --context "$HUB_CONTEXT" --components=source-controller,kustomize-controller,notification-controller >/dev/null
+  flux install --context "$HUB_CONTEXT" \
+    --components=source-controller,kustomize-controller,helm-controller,notification-controller >/dev/null
 fi
 # Until plan week 5, flux-platform was cluster-admin.
 hub delete clusterrolebinding flux-platform-admin --ignore-not-found >/dev/null
@@ -15,6 +17,9 @@ if hub -n flux-system get kustomization platform-identity >/dev/null 2>&1; then
   hub -n flux-system patch kustomization platform-identity --type merge -p '{"spec":{"prune":false}}' >/dev/null
   hub -n flux-system delete kustomization platform-identity >/dev/null
 fi
+# The stack's add-ons moved into modules (identity, supply-chain, dev-environment), which the module
+# manager installs with the stack's values: platform-stack has nothing left to apply.
+hub -n flux-system delete kustomization platform-stack --ignore-not-found >/dev/null
 if [[ $STACK == np ]]; then
   hub apply -f "$ROOT/hack/manifests/flux-sources.yaml" >/dev/null
   # Commit statuses in Gitea (plan week 18).

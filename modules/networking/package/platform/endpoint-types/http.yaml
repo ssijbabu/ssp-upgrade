@@ -1,5 +1,5 @@
 # HTTP endpoints (and GraphQL, WebSocket): HTTPRoutes and network policies (plan week 17).
-apiVersion: ssp.io/v1alpha1
+apiVersion: networking.ssp.io/v1beta2
 kind: ClusterEndpointType
 metadata:
   name: http

@@ -4,9 +4,9 @@
 # ssp-gateway: ssp-gateway (external) and ssp-internal-gateway (internal; on a real stack an
 # internal load balancer). Routes may attach from SSP application namespaces only. CRD schemas are
 # dropped, as for Argo: the full ones are over what OCM delivers in one ManifestWork.
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/../../../hack/lib.sh"
 need curl python3 helm
-out="$ROOT/fixtures/platform/addons/ssp-gateway.yaml"
+out="$ROOT/modules/networking/package/addons/ssp-gateway.yaml"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 curl -fsSL -o "$tmp/gateway-api.yaml" \
   "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/experimental-install.yaml"

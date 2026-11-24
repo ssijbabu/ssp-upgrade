@@ -87,6 +87,23 @@ def static(pkg):
                     if g == '*':
                         bad.append('* (every group)')
     check('permissions within own groups or declared privileged rules', not bad, ', '.join(sorted(set(bad))))
+    # Module controllers are Java: it refuses a certificate with an empty subject or issuer.
+    unnamed = [doc['metadata']['name'] for doc in yaml.safe_load_all(rendered)
+               if doc and doc.get('kind') == 'Certificate' and not (doc.get('spec') or {}).get('commonName')
+               and not ((doc.get('spec') or {}).get('subject'))]
+    if any(doc and doc.get('kind') == 'Certificate' for doc in yaml.safe_load_all(rendered)):
+        check('certificates have a subject (Java rejects empty ones)', not unnamed, ', '.join(unnamed))
+    # A pod that requires a non-root user needs one the image or the chart names.
+    rootless = []
+    for doc in yaml.safe_load_all(rendered):
+        if doc and doc.get('kind') in ('Deployment', 'StatefulSet', 'DaemonSet'):
+            pod = ((doc.get('spec') or {}).get('template') or {}).get('spec') or {}
+            psc = pod.get('securityContext') or {}
+            for c in pod.get('containers', []):
+                csc = c.get('securityContext') or {}
+                if (csc.get('runAsNonRoot') or psc.get('runAsNonRoot')) and not (csc.get('runAsUser') or psc.get('runAsUser')):
+                    rootless.append(f"{doc['metadata']['name']}/{c['name']}")
+    check('runAsNonRoot pods name a user', not rootless, ', '.join(rootless))
     return d
 
 

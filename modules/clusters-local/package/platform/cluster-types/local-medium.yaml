@@ -1,6 +1,6 @@
 # A local cluster made of Docker containers on the machine that runs the hub (Cluster API Docker
 # provider). Three workers by default; medium adds a highly available control plane.
-apiVersion: ssp.io/v1alpha1
+apiVersion: clusters.ssp.io/v1beta2
 kind: ClusterType
 metadata:
   name: local-medium

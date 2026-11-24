@@ -5,10 +5,10 @@ metadata:
 spec:
   version: 1.0.0
   displayName: Local development
-  description: Local registry and demo data for a laptop hub. Never on a shared hub.
+  description: Local registry and demo data for a kind hub (np or pr on a laptop). Never enable it on a shared hub.
   owner: platform-team
   maturity: stable
-  stacks: [local]
+  stacks: [np, pr]
   requires:
     core: ">=1.0.0 <2.0.0"
   planes:

@@ -13,9 +13,10 @@ SSP_STACK=pr hack/kind-up.sh    # pr-hub: OCM, Cluster API, Flux, SPIRE (pr.ssp.
 (token in `.local/gitea.env`), branch protection and Gitea's merge-signing key. Flux on `pr-hub`
 then provisions `pr-build` and `payments-pr` from `fleet-pr`.
 
-Per-stack values reach the shared platform repository through the `platform-stack` Kustomization:
-`hack/identity.sh` writes `flux-system/ssp-trust-roots` with `SSP_HUB_HOST`, `SSP_TRUST_DOMAIN` and
-the roots, and Flux substitutes them into `fixtures/platform/stack`.
+Per-stack values reach the modules' add-ons through the module manager: `hack/identity.sh` writes
+`flux-system/ssp-trust-roots` with `SSP_HUB_HOST`, `SSP_TRUST_DOMAIN` and the roots, and the module
+manager substitutes them (`${SSP_*}`) when it installs an add-on; a variable the stack does not
+define stops the install with a message naming it.
 
 End-to-end: `./mvnw -Pe2e verify -pl e2e -am -De2e.groups=stack-pr` (`ProductionIT`).
 

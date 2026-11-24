@@ -90,7 +90,11 @@ spec:
     spec:
       serviceAccountName: ssp-module-{{ .Values.ssp.module }}
       securityContext:
+        # Module images need not declare a user (Quarkus' default base image runs as root): the
+        # chart picks a non-root one, so runAsNonRoot holds for every module.
         runAsNonRoot: true
+        runAsUser: {{ (.Values.securityContext | default dict).runAsUser | default 65532 }}
+        runAsGroup: {{ (.Values.securityContext | default dict).runAsGroup | default 65532 }}
         seccompProfile:
           type: RuntimeDefault
       containers:

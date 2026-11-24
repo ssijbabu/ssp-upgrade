@@ -2,7 +2,7 @@
 # ssp_* labels select it); SSP evaluates them on the stack's observability backend, not on the
 # application's clusters, and routes firing alerts to the environment's channels. No credential is
 # involved: channels are platform configuration.
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: ClusterTrait
 metadata:
   name: alert-rules

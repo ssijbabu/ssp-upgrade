@@ -72,6 +72,9 @@ if [[ $STACK == np ]]; then
 else
   [[ -f $ROOT/.local/gitea.env ]] || die "create the np hub first (its Gitea holds the repositories)"
 fi
+# Identity roots (Secrets in ssp-identity, public halves in flux-system/ssp-trust-roots): the
+# identity module and the add-ons of identity and supply-chain use them.
+"$ROOT/hack/identity.sh"
 log "Local image registry (builds push here; clusters pull it as localhost:5000)"
 hub apply -f "$ROOT/hack/manifests/registry.yaml" >/dev/null
 "$ROOT/hack/flux.sh"
@@ -82,7 +85,9 @@ if $deploy_ssp; then
   # Flux applies the platform repository (core's kinds and modules/*.yaml) on its own schedule;
   # wait for it and for every enabled module, so the end-to-end tests can start right away.
   log "Waiting for Flux to apply the platform repository"
-  hub wait -n flux-system kustomization/platform --for=condition=Ready --timeout=10m >/dev/null
+  # Fetch now: otherwise the wait below can pass on the previous revision, before the module
+  # selection just pushed is applied, and the module wait finds only the modules already there.
+  flux --context "$HUB_CONTEXT" reconcile kustomization platform -n flux-system --with-source --timeout=10m >/dev/null
   # The production hub's Flux sources (platform, fleet-pr, releases-pr): a hub bootstrap step.
   [[ $STACK == pr ]] && "$ROOT/hack/pr-stack.sh"
   log "Waiting for the modules"

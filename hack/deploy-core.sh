@@ -19,4 +19,7 @@ log "Installing the core chart"
 hub create namespace ssp-system --dry-run=client -o yaml | hub apply -f - >/dev/null
 helm --kube-context "$HUB_CONTEXT" upgrade --install ssp-core charts/ssp-core -n ssp-system \
   --set stack="$STACK" --set image.tag=dev --wait --timeout 5m >/dev/null
+# The tag stays "dev", so Helm sees no change after a rebuild: restart onto the image just loaded.
+hub -n ssp-system rollout restart deploy/ssp-core >/dev/null
+hub -n ssp-system rollout status deploy/ssp-core --timeout=5m >/dev/null
 log "SSP core is running in ssp-system"

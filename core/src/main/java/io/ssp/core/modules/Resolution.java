@@ -58,7 +58,12 @@ public final class Resolution {
       }
     }
     if (configSchema != null) {
-      for (String err : Schemas.validate(configSchema, config)) {
+      // A Module without spec.config takes the defaults: validate an empty object, not null.
+      var effective =
+          config == null || config.isNull() || config.isMissingNode()
+              ? io.fabric8.kubernetes.client.utils.Serialization.jsonMapper().createObjectNode()
+              : config;
+      for (String err : Schemas.validate(configSchema, effective)) {
         out.add("config: " + err);
       }
     }

@@ -23,3 +23,7 @@ spec:
       apiGroups: [clusters.ssp.io]
       resources: [clusterproviderregistrations]
       verbs: [get, list, create, update, patch]
+    - reason: Ships the ssp-docker ClusterClass and its templates (platform/cluster-classes).
+      apiGroups: [cluster.x-k8s.io, infrastructure.cluster.x-k8s.io, bootstrap.cluster.x-k8s.io, controlplane.cluster.x-k8s.io]
+      resources: [clusterclasses, devclustertemplates, devmachinetemplates, devmachinepooltemplates, kubeadmconfigtemplates, kubeadmcontrolplanetemplates]
+      verbs: [get, list, watch, create, update, patch, delete]

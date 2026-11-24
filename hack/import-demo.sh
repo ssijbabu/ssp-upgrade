@@ -23,7 +23,7 @@ kind: ConfigMap
 metadata: {name: kindnet}
 data:
   kindnet.yaml: |
-$(sed 's/^/    /' "$ROOT/fixtures/platform/cluster-classes/cni/kindnet.yaml")
+$(sed 's/^/    /' "$ROOT/modules/clusters-local/package/sources/kindnet.yaml")
 ---
 apiVersion: addons.cluster.x-k8s.io/v1beta2
 kind: ClusterResourceSet

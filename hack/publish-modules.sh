@@ -19,13 +19,21 @@ fi
 hub -n ssp-system create secret generic ssp-module-signing --from-file=cosign.pub=.local/module-signing.pub \
   --dry-run=client -o yaml | hub apply -f - >/dev/null
 
-for pkg in modules/*/package; do
+# hack/publish-modules.sh [module...]: only these (default: every module).
+pkgs=(modules/*/package)
+[[ $# -gt 0 ]] && pkgs=("${@/#/modules/}") && pkgs=("${pkgs[@]/%//package}")
+for pkg in "${pkgs[@]}"; do
   name=$(basename "$(dirname "$pkg")")
   log "Module $name"
   tools/ssp-module/ssp-module package "$pkg" --build >/dev/null
+  # Builds tag the image :dev; the module's chart runs ssp/ssp-module-<name>:<module version>.
   image=ssp/ssp-module-$name:dev
   if docker image inspect "$image" >/dev/null 2>&1; then
-    kind load docker-image "$image" --name "$HUB_CLUSTER" >/dev/null 2>&1 || true
+    version=$(python3 -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["spec"]["version"])' "$pkg/module.yaml")
+    docker tag "$image" "ssp/ssp-module-$name:$version"
+    kind load docker-image "ssp/ssp-module-$name:$version" --name "$HUB_CLUSTER" >/dev/null 2>&1 || true
+    # Same tag, new image: restart the module if it already runs.
+    hub -n "ssp-module-$name" rollout restart deploy -l app.kubernetes.io/name="ssp-$name" >/dev/null 2>&1 || true
   fi
   digest=$(tools/ssp-module/ssp-module push "$pkg" "$registry/ssp-modules/$name")
   COSIGN_PASSWORD="" tools/ssp-module/ssp-module sign "$registry/ssp-modules/$name@$digest" --key "$key" >/dev/null

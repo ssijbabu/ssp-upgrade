@@ -4,6 +4,7 @@ apiVersion: cluster.x-k8s.io/v1beta2
 kind: ClusterClass
 metadata:
   name: ssp-docker
+  namespace: ssp-cluster-classes
 spec:
   controlPlane:
     templateRef:
@@ -263,6 +264,7 @@ apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
 kind: DevClusterTemplate
 metadata:
   name: quick-start-cluster
+  namespace: ssp-cluster-classes
 spec:
   template:
     spec:
@@ -290,6 +292,7 @@ kind: KubeadmControlPlaneTemplate
 apiVersion: controlplane.cluster.x-k8s.io/v1beta2
 metadata:
   name: quick-start-control-plane
+  namespace: ssp-cluster-classes
 spec:
   template:
     spec:
@@ -316,6 +319,7 @@ apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
 kind: DevMachineTemplate
 metadata:
   name: quick-start-control-plane
+  namespace: ssp-cluster-classes
 spec:
   template:
     spec:
@@ -329,6 +333,7 @@ apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
 kind: DevMachineTemplate
 metadata:
   name: quick-start-default-worker-machinetemplate
+  namespace: ssp-cluster-classes
 spec:
   template:
     spec:
@@ -342,6 +347,7 @@ apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
 kind: DevMachinePoolTemplate
 metadata:
   name: quick-start-default-worker-machinepooltemplate
+  namespace: ssp-cluster-classes
 spec:
   template:
     spec:
@@ -352,6 +358,7 @@ apiVersion: bootstrap.cluster.x-k8s.io/v1beta2
 kind: KubeadmConfigTemplate
 metadata:
   name: quick-start-default-worker-bootstraptemplate
+  namespace: ssp-cluster-classes
 spec:
   template:
     spec:

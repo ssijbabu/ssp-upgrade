@@ -44,5 +44,5 @@
   name constraints when available) and verification accepts only that domain.
 - The cosign flags SSP uses for the legacy format are deprecated; move to bundles when
   policy-controller verifies them for images.
-- Root certificates are configuration: locally `hack/identity.sh` makes them and Flux substitutes
-  them into the identity add-ons; production commits them to the platform repository.
+- Root certificates are configuration: locally `hack/identity.sh` makes them and the module
+  manager substitutes them into the identity add-ons (Flux did before ADR-012); production commits them to the platform repository.

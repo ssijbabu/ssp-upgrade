@@ -116,7 +116,7 @@ public class Installer {
     }
     String version = m.getSpec().source.version;
     GenericKubernetesResource repo = new GenericKubernetesResource();
-    repo.setApiVersion("source.toolkit.fluxcd.io/v1beta2");
+    repo.setApiVersion("source.toolkit.fluxcd.io/v1");
     repo.setKind("OCIRepository");
     repo.setMetadata(meta(name, ns, m));
     repo.setAdditionalProperty(
@@ -273,11 +273,18 @@ public class Installer {
     List<ModuleStatus.AddOn> out = new ArrayList<>();
     List<ModuleDefinitionSpec.AddOn> all = new ArrayList<>(def.getSpec().planes.data.addOns);
     all.addAll(def.getSpec().planes.build.addOns);
+    Map<String, String> stack = null;
     for (ModuleDefinitionSpec.AddOn addOn : all) {
       String text = a.text(addOn.template);
       if (text == null) {
         throw new IllegalArgumentException(
             "add-on " + addOn.name + ": " + addOn.template + " not in the artifact");
+      }
+      if (STACK_VARIABLE.matcher(text).find()) {
+        if (stack == null) {
+          stack = stackValues();
+        }
+        text = substitute(text, stack, addOn.name);
       }
       String placement = null;
       if (!addOn.clusterTypes.isEmpty()) {
@@ -294,6 +301,53 @@ public class Installer {
       out.add(addOnStatus(addOn.name));
     }
     return out;
+  }
+
+  /** {@code ${SSP_...}} in add-on templates: the stack's values (hub host, trust domain, roots). */
+  static final java.util.regex.Pattern STACK_VARIABLE =
+      java.util.regex.Pattern.compile("\\$\\{(SSP_[A-Z0-9_]+)\\}");
+
+  /** Where the stack's values are: written by the platform install (locally hack/identity.sh). */
+  static final String STACK_VALUES_NAMESPACE = "flux-system";
+
+  static final String STACK_VALUES = "ssp-trust-roots";
+
+  Map<String, String> stackValues() {
+    ConfigMap cm =
+        client.configMaps().inNamespace(STACK_VALUES_NAMESPACE).withName(STACK_VALUES).get();
+    return cm == null || cm.getData() == null ? Map.of() : cm.getData();
+  }
+
+  /**
+   * Replaces the stack variables, as Flux's post-build substitution did before add-ons moved into
+   * modules. A variable the stack does not define is an error, not an empty string: an add-on with
+   * a blank trust domain or root would be installed on every cluster and fail there.
+   */
+  static String substitute(String text, Map<String, String> values, String addOn) {
+    java.util.regex.Matcher m = STACK_VARIABLE.matcher(text);
+    StringBuilder out = new StringBuilder();
+    java.util.Set<String> missing = new java.util.TreeSet<>();
+    while (m.find()) {
+      String v = values.get(m.group(1));
+      if (v == null) {
+        missing.add(m.group(1));
+        v = m.group(0);
+      }
+      m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(v));
+    }
+    m.appendTail(out);
+    if (!missing.isEmpty()) {
+      throw new IllegalArgumentException(
+          "add-on "
+              + addOn
+              + " needs "
+              + String.join(", ", missing)
+              + " from ConfigMap "
+              + STACK_VALUES_NAMESPACE
+              + "/"
+              + STACK_VALUES);
+    }
+    return out.toString();
   }
 
   static GenericKubernetesResource placement(String name, List<String> clusterTypes, Module m) {
@@ -377,16 +431,83 @@ public class Installer {
   // ---- 6. Platform kinds
   // ----------------------------------------------------------------------------
 
+  /** A platform object whose kind the API server does not know yet (its CRD is still coming). */
+  public static class MissingKind extends RuntimeException {
+    public MissingKind(String apiVersion, String kind) {
+      super("waiting for the CRD of " + kind + " (" + apiVersion + ")");
+    }
+  }
+
+  /**
+   * The module manager applies a module's platform objects as core. Core may write SSP's own
+   * groups; anything else (Cluster API templates, for a cluster provider) needs the module's
+   * privileged rules, which the hub approved in ModuleTrust.spec.privileged: they are granted to
+   * core in a ClusterRole of the module's own, which goes with the Module.
+   */
+  void platformAccess(Module m, ModuleDefinition def) {
+    String name = "ssp-module-" + m.getMetadata().getName() + "-platform";
+    if (def.getSpec().privileged.isEmpty()) {
+      client.rbac().clusterRoleBindings().withName(name).delete();
+      client.rbac().clusterRoles().withName(name).delete();
+      return;
+    }
+    var rules =
+        def.getSpec().privileged.stream()
+            .map(r ->
+                new io.fabric8.kubernetes.api.model.rbac.PolicyRuleBuilder()
+                    .withApiGroups(r.apiGroups)
+                    .withResources(r.resources)
+                    .withVerbs(r.verbs)
+                    .build())
+            .toList();
+    var role =
+        new io.fabric8.kubernetes.api.model.rbac.ClusterRoleBuilder()
+            .withMetadata(meta(name, null, m))
+            .withRules(rules)
+            .build();
+    var binding =
+        new io.fabric8.kubernetes.api.model.rbac.ClusterRoleBindingBuilder()
+            .withMetadata(meta(name, null, m))
+            .withNewRoleRef("rbac.authorization.k8s.io", "ClusterRole", name)
+            .addNewSubject()
+            .withKind("ServiceAccount")
+            .withName("ssp-core")
+            .withNamespace(SYSTEM_NAMESPACE)
+            .endSubject()
+            .build();
+    apply.apply(client, role);
+    apply.apply(client, binding);
+  }
+
   public List<String> platformKinds(Module m, ModuleDefinition def, Artifact a) {
+    platformAccess(m, def);
     List<String> applied = new ArrayList<>();
     for (String path : a.expand(def.getSpec().platform.kinds)) {
       for (HasMetadata o : load(a.text(path))) {
+        if (o.getApiVersion() != null && o.getApiVersion().startsWith("kustomize.config.k8s.io/")) {
+          throw new IllegalArgumentException(
+              path + " is a kustomization: platform kinds are plain objects (ssp-module verify)");
+        }
         label(o, m.getMetadata().getName(), m);
-        apply.apply(client, o);
+        try {
+          apply.apply(client, o);
+        } catch (KubernetesClientException e) {
+          if (isMissingKind(e)) {
+            throw new MissingKind(o.getApiVersion(), o.getKind());
+          }
+          throw e;
+        }
         applied.add(o.getKind() + "/" + o.getMetadata().getName());
       }
     }
     return applied;
+  }
+
+  /** Discovery found no such kind, or the API server answered 404 for its resource path. */
+  static boolean isMissingKind(KubernetesClientException e) {
+    String msg = e.getMessage() == null ? "" : e.getMessage();
+    return msg.contains("Could not find the metadata for the given apiVersion and kind")
+        || (e.getCode() == 404 && msg.contains("the server could not find the requested resource"));
   }
 
   // ---- 7. Observability
@@ -543,7 +664,7 @@ public class Installer {
         .withName(name)
         .delete();
     client
-        .genericKubernetesResources("source.toolkit.fluxcd.io/v1beta2", "OCIRepository")
+        .genericKubernetesResources("source.toolkit.fluxcd.io/v1", "OCIRepository")
         .inNamespace(namespace(name))
         .withName(name)
         .delete();

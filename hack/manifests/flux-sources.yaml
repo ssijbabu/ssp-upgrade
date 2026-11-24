@@ -87,22 +87,3 @@ spec:
   path: ./applications
   prune: true
   serviceAccountName: flux-fleet
----
-# Per-stack platform add-ons (identity, registry access), with the stack's values substituted from
-# the ConfigMap that hack/identity.sh writes (plan weeks 11 and 12).
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: platform-stack
-  namespace: flux-system
-spec:
-  interval: 1m
-  dependsOn:
-    - name: platform
-  sourceRef: {kind: GitRepository, name: platform}
-  path: ./stack
-  prune: true
-  serviceAccountName: flux-platform
-  postBuild:
-    substituteFrom:
-      - {kind: ConfigMap, name: ssp-trust-roots}

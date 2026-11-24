@@ -1,5 +1,5 @@
 # TCP endpoints: TCPRoutes on the gateways' tcp listener (plan week 18).
-apiVersion: ssp.io/v1alpha1
+apiVersion: networking.ssp.io/v1beta2
 kind: ClusterEndpointType
 metadata:
   name: tcp

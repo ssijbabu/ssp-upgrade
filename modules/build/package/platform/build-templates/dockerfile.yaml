@@ -10,7 +10,7 @@
 # every cluster refuses images from the registry without one (ssp-image-policy).
 # No signing key exists anywhere. The ssp-sigstore ConfigMap (ssp-build-signing add-on) says where
 # Fulcio and the timestamp authority are and which roots to trust.
-apiVersion: ssp.io/v1alpha1
+apiVersion: build.ssp.io/v1beta2
 kind: BuildTemplate
 metadata:
   name: dockerfile

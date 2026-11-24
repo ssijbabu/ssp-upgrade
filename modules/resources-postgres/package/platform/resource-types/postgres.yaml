@@ -4,7 +4,7 @@
 # the data is not persistent (no storage class on local clusters). The cloud
 # type of the same name (cloud/postgres-azure.yaml) is Azure Database for PostgreSQL with Entra
 # sign-in through workload identity: no password there either.
-apiVersion: ssp.io/v1alpha1
+apiVersion: resources.ssp.io/v1beta2
 kind: ClusterResourceType
 metadata:
   name: postgres

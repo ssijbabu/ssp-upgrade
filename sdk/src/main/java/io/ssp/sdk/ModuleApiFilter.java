@@ -27,13 +27,7 @@ public class ModuleApiFilter implements ContainerRequestFilter {
 
   @Override
   public void filter(ContainerRequestContext ctx) {
-    String path = ctx.getUriInfo().getPath();
-    // Render hooks (core), admission webhooks (the API server), provider APIs (the clusters module)
-    // and health checks are inside the hub's network policy and need no user.
-    if (path.startsWith("/render/")
-        || path.startsWith("/admission/")
-        || path.startsWith("/q/")
-        || path.startsWith("/clusters/v1/")) {
+    if (exempt(ctx.getUriInfo().getPath())) {
       return;
     }
     Caller caller =
@@ -53,6 +47,19 @@ public class ModuleApiFilter implements ContainerRequestFilter {
       return;
     }
     ctx.setProperty(CALLER, caller);
+  }
+
+  /**
+   * Render hooks (core), admission and conversion webhooks (the API server), provider APIs (the
+   * clusters module) and health checks are inside the hub's network policy and need no user.
+   */
+  static boolean exempt(String path) {
+    String p = path.startsWith("/") ? path : "/" + path;
+    return p.startsWith("/render/")
+        || p.startsWith("/admission/")
+        || p.equals("/convert")
+        || p.startsWith("/q/")
+        || p.startsWith("/clusters/v1/");
   }
 
   /** CLI users send their hub bearer token (the API server's proxy drops Authorization). */
