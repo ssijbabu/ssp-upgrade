@@ -32,7 +32,7 @@ final class ReleaseTestData {
   }
 
   static ClusterTrait autoscaler() {
-    ClusterTrait t = fixture("fixtures/platform/traits/autoscaler.yaml", ClusterTrait.class);
+    ClusterTrait t = fixture("template/src/test/fixtures/autoscaler.yaml", ClusterTrait.class);
     t.getMetadata().setGeneration(1L);
     return t;
   }
@@ -76,7 +76,7 @@ final class ReleaseTestData {
                 apiVersion: ssp.io/v1alpha1
                 kind: Environment
                 metadata: {name: dv}
-                spec: {stack: np, gateway: {name: gw, namespace: gw, host: dv.local}}
+                spec: {stack: np}
                 """,
                 Environment.class))
         .create();

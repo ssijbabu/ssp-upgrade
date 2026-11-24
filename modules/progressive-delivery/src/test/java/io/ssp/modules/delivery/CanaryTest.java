@@ -1,7 +1,5 @@
 package io.ssp.modules.delivery;
 
-import io.ssp.template.*;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -11,8 +9,15 @@ import org.junit.jupiter.api.Test;
 
 class CanaryTest {
 
+  static final com.fasterxml.jackson.databind.ObjectMapper YAML =
+      new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
+
   static ObjectNode obj(String yaml) {
-    return (ObjectNode) Yaml.read(yaml);
+    try {
+      return (ObjectNode) YAML.readTree(yaml);
+    } catch (java.io.IOException e) {
+      throw new IllegalArgumentException(e);
+    }
   }
 
   @Test

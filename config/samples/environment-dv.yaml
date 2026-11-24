@@ -1,8 +1,20 @@
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: Environment
 metadata:
   name: dv
 spec:
   stack: np
   production: false
-  gateway: {name: ssp-gateway, namespace: ssp-gateway, host: dv.ssp.local}
+---
+apiVersion: networking.ssp.io/v1
+kind: EnvironmentGateway
+metadata:
+  name: dv
+spec:
+  targetRef:
+    kind: Environment
+    name: dv
+  gateway:
+    name: ssp-gateway
+    namespace: ssp-gateway
+    host: dv.ssp.local

@@ -1,7 +1,7 @@
 # Renders each application's namespace on each cluster it may run on. SSP adds the Namespace
 # itself (with Pod Security labels) and the executor ServiceAccount ssp-app-<application>; this
 # type adds what the application may do there.
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: ApplicationType
 metadata:
   name: standard

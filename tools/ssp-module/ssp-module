@@ -53,6 +53,13 @@ def expand(pkg, patterns):
 
 def verify(pkg):
     """Problems with a package, as a list of strings (empty: fine)."""
+    try:
+        return _verify(pkg)
+    except yaml.YAMLError as e:
+        return [f'invalid YAML: {e}'.replace('\n', ' ')]
+
+
+def _verify(pkg):
     problems = []
     try:
         d = load(pkg)

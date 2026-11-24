@@ -31,14 +31,8 @@ spec:
         title: Rebuild policy for ${{ parameters.environment }}
         kustomize: true
         path: rebuild-policies/${{ parameters.environment }}.yaml
-        content: |
-          apiVersion: supplychain.ssp.io/v1
-          kind: RebuildPolicy
-          metadata:
-            name: ${{ parameters.environment }}
-          spec:
-            targetRef: {kind: Environment, name: ${{ parameters.environment }}}
-${{ parameters.body | dump }}
+        # The policy file: its targetRef, then the settings from the form (indented under spec).
+        content: "apiVersion: supplychain.ssp.io/v1\nkind: RebuildPolicy\nmetadata:\n  name: ${{ parameters.environment }}\nspec:\n  targetRef: {kind: Environment, name: ${{ parameters.environment }}}\n${{ parameters.body }}\n"
   output:
     links:
       - title: Pull request

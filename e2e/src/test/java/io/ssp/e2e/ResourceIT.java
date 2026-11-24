@@ -124,7 +124,7 @@ class ResourceIT {
         APP,
         "deploy/resources/orders-db.yaml",
         """
-        apiVersion: ssp.io/v1alpha1
+        apiVersion: resources.ssp.io/v1beta2
         kind: Resource
         metadata: {name: orders-db}
         spec: {type: postgres, environment: dv, parameters: {database: orders}}

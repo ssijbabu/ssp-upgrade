@@ -1,5 +1,5 @@
 # A patch-only trait: adds an annotation to the Deployment (used in tests of trait patches).
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: ClusterTrait
 metadata:
   name: set-replicas-annotation

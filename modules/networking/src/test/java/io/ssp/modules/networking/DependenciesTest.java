@@ -6,6 +6,7 @@ import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.ComponentReleaseSpec;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.api.v1alpha1.ReleaseBindingStatus;
+import io.ssp.sdk.Extensions;
 import io.ssp.api.v1alpha1.WorkloadSpec;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -23,18 +24,17 @@ class DependenciesTest {
     r.getSpec().workload.endpoints.put("api", ep);
     ReleaseBinding b = new ReleaseBinding();
     b.setStatus(new ReleaseBindingStatus());
+    Sections.Status st = new Sections.Status();
     for (int i = 0; i < visibilityUrls.length; i += 2) {
-      b.getStatus()
-          .endpoints
-          .add(
-              new ReleaseBindingStatus.EndpointAddress(
-                  "api", visibilityUrls[i], "HTTP", visibilityUrls[i + 1]));
+      st.endpoints.add(new Sections.Address("api", visibilityUrls[i], "HTTP", visibilityUrls[i + 1]));
     }
+    // The networking module's report on the target binding (status.extensions.networking).
+    Extensions.set(b.getStatus().extensions, Sections.MODULE, st);
     return new Dependencies.Target(b, r);
   }
 
-  static WorkloadSpec.Dependency dep(String application, String component) {
-    WorkloadSpec.Dependency d = new WorkloadSpec.Dependency();
+  static Sections.Dependency dep(String application, String component) {
+    Sections.Dependency d = new Sections.Dependency();
     d.application = application;
     d.component = component;
     d.endpoint = "api";
@@ -91,25 +91,5 @@ class DependenciesTest {
     var c =
         Dependencies.resolve("shop", List.of(dep(null, "orders")), (a, comp) -> null).getFirst();
     assertThat(c.state).isEqualTo("Pending");
-  }
-
-  @Test
-  void resolvedAddressesBecomeEnvironmentVariables() {
-    ComponentRelease r = new ComponentRelease();
-    r.setSpec(new ComponentReleaseSpec());
-    r.getSpec().workload = new WorkloadSpec();
-    r.getSpec().workload.container = new WorkloadSpec.Container();
-    r.getSpec().workload.container.env.add(new WorkloadSpec.EnvVar("ORDERS_API_URL", "stale"));
-    ReleaseBindingStatus.Connection c = new ReleaseBindingStatus.Connection();
-    c.state = "Resolved";
-    c.envName = "ORDERS_API_URL";
-    c.url = "http://orders";
-    ComponentRelease out = ReleaseBindingReconciler.withConnections(r, List.of(c));
-    assertThat(out.getSpec().workload.container.env)
-        .extracting(e -> e.name + "=" + e.value)
-        .containsExactly("ORDERS_API_URL=http://orders");
-    assertThat(r.getSpec().workload.container.env.getFirst().value)
-        .as("original unchanged")
-        .isEqualTo("stale");
   }
 }

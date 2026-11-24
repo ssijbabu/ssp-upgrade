@@ -10,7 +10,6 @@ import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.ssp.modules.clusters.api.ClusterType;
 import io.ssp.modules.clusters.api.ClusterTypeSpec;
 import io.ssp.modules.clusters.api.Provider;
-import io.ssp.core.Fixtures;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

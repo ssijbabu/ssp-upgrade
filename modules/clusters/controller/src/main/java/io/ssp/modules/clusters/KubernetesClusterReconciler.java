@@ -123,6 +123,11 @@ import org.jboss.logging.Logger;
 public class KubernetesClusterReconciler
     implements Reconciler<KubernetesCluster>, Cleaner<KubernetesCluster> {
 
+  static {
+    // Cluster API kinds are written by explicit resource definition, not API discovery.
+    Apply.resolver(io.ssp.modules.clusters.api.CapiObjects::contextFor);
+  }
+
   static final String FIELD_MANAGER = "ssp-cluster-controller";
   static final String CAPI_EVENTS = "capi-clusters";
   static final GroupVersionKind CAPI_CLUSTER =

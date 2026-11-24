@@ -27,9 +27,13 @@ class ReleaseCommandsTest {
     ComponentReleaseSpec s = new ComponentReleaseSpec();
     s.component = "api";
     s.sourceCommit = "0123456789abcdef0123456789abcdef01234567";
-    s.build = new ComponentSpec.Build();
-    s.build.template = "dockerfile";
-    s.build.path = "services/api";
+    // The build module's section, frozen with the release (v1beta2).
+    s.extensions.put(
+        "build",
+        io.fabric8.kubernetes.client.utils.Serialization.jsonMapper()
+            .createObjectNode()
+            .put("template", "dockerfile")
+            .put("path", "services/api"));
     s.workload = new WorkloadSpec();
     s.workload.container = new WorkloadSpec.Container();
     s.workload.container.image = "localhost:5000/checkout/api@sha256:abc";
@@ -72,12 +76,13 @@ class ReleaseCommandsTest {
   void aResourceIsExportedForProductionAndRetained() {
     assertThat(ReleaseCommands.resourceName("orders-db-te", "te", "pr")).isEqualTo("orders-db-pr");
     assertThat(ReleaseCommands.resourceName("orders-db", "te", "pr")).isEqualTo("orders-db-pr");
-    io.ssp.modules.resources.api.Resource r = new io.ssp.modules.resources.api.Resource();
+    // Resources are the resources module's kind; the CLI reads them as generic objects.
+    var r = new io.fabric8.kubernetes.api.model.GenericKubernetesResource();
+    r.setApiVersion("resources.ssp.io/v1beta2");
+    r.setKind("Resource");
     r.setMetadata(
         new ObjectMetaBuilder().withName("orders-db-te").withNamespace("app-checkout").build());
-    r.setSpec(new io.ssp.modules.resources.api.ResourceSpec());
-    r.getSpec().type = "postgres";
-    r.getSpec().environment = "te";
+    r.setAdditionalProperty("spec", Map.of("type", "postgres", "environment", "te"));
     String yaml =
         ReleaseCommands.exportedResource(r, "orders-db-pr", "app-checkout", "pr").replace("\"", "");
     assertThat(yaml)

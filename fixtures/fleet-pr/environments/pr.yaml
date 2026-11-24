@@ -1,19 +1,48 @@
-# Production (plan week 12). Images are rebuilt here from each release's commit; new releases roll
-# out only inside a change window (Operators set them; a merge outside one waits as Pending).
-# The local stack opens every day, so that the end-to-end tests do not wait; a real stack has, for
-# example, days: [Tue, Wed, Thu], start: "09:00", end: "16:00", timeZone: Europe/Amsterdam.
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: Environment
 metadata:
   name: pr
 spec:
   stack: pr
   production: true
-  rebuild: true
   changeWindows:
-    - start: "00:00"
-      end: "23:59"
-      timeZone: UTC
-  gateway: {name: ssp-gateway, namespace: ssp-gateway, host: pr.ssp.local}
-  internalGateway: {name: ssp-internal-gateway, namespace: ssp-gateway, host: pr.internal.ssp.local}
-  alerting: {rules: true, incidents: true}
+  - start: 00:00
+    end: '23:59'
+    timeZone: UTC
+---
+apiVersion: networking.ssp.io/v1
+kind: EnvironmentGateway
+metadata:
+  name: pr
+spec:
+  targetRef:
+    kind: Environment
+    name: pr
+  gateway:
+    name: ssp-gateway
+    namespace: ssp-gateway
+    host: pr.ssp.local
+  internalGateway:
+    name: ssp-internal-gateway
+    namespace: ssp-gateway
+    host: pr.internal.ssp.local
+---
+apiVersion: alerts.ssp.io/v1
+kind: AlertingPolicy
+metadata:
+  name: pr
+spec:
+  targetRef:
+    kind: Environment
+    name: pr
+  rules: true
+  incidents: true
+---
+apiVersion: supplychain.ssp.io/v1
+kind: RebuildPolicy
+metadata:
+  name: pr
+spec:
+  targetRef:
+    kind: Environment
+    name: pr

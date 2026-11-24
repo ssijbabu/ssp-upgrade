@@ -1,7 +1,7 @@
 # Adapted from OpenChoreo's samples/getting-started/component-types/service.yaml (ClusterComponentType
 # "service"): same shape and expression syntax, SSP group, without builds, secrets and dependencies
 # (later plan weeks).
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: ClusterComponentType
 metadata:
   name: web-service

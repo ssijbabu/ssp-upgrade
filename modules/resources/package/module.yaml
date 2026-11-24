@@ -33,3 +33,8 @@ spec:
     blockWhile:
       - {group: resources.ssp.io, version: v1beta2, resource: resources}
     keep: [resources.resources.ssp.io]
+  privileged:
+    - reason: Delivers resources to the clusters of their environment through OCM.
+      apiGroups: [cluster.open-cluster-management.io, work.open-cluster-management.io]
+      resources: [placements, placementdecisions, manifestworkreplicasets, manifestworks]
+      verbs: ["*"]

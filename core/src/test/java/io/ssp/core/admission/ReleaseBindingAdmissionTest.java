@@ -28,7 +28,7 @@ class ReleaseBindingAdmissionTest {
             ClusterComponentType.class);
     ClusterTrait autoscaler =
         Serialization.unmarshal(
-            Files.readString(Path.of("../fixtures/platform/traits/autoscaler.yaml")),
+            Files.readString(Path.of("../template/src/test/fixtures/autoscaler.yaml")),
             ClusterTrait.class);
     Component c =
         Serialization.unmarshal(

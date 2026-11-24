@@ -40,7 +40,7 @@ class ClusterProvisioningIT {
 
   private static String request(String size, String version) {
     return """
-    apiVersion: ssp.io/v1alpha1
+    apiVersion: clusters.ssp.io/v1beta2
     kind: KubernetesCluster
     metadata:
       name: e2e-dv

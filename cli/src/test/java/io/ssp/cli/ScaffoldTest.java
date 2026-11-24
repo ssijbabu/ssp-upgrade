@@ -26,7 +26,7 @@ class ScaffoldTest {
     ClusterComponentType type =
         fixture("fixtures/platform/component-types/web-service.yaml", ClusterComponentType.class);
     ClusterTraitSpec autoscaler =
-        fixture("fixtures/platform/traits/autoscaler.yaml", ClusterTrait.class).getSpec();
+        fixture("template/src/test/fixtures/autoscaler.yaml", ClusterTrait.class).getSpec();
 
     String yaml =
         Scaffold.component(

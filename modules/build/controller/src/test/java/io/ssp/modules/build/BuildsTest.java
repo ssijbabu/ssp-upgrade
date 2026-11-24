@@ -43,9 +43,9 @@ class BuildsTest {
   static Builds.Input input(String params) throws Exception {
     BuildTemplate t =
         Serialization.unmarshal(
-            Files.readString(Path.of("../fixtures/platform/build-templates/dockerfile.yaml")),
+            Files.readString(Path.of("../package/platform/build-templates/dockerfile.yaml")),
             BuildTemplate.class);
-    ComponentSpec.Build b = new ComponentSpec.Build();
+    io.ssp.modules.build.api.BuildSpec b = new io.ssp.modules.build.api.BuildSpec();
     b.template = "dockerfile";
     b.path = "services/api";
     b.parameters = params == null ? null : Serialization.unmarshal(params, JsonNode.class);

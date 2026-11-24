@@ -64,14 +64,9 @@ class LargeInputPropertiesTest {
             base.parameters(),
             List.of(),
             w,
-            base.gateway(),
-            null,
-            base.endpointTypes(),
-            base.internalGateway());
+            null);
     try {
       List<ObjectNode> out = renderer.render(in, Budget.defaults());
-      assertThat(out.stream().filter(o -> o.path("kind").asText().equals("HTTPRoute")).count())
-          .isEqualTo(external);
       assertThat(ComponentRendererTest.find(out, "Service").at("/spec/ports").size())
           .isEqualTo(endpoints);
     } catch (TemplateException expected) {

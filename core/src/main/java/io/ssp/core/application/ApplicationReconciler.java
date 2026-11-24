@@ -116,6 +116,11 @@ import org.jboss.logging.Logger;
     unit = java.util.concurrent.TimeUnit.SECONDS)
 public class ApplicationReconciler implements Reconciler<Application>, Cleaner<Application> {
 
+  static {
+    // Flux kinds are written by explicit resource definition, not API discovery.
+    io.ssp.sdk.Apply.resolver(FluxObjects::contextFor);
+  }
+
   static final String FIELD_MANAGER = "ssp-application-controller";
   static final Duration RECHECK_WHILE_CHANGING = Duration.ofSeconds(20);
   static final Duration RECHECK_WHEN_STABLE = Duration.ofMinutes(10);

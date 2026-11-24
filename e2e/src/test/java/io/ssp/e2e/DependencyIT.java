@@ -6,7 +6,6 @@ import static org.awaitility.Awaitility.await;
 import io.fabric8.kubernetes.api.model.EnvVar;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.ssp.api.v1alpha1.ReleaseBinding;
-import io.ssp.api.v1alpha1.ReleaseBindingStatus;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
@@ -120,14 +119,13 @@ class DependencyIT {
     client.close();
   }
 
-  static List<ReleaseBindingStatus.Connection> connections() {
-    return client
-        .resources(ReleaseBinding.class)
-        .inNamespace(NS)
-        .withName("shop-dv")
-        .get()
-        .getStatus()
-        .connections;
+  static List<io.ssp.modules.networking.Sections.Connection> connections() {
+    var st =
+        io.ssp.sdk.Extensions.get(
+            client.resources(ReleaseBinding.class).inNamespace(NS).withName("shop-dv").get().getStatus().extensions,
+            "networking",
+            io.ssp.modules.networking.Sections.Status.class);
+    return st == null ? List.of() : st.connections;
   }
 
   @Test

@@ -57,7 +57,7 @@ class ClusterRequestSmokeIT {
         "fleet-np",
         FILE,
         """
-        apiVersion: ssp.io/v1alpha1
+        apiVersion: clusters.ssp.io/v1beta2
         kind: KubernetesCluster
         metadata:
           name: e2e-dv-smoke

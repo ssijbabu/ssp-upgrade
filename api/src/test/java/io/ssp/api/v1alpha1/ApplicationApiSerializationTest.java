@@ -42,10 +42,14 @@ class ApplicationApiSerializationTest {
 
   @Test
   void environmentAndPromotionPath() throws IOException {
-    Environment dv = read("config/samples/environment-dv.yaml", Environment.class);
+    Environment dv =
+        Serialization.unmarshal(doc("config/samples/environment-dv.yaml", 0), Environment.class);
     assertThat(dv.getSpec().stack).isEqualTo("np");
     assertThat(dv.getSpec().production).isFalse();
-    assertThat(dv.getSpec().gateway.host).isEqualTo("dv.ssp.local");
+    // The gateway is the networking module's policy in v1beta2, next to the environment.
+    assertThat(doc("config/samples/environment-dv.yaml", 1))
+        .contains("kind: EnvironmentGateway")
+        .contains("host: dv.ssp.local");
 
     PromotionPath path = read("config/samples/promotionpath-dv-te.yaml", PromotionPath.class);
     assertThat(path.getSpec().source).isEqualTo("dv");
@@ -62,11 +66,6 @@ class ApplicationApiSerializationTest {
         .containsExactly("deployment", "files", "service");
     assertThat(type.getSpec().resources.getFirst().template.at("/spec/replicas").asText())
         .isEqualTo("${environmentConfigs.replicas}");
-    // Routes come from the endpoint types since plan week 17.
-    ClusterEndpointType http =
-        read("fixtures/platform/endpoint-types/http.yaml", ClusterEndpointType.class);
-    assertThat(http.getSpec().visibilities)
-        .containsOnlyKeys("project", "namespace", "internal", "external");
     assertThat(
             type.getSpec()
                 .environmentConfigs
@@ -78,7 +77,7 @@ class ApplicationApiSerializationTest {
 
   @Test
   void traitWithCreatesAndPatches() throws IOException {
-    ClusterTrait trait = read("fixtures/platform/traits/autoscaler.yaml", ClusterTrait.class);
+    ClusterTrait trait = read("template/src/test/fixtures/autoscaler.yaml", ClusterTrait.class);
     assertThat(trait.getSpec().creates).hasSize(1);
     assertThat(trait.getSpec().patches.getFirst().target.kind).isEqualTo("Deployment");
     assertThat(trait.getSpec().patches.getFirst().operations.getFirst().op).isEqualTo("remove");

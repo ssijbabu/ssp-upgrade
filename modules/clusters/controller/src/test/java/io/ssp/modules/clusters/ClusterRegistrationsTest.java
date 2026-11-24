@@ -1,4 +1,4 @@
-package io.ssp.core.registration;
+package io.ssp.modules.clusters;
 
 import io.ssp.modules.clusters.RegistrationStatus;
 import io.ssp.sdk.ApplicationPlacements;
@@ -10,12 +10,11 @@ import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.rbac.Role;
 import io.fabric8.kubernetes.api.model.rbac.RoleBinding;
 import io.fabric8.kubernetes.client.utils.Serialization;
-import io.ssp.core.Fixtures;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class OcmObjectsTest {
+class ClusterRegistrationsTest {
 
   @Test
   void clusterSetsFollowTeamSharedAndPlatform() {

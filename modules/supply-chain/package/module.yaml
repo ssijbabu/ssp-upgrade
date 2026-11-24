@@ -35,3 +35,8 @@ spec:
   uninstall:
     blockWhile:
       - {group: supplychain.ssp.io, version: v1, resource: rebuildpolicies}
+  privileged:
+    - reason: Starts rebuilds as BuildRuns of the build module.
+      apiGroups: [build.ssp.io]
+      resources: [buildruns]
+      verbs: [get, list, watch, create]

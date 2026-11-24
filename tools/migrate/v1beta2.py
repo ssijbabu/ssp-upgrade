@@ -12,6 +12,7 @@ files in one format so that examples, forms and diffs match what the hub stores.
 import argparse
 import copy
 import os
+import re
 import sys
 
 import yaml
@@ -28,6 +29,8 @@ GROUP_MOVES = {
     'ClusterEndpointType': 'networking.ssp.io/v1beta2',
     'Resource': 'resources.ssp.io/v1beta2', 'ClusterResourceType': 'resources.ssp.io/v1beta2',
 }
+# The module framework kinds have their own version (ssp.io/v1alpha1) and do not move.
+FRAMEWORK = {'Module', 'ModuleDefinition', 'ModuleTrust', 'ExtensionSchema', 'RenderHook', 'NoticeSource'}
 POLICIES = {
     'gateway': ('networking.ssp.io/v1', 'EnvironmentGateway'),
     'internalGateway': ('networking.ssp.io/v1', 'EnvironmentGateway'),
@@ -42,8 +45,12 @@ def migrate(doc):
     if not isinstance(doc, dict) or not str(doc.get('apiVersion', '')).startswith('ssp.io/'):
         return doc, extra
     kind = doc.get('kind')
+    if kind in FRAMEWORK:
+        return doc, extra
     if kind in GROUP_MOVES:
         doc['apiVersion'] = GROUP_MOVES[kind]
+        return doc, extra
+    if str(doc.get('apiVersion')) == 'ssp.io/v1beta2':
         return doc, extra
     doc['apiVersion'] = 'ssp.io/v1beta2'
     spec = doc.get('spec') or {}
@@ -99,7 +106,23 @@ def main():
                 out.append(m)
                 extras += extra
             text = yaml.safe_dump_all(out + extras, sort_keys=False)
-            if text != before:
+            # Only files whose content changes are written. When only apiVersion changes, the
+            # line is edited in place so comments stay; otherwise the file is rewritten.
+            def without_version(ds):
+                return [{k: v for k, v in d.items() if k != 'apiVersion'} if isinstance(d, dict) else d for d in ds]
+            if not extras and without_version(out) == without_version(docs) and out != docs:
+                raw = open(path).read()
+                for old, new in zip(docs, out):
+                    if isinstance(old, dict) and old.get('apiVersion') != new.get('apiVersion'):
+                        raw = re.sub(r'(?m)^apiVersion:\s*' + re.escape(str(old['apiVersion'])) + r'\s*$',
+                                     'apiVersion: ' + new['apiVersion'], raw, count=1)
+                changed += 1
+                print(('would update ' if a.dry_run else 'updated ') + os.path.relpath(path, a.checkout))
+                if not a.dry_run:
+                    with open(path, 'w') as fh:
+                        fh.write(raw)
+                continue
+            if out + extras != docs:
                 changed += 1
                 print(('would rewrite ' if a.dry_run else 'rewrote ') + os.path.relpath(path, a.checkout))
                 if not a.dry_run:

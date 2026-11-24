@@ -1,5 +1,5 @@
 # dv follows the component's latest release: every merge to main deploys.
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: ReleaseBinding
 metadata:
   name: checkout-api-dv

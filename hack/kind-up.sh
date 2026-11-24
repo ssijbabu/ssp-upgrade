@@ -83,6 +83,8 @@ if $deploy_ssp; then
   # wait for it and for every enabled module, so the end-to-end tests can start right away.
   log "Waiting for Flux to apply the platform repository"
   hub wait -n flux-system kustomization/platform --for=condition=Ready --timeout=10m >/dev/null
+  # The production hub's Flux sources (platform, fleet-pr, releases-pr): a hub bootstrap step.
+  [[ $STACK == pr ]] && "$ROOT/hack/pr-stack.sh"
   log "Waiting for the modules"
   hub wait module --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m >/dev/null || \
     warn "not every module is Ready: kubectl get modules"

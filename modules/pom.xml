@@ -15,10 +15,10 @@
   <description>First-party SSP modules (ADR-010). Each Quarkus module is one image and one chart; module APIs that other modules use are separate jars.</description>
   <modules>
     <module>clusters/api</module>
-    <module>clusters/controller</module>
     <module>clusters-local</module>
-    <module>clusters-aks</module>
+    <module>clusters/controller</module>
     <module>clusters-vks</module>
+    <module>clusters-aks</module>
     <module>build/api</module>
     <module>build/controller</module>
     <module>supply-chain</module>

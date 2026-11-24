@@ -1,10 +1,35 @@
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: Environment
 metadata:
   name: te
 spec:
   stack: np
   production: false
-  gateway: {name: ssp-gateway, namespace: ssp-gateway, host: te.ssp.local}
-  internalGateway: {name: ssp-internal-gateway, namespace: ssp-gateway, host: te.internal.ssp.local}
-  alerting: {rules: true, incidents: true}
+---
+apiVersion: networking.ssp.io/v1
+kind: EnvironmentGateway
+metadata:
+  name: te
+spec:
+  targetRef:
+    kind: Environment
+    name: te
+  gateway:
+    name: ssp-gateway
+    namespace: ssp-gateway
+    host: te.ssp.local
+  internalGateway:
+    name: ssp-internal-gateway
+    namespace: ssp-gateway
+    host: te.internal.ssp.local
+---
+apiVersion: alerts.ssp.io/v1
+kind: AlertingPolicy
+metadata:
+  name: te
+spec:
+  targetRef:
+    kind: Environment
+    name: te
+  rules: true
+  incidents: true

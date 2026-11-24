@@ -7,7 +7,6 @@ import io.fabric8.kubernetes.client.utils.Serialization;
 import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.ObjectRef;
 import io.ssp.api.v1alpha1.Phase;
-import io.ssp.core.Fixtures;
 import io.ssp.modules.clusters.api.CapiClusterStatus;
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: PromotionPath
 metadata:
   name: dv-to-te

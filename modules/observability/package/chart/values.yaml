@@ -18,3 +18,11 @@ rbac:
     []
 stores:
   mode: bundled
+# Values of the @KEY@ placeholders in files/ (from hack/versions.env).
+placeholders:
+  OTEL_COLLECTOR_VERSION: "0.165.0"
+  PROMETHEUS_VERSION: "v3.15.1"
+  LOKI_VERSION: "3.7.10"
+  ALERTMANAGER_VERSION: "v0.29.0"
+  HTTP_ECHO_VERSION: "36"
+  OTLP_NODE_PORT: "30431"

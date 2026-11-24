@@ -4,7 +4,6 @@ import io.ssp.sdk.SemVer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.ssp.core.Fixtures;
 import org.junit.jupiter.api.Test;
 
 class ClusterRequestRulesTest {

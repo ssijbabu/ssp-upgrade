@@ -129,7 +129,11 @@ class EndpointIT {
   void theBindingReportsEachEndpointsAddress() {
     ReleaseBinding b =
         client.resources(ReleaseBinding.class).inNamespace(NS).withName("web-dv").get();
-    assertThat(b.getStatus().endpoints)
+    // Addresses are the networking module's report on the binding (status.extensions.networking).
+    io.ssp.modules.networking.Sections.Status st =
+        io.ssp.sdk.Extensions.get(
+            b.getStatus().extensions, "networking", io.ssp.modules.networking.Sections.Status.class);
+    assertThat(st.endpoints)
         .extracting(a -> a.visibility + " " + a.url)
         .containsExactlyInAnyOrder(
             "project http://web." + APP + ".svc.cluster.local:8080/",

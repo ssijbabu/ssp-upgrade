@@ -34,10 +34,13 @@ def check(name, ok, detail=''):
 
 
 def load_tool():
+    import importlib.machinery
     import importlib.util
-    spec = importlib.util.spec_from_file_location('ssp_module', os.path.join(HERE, '..', 'ssp-module', 'ssp-module'))
+    path = os.path.join(HERE, '..', 'ssp-module', 'ssp-module')
+    loader = importlib.machinery.SourceFileLoader('ssp_module', path)  # no .py extension
+    spec = importlib.util.spec_from_loader('ssp_module', loader)
     mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    loader.exec_module(mod)
     return mod
 
 

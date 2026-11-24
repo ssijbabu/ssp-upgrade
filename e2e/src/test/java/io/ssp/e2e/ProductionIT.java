@@ -142,15 +142,15 @@ class ProductionIT {
               pr.resources(ComponentRelease.class).inNamespace(NS).withName(release).get();
           assertThat(r.getMetadata().getAnnotations()).containsEntry("ssp.io/exported-from", "np");
           ReleaseBinding b = binding(pr, "pr");
-          assertThat(b.getStatus().rebuild.phase).isEqualTo("Succeeded");
-          assertThat(b.getStatus().rebuild.image).contains("@sha256:");
+          assertThat(rebuild(b).path("phase").asText()).isEqualTo("Succeeded");
+          assertThat(rebuild(b).path("image").asText()).contains("@sha256:");
           assertThat(Conditions.isTrue(b.getStatus().conditions, Conditions.READY)).isTrue();
           assertThat(b.getStatus().release).isEqualTo(release);
         });
     ReleaseBinding b = binding(pr, "pr");
     System.out.printf(
         "ProductionIT: %s rebuilt as %s (same digest as non-production: %s)%n",
-        release, b.getStatus().rebuild.image, b.getStatus().rebuild.reproducible);
+        release, rebuild(b).path("image").asText(), rebuild(b).path("reproducible").asText());
   }
 
   @Test
@@ -312,5 +312,13 @@ class ProductionIT {
           String.join(" ", cmd.subList(0, Math.min(3, cmd.size()))) + " failed: " + out);
     }
     return out;
+  }
+
+  /** The supply-chain module's report on a binding (status.extensions.supply-chain.rebuild). */
+  static com.fasterxml.jackson.databind.JsonNode rebuild(ReleaseBinding b) {
+    var section = b.getStatus().extensions.get("supply-chain");
+    return section == null
+        ? com.fasterxml.jackson.databind.node.MissingNode.getInstance()
+        : section.path("rebuild");
   }
 }

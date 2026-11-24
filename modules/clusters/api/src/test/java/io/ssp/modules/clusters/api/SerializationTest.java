@@ -1,9 +1,10 @@
-package io.ssp.api.v1alpha1;
+package io.ssp.modules.clusters.api;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.client.utils.Serialization;
+import io.ssp.api.v1alpha1.*;
 import org.junit.jupiter.api.Test;
 
 class SerializationTest {
@@ -12,7 +13,7 @@ class SerializationTest {
   void clusterTypeReadsProviderInLowerCase() {
     String yaml =
         """
-        apiVersion: ssp.io/v1alpha1
+        apiVersion: clusters.ssp.io/v1beta2
         kind: ClusterType
         metadata:
           name: local-small
@@ -43,7 +44,7 @@ class SerializationTest {
   void kubernetesClusterDefaultsStackAndSize() {
     String yaml =
         """
-        apiVersion: ssp.io/v1alpha1
+        apiVersion: clusters.ssp.io/v1beta2
         kind: KubernetesCluster
         metadata:
           name: payments-dv

@@ -8,7 +8,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.ssp.api.v1alpha1.ClusterComponentType;
 import io.ssp.api.v1alpha1.ClusterTrait;
 import io.ssp.api.v1alpha1.ClusterTraitSpec;
-import io.ssp.api.v1alpha1.EnvironmentSpec;
 import io.ssp.api.v1alpha1.ReleaseBindingSpec;
 import io.ssp.api.v1alpha1.TraitInstance;
 import io.ssp.api.v1alpha1.WorkloadSpec;
@@ -24,17 +23,9 @@ class ComponentRendererTest {
   static final Map<String, ClusterTraitSpec> TRAITS =
       Map.of(
           "autoscaler",
-          Yaml.file("fixtures/platform/traits/autoscaler.yaml", ClusterTrait.class).getSpec(),
+          Yaml.file("template/src/test/fixtures/autoscaler.yaml", ClusterTrait.class).getSpec(),
           "set-replicas-annotation",
           Yaml.file("fixtures/platform/traits/set-replicas-annotation.yaml", ClusterTrait.class)
-              .getSpec());
-
-  static final Map<String, io.ssp.modules.networking.api.ClusterEndpointTypeSpec> ENDPOINT_TYPES =
-      Map.of(
-          "http",
-          Yaml.file(
-                  "fixtures/platform/endpoint-types/http.yaml",
-                  io.ssp.modules.networking.api.ClusterEndpointType.class)
               .getSpec());
 
   static WorkloadSpec workload() {
@@ -52,14 +43,6 @@ class ComponentRendererTest {
         WorkloadSpec.class);
   }
 
-  static EnvironmentSpec.Gateway gateway() {
-    EnvironmentSpec.Gateway g = new EnvironmentSpec.Gateway();
-    g.name = "ssp-gateway";
-    g.namespace = "ssp-gateway";
-    g.host = "dv.ssp.local";
-    return g;
-  }
-
   static ComponentRenderer.Input input(
       List<TraitInstance> traits, ReleaseBindingSpec.Overrides overrides) {
     return new ComponentRenderer.Input(
@@ -72,18 +55,7 @@ class ComponentRendererTest {
         Yaml.read("port: 8080"),
         traits,
         workload(),
-        gateway(),
-        overrides,
-        ENDPOINT_TYPES,
-        internalGateway());
-  }
-
-  static EnvironmentSpec.Gateway internalGateway() {
-    EnvironmentSpec.Gateway g = new EnvironmentSpec.Gateway();
-    g.name = "ssp-internal-gateway";
-    g.namespace = "ssp-gateway";
-    g.host = "dv.internal.ssp.local";
-    return g;
+        overrides);
   }
 
   static TraitInstance trait(String name, String params) {
@@ -104,7 +76,8 @@ class ComponentRendererTest {
     List<ObjectNode> out = renderer.render(input(List.of(), null), Budget.defaults());
     assertThat(out)
         .extracting(o -> o.get("kind").asText())
-        .containsExactly("Deployment", "Service", "NetworkPolicy", "HTTPRoute", "NetworkPolicy");
+        // Endpoint exposure (routes, network policies per visibility) is the networking module's.
+        .containsExactly("Deployment", "Service");
 
     JsonNode d = find(out, "Deployment");
     assertThat(d.at("/metadata/namespace").asText()).isEqualTo("checkout");
@@ -116,65 +89,6 @@ class ComponentRendererTest {
         .isEqualTo("100m");
     assertThat(d.at("/spec/template/spec/containers/0").has("command")).as("omitted").isFalse();
 
-    JsonNode route = find(out, "HTTPRoute");
-    assertThat(route.at("/metadata/name").asText()).isEqualTo("checkout-api-http-ext");
-    assertThat(route.at("/spec/hostnames/0").asText())
-        .isEqualTo("checkout-checkout-api.dv.ssp.local");
-    assertThat(route.at("/spec/rules/0/backendRefs/0/port").asInt()).isEqualTo(8080);
-  }
-
-  @Test
-  void endpointsGetANetworkPolicyPerVisibilityAndAnAddress() {
-    List<ObjectNode> out = renderer.render(input(List.of(), null), Budget.defaults());
-    List<ObjectNode> policies =
-        out.stream().filter(o -> o.path("kind").asText().equals("NetworkPolicy")).toList();
-    assertThat(policies)
-        .extracting(p -> p.at("/metadata/name").asText())
-        .containsExactly("checkout-api-http-external", "checkout-api-metrics-project");
-    // project: only pods of the same namespace; external: only the gateway's namespace.
-    assertThat(policies.get(1).at("/spec/ingress/0/from/0/podSelector").isObject()).isTrue();
-    assertThat(
-            policies
-                .get(0)
-                .at(
-                    "/spec/ingress/0/from/0/namespaceSelector/matchLabels/kubernetes.io~1metadata.name")
-                .asText())
-        .isEqualTo("ssp-gateway");
-    assertThat(renderer.addresses(input(List.of(), null), Budget.defaults()))
-        .containsExactly(
-            new ComponentRenderer.Address(
-                "http", "external", "HTTP", "https://checkout-checkout-api.dv.ssp.local/"),
-            new ComponentRenderer.Address(
-                "metrics",
-                "project",
-                "HTTP",
-                "http://checkout-api.checkout.svc.cluster.local:9090/"));
-  }
-
-  @Test
-  void internalEndpointsUseTheInternalGateway() {
-    WorkloadSpec w = workload();
-    w.endpoints.get("http").visibility = List.of("internal");
-    var base = input(List.of(), null);
-    var in =
-        new ComponentRenderer.Input(
-            base.application(),
-            base.component(),
-            base.environment(),
-            base.typeName(),
-            base.type(),
-            base.traits(),
-            base.parameters(),
-            List.of(),
-            w,
-            base.gateway(),
-            null,
-            base.endpointTypes(),
-            base.internalGateway());
-    JsonNode route = find(renderer.render(in, Budget.defaults()), "HTTPRoute");
-    assertThat(route.at("/spec/parentRefs/0/name").asText()).isEqualTo("ssp-internal-gateway");
-    assertThat(route.at("/spec/hostnames/0").asText())
-        .isEqualTo("checkout-checkout-api.dv.internal.ssp.local");
   }
 
   @Test
@@ -257,7 +171,6 @@ class ComponentRendererTest {
             in.parameters(),
             in.componentTraits(),
             noEndpoints,
-            in.gateway(),
             in.overrides());
     assertThatThrownBy(() -> renderer.render(bad, Budget.defaults()))
         .hasMessage(

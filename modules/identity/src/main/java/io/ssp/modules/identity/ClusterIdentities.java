@@ -24,6 +24,11 @@ public class ClusterIdentities {
   private final Apply apply = Apply.serverSide("ssp-module-identity");
   private volatile boolean missingLogged;
 
+  static {
+    Apply.resolver(g ->
+        "ClusterStaticEntry".equals(g.getKind()) ? IdentityObjects.CLUSTER_STATIC_ENTRY_CONTEXT : null);
+  }
+
   public ClusterIdentities(
       KubernetesClient client,
       @ConfigProperty(name = "ssp.identity.trust-domain", defaultValue = "np.ssp.internal") String trustDomain) {

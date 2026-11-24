@@ -1,4 +1,4 @@
-package io.ssp.core.admission;
+package io.ssp.modules.clusters;
 
 import io.ssp.modules.clusters.api.KubernetesCluster;
 
@@ -9,7 +9,6 @@ import static org.hamcrest.Matchers.equalTo;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.kubernetes.client.WithKubernetesTestServer;
-import io.ssp.core.Fixtures;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

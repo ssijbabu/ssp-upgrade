@@ -1,0 +1,13 @@
+{{- /*
+The module's manifests (files/*.yaml), with @KEY@ placeholders replaced from .Values.placeholders
+(versions and node ports; they were sed substitutions in the hack scripts before the module layout).
+Kept as files so that text that looks like a Go template (SPIRE's agent path template) is not parsed.
+*/ -}}
+{{- range $path, $_ := .Files.Glob "files/*.yaml" }}
+{{- $text := $.Files.Get $path }}
+{{- range $k, $v := $.Values.placeholders }}
+{{- $text = replace (printf "@%s@" $k) (toString $v) $text }}
+{{- end }}
+---
+{{ $text }}
+{{- end }}

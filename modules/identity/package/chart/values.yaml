@@ -22,3 +22,13 @@ rbac:
       resources: [managedclusters]
       verbs: [get, list, watch]
 trustDomain: np.ssp.internal
+# Values of the @KEY@ placeholders in files/ (from hack/versions.env).
+placeholders:
+  SPIRE_VERSION: "1.16.0"
+  SPIRE_CONTROLLER_MANAGER_VERSION: "0.7.1"
+  FULCIO_VERSION: "v1.10.1"
+  TIMESTAMP_AUTHORITY_VERSION: "v2.2.1"
+  TRUST_DOMAIN: np.ssp.internal
+  SPIRE_NODE_PORT: "30081"
+  FULCIO_NODE_PORT: "30555"
+  TSA_NODE_PORT: "30556"

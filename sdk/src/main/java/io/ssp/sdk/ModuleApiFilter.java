@@ -28,7 +28,12 @@ public class ModuleApiFilter implements ContainerRequestFilter {
   @Override
   public void filter(ContainerRequestContext ctx) {
     String path = ctx.getUriInfo().getPath();
-    if (path.startsWith("/render/") || path.startsWith("/q/") || path.startsWith("/clusters/v1/")) {
+    // Render hooks (core), admission webhooks (the API server), provider APIs (the clusters module)
+    // and health checks are inside the hub's network policy and need no user.
+    if (path.startsWith("/render/")
+        || path.startsWith("/admission/")
+        || path.startsWith("/q/")
+        || path.startsWith("/clusters/v1/")) {
       return;
     }
     Caller caller =

@@ -6,7 +6,6 @@ import io.fabric8.kubernetes.api.model.admission.v1.AdmissionReview;
 import io.fabric8.kubernetes.client.utils.KubernetesSerialization;
 import io.ssp.modules.clusters.api.ClusterType;
 import io.ssp.modules.clusters.api.KubernetesCluster;
-import io.ssp.core.Fixtures;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

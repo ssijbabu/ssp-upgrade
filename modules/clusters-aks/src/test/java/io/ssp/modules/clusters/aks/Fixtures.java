@@ -1,4 +1,4 @@
-package io.ssp.core;
+package io.ssp.modules.clusters.aks;
 
 import io.fabric8.kubernetes.api.model.ConfigMap;
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
@@ -18,7 +18,7 @@ public final class Fixtures {
   public static ClusterType localSmall() {
     return Serialization.unmarshal(
         """
-        apiVersion: ssp.io/v1alpha1
+        apiVersion: clusters.ssp.io/v1beta2
         kind: ClusterType
         metadata:
           name: local-small

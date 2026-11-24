@@ -19,6 +19,31 @@
   <dependencies>
     <dependency>
       <groupId>io.ssp</groupId>
+      <artifactId>ssp-module-sdk</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.ssp</groupId>
+      <artifactId>ssp-clusters-api</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.ssp</groupId>
+      <artifactId>ssp-build-api</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.ssp</groupId>
+      <artifactId>ssp-module-networking</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.ssp</groupId>
+      <artifactId>ssp-module-resources</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.ssp</groupId>
       <artifactId>ssp-api</artifactId>
       <scope>test</scope>
     </dependency>

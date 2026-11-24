@@ -1,0 +1,45 @@
+package io.ssp.sdk;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class SdkTest {
+
+  @Test
+  void semverRanges() {
+    assertThat(SemverRange.satisfies("1.4.0", ">=1.2.0 <2.0.0")).isTrue();
+    assertThat(SemverRange.satisfies("2.0.0", ">=1.2.0 <2.0.0")).isFalse();
+    assertThat(SemverRange.satisfies("1.9.3", "^1.2.0")).isTrue();
+    assertThat(SemverRange.satisfies("0.3.0", "^0.2.0")).isFalse();
+    assertThat(SemverRange.satisfies("1.2.9", "~1.2.0")).isTrue();
+    assertThat(SemverRange.satisfies("1.3.0", "~1.2.0")).isFalse();
+    assertThat(SemverRange.satisfies("3.1.0", "1.x || 3.x")).isTrue();
+    assertThat(SemverRange.satisfies("1.0.0-rc.1", ">=1.0.0")).as("pre-release before release").isFalse();
+    assertThat(SemverRange.satisfies("1.0.0", "")).isTrue();
+  }
+
+  @Test
+  void signedUsersVerifyOnlyWithTheKeyAndBeforeTheyExpire() {
+    byte[] key = "k".repeat(48).getBytes(StandardCharsets.UTF_8);
+    String token = SignedUser.sign(key, "jane", List.of("sg-dev"), 1060);
+    Caller c = SignedUser.verify(token, key, 1000);
+    assertThat(c.user()).isEqualTo("jane");
+    assertThat(c.groups()).containsExactly("sg-dev");
+    assertThat(SignedUser.verify(token, key, 2000)).as("expired").isNull();
+    assertThat(SignedUser.verify(token, "x".repeat(48).getBytes(StandardCharsets.UTF_8), 1000)).as("other key").isNull();
+    String[] p = token.split("\\.");
+    assertThat(SignedUser.verify(p[0] + "." + p[1] + "x." + p[2], key, 1000)).as("tampered").isNull();
+  }
+
+  @Test
+  void conditionsCarryTheModulesGroup() {
+    var c = Conditions.of("networking.ssp.io", "Connected", true, "Resolved", null);
+    assertThat(c.type).isEqualTo("networking.ssp.io/Connected");
+    assertThat(c.status).isEqualTo("True");
+    assertThat(Conditions.owned("networking.ssp.io", c.type)).isTrue();
+    assertThat(Conditions.owned("build.ssp.io", c.type)).isFalse();
+  }
+}

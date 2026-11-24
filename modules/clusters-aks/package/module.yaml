@@ -18,3 +18,8 @@ spec:
       api: {service: ssp-clusters-aks, port: 8080, basePath: /clusters/v1}
   platform:
     kinds: [platform/**/*.yaml]
+  privileged:
+    - reason: Registers itself with the clusters module.
+      apiGroups: [clusters.ssp.io]
+      resources: [clusterproviderregistrations]
+      verbs: [get, list, create, update, patch]

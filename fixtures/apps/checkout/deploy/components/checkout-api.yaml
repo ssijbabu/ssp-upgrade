@@ -1,4 +1,4 @@
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: Component
 metadata:
   name: checkout-api
@@ -7,24 +7,28 @@ spec:
   parameters:
     port: 8080
   traits:
-    - name: autoscaler
-      parameters: {minReplicas: 1, maxReplicas: 3}
-  # Every push to main builds services/api (plan week 10); the build writes the image to the
-  # Workload below, which makes a new release that dv picks up.
-  build:
-    template: dockerfile
-    path: services/api
+  - name: autoscaler
+    parameters:
+      minReplicas: 1
+      maxReplicas: 3
+  extensions:
+    build:
+      template: dockerfile
+      path: services/api
 ---
-apiVersion: ssp.io/v1alpha1
+apiVersion: ssp.io/v1beta2
 kind: Workload
 metadata:
   name: checkout-api
 spec:
   component: checkout-api
-  # No image here: the build sets it (by digest), and Flux leaves it alone.
   container:
     env:
-      - {name: LOG_LEVEL, value: debug}
+    - name: LOG_LEVEL
+      value: debug
   endpoints:
-    # "project": reachable inside the application. External routes need the gateway add-on (plan week 17).
-    http: {type: HTTP, port: 8080, visibility: [project]}
+    http:
+      type: HTTP
+      port: 8080
+      visibility:
+      - project

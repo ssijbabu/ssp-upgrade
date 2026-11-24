@@ -19,12 +19,28 @@ public class ProviderRegistry {
 
   private final KubernetesClient client;
   private final Map<String, RemoteProvider> cache = new ConcurrentHashMap<>();
+  /** Providers given directly (tests run a provider in process instead of over HTTP). */
+  private final Map<Provider, ClusterProvider> local = new java.util.EnumMap<>(Provider.class);
 
+  @jakarta.inject.Inject
   public ProviderRegistry(KubernetesClient client) {
     this.client = client;
   }
 
+  /** A registry of in-process providers (tests). */
+  public ProviderRegistry(java.util.List<ClusterProvider> providers) {
+    this.client = null;
+    providers.forEach(p -> local.put(p.provider(), p));
+  }
+
   public ClusterProvider get(Provider provider) {
+    if (client == null) {
+      ClusterProvider p = local.get(provider);
+      if (p == null) {
+        throw new UnsupportedProviderException(provider);
+      }
+      return p;
+    }
     ClusterProviderRegistration r = registration(provider);
     if (r == null) {
       throw new UnsupportedProviderException(provider);
@@ -34,6 +50,9 @@ public class ProviderRegistry {
   }
 
   public boolean isImplemented(Provider provider) {
+    if (client == null) {
+      return local.containsKey(provider);
+    }
     return registration(provider) != null;
   }
 

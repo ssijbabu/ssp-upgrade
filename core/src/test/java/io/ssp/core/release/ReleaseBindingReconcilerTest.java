@@ -53,12 +53,18 @@ class ReleaseBindingReconcilerTest {
             return Apply.resource(c, object).createOr(NonDeletingOperation::update);
           }
         };
-    reconciler = new ReleaseBindingReconciler(client, createOrUpdate);
+    reconciler = new ReleaseBindingReconciler(client, createOrUpdate, pipeline(), new io.ssp.core.hooks.Gates(client));
     ReleaseTestData.platform(client);
     Component c = client.resource(ReleaseTestData.component()).create();
     client.resource(ReleaseTestData.workload("nginx:1")).create();
-    new ComponentReconciler(client).reconcile(c, componentContext);
+    new ComponentReconciler(client, pipeline()).reconcile(c, componentContext);
     client.resource(c).updateStatus();
+  }
+
+  /** No module is enabled in these tests: core alone (the render-hook pipeline has no hooks). */
+  private io.ssp.core.hooks.Pipeline pipeline() {
+    return new io.ssp.core.hooks.Pipeline(
+        new io.ssp.core.hooks.HookRegistry(client), new io.ssp.core.hooks.HookClient());
   }
 
   private ReleaseBinding binding(String yaml) {
@@ -259,13 +265,13 @@ class ReleaseBindingReconcilerTest {
             .withName("checkout-api")
             .get();
     client.resource(ReleaseTestData.workload("nginx:2")).update();
-    new ComponentReconciler(client).reconcile(c, componentContext);
+    new ComponentReconciler(client, pipeline()).reconcile(c, componentContext);
     assertThat(releases.list().getItems()).hasSize(2);
 
     var noEndpoints = ReleaseTestData.workload("nginx:3");
     noEndpoints.getSpec().endpoints = Map.of();
     client.resource(noEndpoints).update();
-    new ComponentReconciler(client).reconcile(c, componentContext);
+    new ComponentReconciler(client, pipeline()).reconcile(c, componentContext);
     assertThat(releases.list().getItems()).hasSize(2);
     assertThat(
             Conditions.find(c.getStatus().conditions, Conditions.RELEASED)

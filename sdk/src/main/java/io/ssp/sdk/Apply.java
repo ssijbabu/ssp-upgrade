@@ -67,10 +67,30 @@ public interface Apply {
     CONTEXTS.put(apiVersion + "/" + context.getKind(), context);
   }
 
+  /**
+   * Resolvers that modules and core add for the kinds they write (Cluster API, Flux, SPIRE), so
+   * those are addressed without API discovery, as before the split.
+   */
+  java.util.List<java.util.function.Function<GenericKubernetesResource, ResourceDefinitionContext>>
+      RESOLVERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+  static void resolver(
+      java.util.function.Function<GenericKubernetesResource, ResourceDefinitionContext> r) {
+    if (!RESOLVERS.contains(r)) {
+      RESOLVERS.add(r);
+    }
+  }
+
   static ResourceDefinitionContext contextFor(GenericKubernetesResource generic) {
     ResourceDefinitionContext ocm = OcmObjects.contextFor(generic);
     if (ocm != null) {
       return ocm;
+    }
+    for (var r : RESOLVERS) {
+      ResourceDefinitionContext c = r.apply(generic);
+      if (c != null) {
+        return c;
+      }
     }
     return CONTEXTS.get(generic.getApiVersion() + "/" + generic.getKind());
   }

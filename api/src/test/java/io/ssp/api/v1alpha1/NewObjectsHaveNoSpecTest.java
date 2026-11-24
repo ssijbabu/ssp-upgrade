@@ -25,11 +25,9 @@ class NewObjectsHaveNoSpecTest {
             ApplicationType.class,
             ClusterComponentType.class,
             ClusterTrait.class,
-            ClusterType.class,
             Component.class,
             ComponentRelease.class,
             Environment.class,
-            KubernetesCluster.class,
             PromotionPath.class,
             ReleaseBinding.class,
             Workload.class);

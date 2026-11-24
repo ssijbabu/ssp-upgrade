@@ -48,7 +48,7 @@ class ReleasesTest {
     var release = build("nginx:1", ReleaseTestData.webService());
     var before =
         new ComponentRenderer()
-            .render(Releases.renderInput(release, "checkout", "dv", null, null), Budget.defaults());
+            .render(Releases.renderInput(release, "checkout", "dv", null), Budget.defaults());
 
     ClusterComponentType changed = ReleaseTestData.webService();
     changed.getSpec().resources.getFirst().template =
@@ -65,7 +65,7 @@ class ReleasesTest {
     // The live type changed; the release keeps its own copy.
     var after =
         new ComponentRenderer()
-            .render(Releases.renderInput(release, "checkout", "dv", null, null), Budget.defaults());
+            .render(Releases.renderInput(release, "checkout", "dv", null), Budget.defaults());
     assertThat(after.toString()).isEqualTo(before.toString());
     assertThat(build("nginx:1", changed).getMetadata().getName())
         .as("a new release would use the new type")

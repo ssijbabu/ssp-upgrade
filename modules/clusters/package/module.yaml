@@ -29,6 +29,10 @@ spec:
       - {group: clusters.ssp.io, version: v1beta2, resource: kubernetesclusters}
     keep: [kubernetesclusters.clusters.ssp.io, clustertypes.clusters.ssp.io]
   privileged:
+    - reason: Applies the infrastructure objects providers render and reads add-on health and work.
+      apiGroups: [infrastructure.cluster.x-k8s.io, addon.open-cluster-management.io, work.open-cluster-management.io]
+      resources: ["*"]
+      verbs: ["*"]
     - reason: Creates Cluster API objects, OCM managed clusters and cluster sets, and the importer's access.
       apiGroups: [cluster.x-k8s.io, controlplane.cluster.x-k8s.io, bootstrap.cluster.x-k8s.io, addons.cluster.x-k8s.io, cluster.open-cluster-management.io, rbac.authorization.k8s.io]
       resources: ["*"]

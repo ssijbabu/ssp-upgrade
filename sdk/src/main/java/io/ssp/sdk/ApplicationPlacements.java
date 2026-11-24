@@ -48,7 +48,7 @@ public final class ApplicationPlacements {
   }
 
   @SuppressWarnings("unchecked")
-  static boolean selects(GenericKubernetesResource decision, String clusterName) {
+  public static boolean selects(GenericKubernetesResource decision, String clusterName) {
     Object status = decision.getAdditionalProperties().get("status");
     if (!(status instanceof Map<?, ?> s) || !(s.get("decisions") instanceof List<?> list)) {
       return false;
