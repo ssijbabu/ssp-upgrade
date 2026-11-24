@@ -16,7 +16,7 @@ import java.util.List;
 public class PromotionPathSpec {
 
   @Required
-  @Pattern(KubernetesClusterSpec.DNS_LABEL)
+  @Pattern(Constants.DNS_LABEL)
   @JsonPropertyDescription("The environment a release must be healthy in first.")
   public String source;
 

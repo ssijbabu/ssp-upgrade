@@ -3,8 +3,8 @@ package io.ssp.cli;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.client.utils.Serialization;
-import io.ssp.api.v1alpha1.ClusterType;
-import io.ssp.api.v1alpha1.KubernetesCluster;
+import io.ssp.modules.clusters.api.ClusterType;
+import io.ssp.modules.clusters.api.KubernetesCluster;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

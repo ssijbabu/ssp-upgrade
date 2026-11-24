@@ -4,7 +4,7 @@ import io.fabric8.kubernetes.api.model.ObjectMeta;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.utils.Serialization;
-import io.ssp.api.v1alpha1.BuildRun;
+import io.ssp.modules.build.api.BuildRun;
 import io.ssp.api.v1alpha1.ComponentRelease;
 import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.Constants;
@@ -193,9 +193,9 @@ public class ReleaseCommands {
     @Override
     public Integer call() throws Exception {
       String ns = Constants.APPLICATION_NAMESPACE_PREFIX + application;
-      io.ssp.api.v1alpha1.Resource r =
+      io.ssp.modules.resources.api.Resource r =
           client
-              .resources(io.ssp.api.v1alpha1.Resource.class)
+              .resources(io.ssp.modules.resources.api.Resource.class)
               .inNamespace(ns)
               .withName(resource)
               .get();
@@ -238,8 +238,8 @@ public class ReleaseCommands {
 
   /** The Resource for production: same type and parameters, the target environment, retained. */
   static String exportedResource(
-      io.ssp.api.v1alpha1.Resource r, String name, String ns, String to) {
-    io.ssp.api.v1alpha1.Resource out = new io.ssp.api.v1alpha1.Resource();
+      io.ssp.modules.resources.api.Resource r, String name, String ns, String to) {
+    io.ssp.modules.resources.api.Resource out = new io.ssp.modules.resources.api.Resource();
     out.setMetadata(
         new ObjectMetaBuilder()
             .withName(name)
@@ -251,7 +251,7 @@ public class ReleaseCommands {
                     Constants.ANNOTATION_EXPORT_SCHEMA,
                     SCHEMA))
             .build());
-    io.ssp.api.v1alpha1.ResourceSpec spec = new io.ssp.api.v1alpha1.ResourceSpec();
+    io.ssp.modules.resources.api.ResourceSpec spec = new io.ssp.modules.resources.api.ResourceSpec();
     spec.type = r.getSpec().type;
     spec.environment = to;
     spec.parameters = r.getSpec().parameters;

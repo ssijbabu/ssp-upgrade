@@ -5,7 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
-import io.ssp.api.v1alpha1.KubernetesCluster;
+import io.ssp.modules.clusters.api.KubernetesCluster;
 import io.ssp.api.v1alpha1.Phase;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterAll;

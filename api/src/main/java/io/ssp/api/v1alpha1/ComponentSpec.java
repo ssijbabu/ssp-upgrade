@@ -30,31 +30,17 @@ public class ComponentSpec {
       message = "two traits have the same instance name; set instanceName on one of them")
   public List<TraitInstance> traits = new ArrayList<>();
 
-  @JsonPropertyDescription("How to build the component's image (plan week 10).")
-  public Build build;
-
   @Default("true")
   @JsonPropertyDescription(
       "Create a ComponentRelease automatically when the component or workload changes.")
   public Boolean autoRelease = true;
 
-  /** Where the source is and which BuildTemplate builds it. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public static class Build {
-    @Required public String template;
 
-    @JsonPropertyDescription(
-        "Git URL the build cluster can read; the application's repository when omitted.")
-    public String repository;
-
-    @JsonPropertyDescription("Folder of the source in the repository (the build context).")
-    public String path;
-
-    @JsonPropertyDescription("Branch to build on every push (default main).")
-    public String branch;
-
-    @PreserveUnknownFields
-    @JsonPropertyDescription("Values for the template's parameter schema.")
-    public JsonNode parameters;
-  }
+  @io.fabric8.generator.annotation.Size(max = 32)
+  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonPropertyDescription(
+      "Settings of modules, one section per module (ADR-013), validated against the module's ExtensionSchema; a section of a module that is not enabled is refused.")
+  @io.fabric8.crd.generator.annotation.PreserveUnknownFields
+  public java.util.Map<String, com.fasterxml.jackson.databind.JsonNode> extensions =
+      new java.util.LinkedHashMap<>();
 }

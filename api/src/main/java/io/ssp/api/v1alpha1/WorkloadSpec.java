@@ -26,28 +26,6 @@ public class WorkloadSpec {
   @JsonPropertyDescription("Endpoints by name.")
   public Map<String, Endpoint> endpoints = new LinkedHashMap<>();
 
-  @Size(max = 32)
-  @JsonPropertyDescription("Endpoints of other components this workload calls (plan week 19).")
-  public List<Dependency> dependencies = new ArrayList<>();
-
-  @Size(max = 20)
-  @JsonPropertyDescription(
-      "Resources the workload uses (plan week 20): its binding waits until each is ready in the"
-          + " environment, and the outputs arrive as environment variables <envPrefix><OUTPUT>.")
-  public List<Use> uses = new ArrayList<>();
-
-  /** A Resource the workload uses. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public static class Use {
-    @Required
-    @JsonPropertyDescription("The Resource: its name, or <name>-<environment> per environment.")
-    public String resource;
-
-    @JsonPropertyDescription(
-        "Prefix of the variables, for example DB_ (default: the name in capitals and _).")
-    public String envPrefix;
-  }
-
   /** The main container. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class Container {
@@ -119,14 +97,12 @@ public class WorkloadSpec {
     public List<String> allowedCallers = new ArrayList<>();
   }
 
-  /** An endpoint of another component. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public static class Dependency {
-    public String application;
-    @Required public String component;
-    @Required public String endpoint;
 
-    @JsonPropertyDescription("Environment variable that receives the endpoint's address.")
-    public String envName;
-  }
+  @io.fabric8.generator.annotation.Size(max = 32)
+  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonPropertyDescription(
+      "Settings of modules, one section per module (ADR-013), validated against the module's ExtensionSchema; a section of a module that is not enabled is refused.")
+  @io.fabric8.crd.generator.annotation.PreserveUnknownFields
+  public java.util.Map<String, com.fasterxml.jackson.databind.JsonNode> extensions =
+      new java.util.LinkedHashMap<>();
 }

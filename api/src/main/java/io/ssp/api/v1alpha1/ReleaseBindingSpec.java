@@ -28,7 +28,7 @@ import java.util.Map;
 public class ReleaseBindingSpec {
 
   @Required
-  @Pattern(KubernetesClusterSpec.DNS_LABEL)
+  @Pattern(Constants.DNS_LABEL)
   public String environment;
 
   @Pattern("^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
@@ -44,49 +44,10 @@ public class ReleaseBindingSpec {
 
   public Rollout rollout;
 
-  @JsonPropertyDescription(
-      "Canary (plan week 18): a second release runs beside spec.release and takes canaryWeight"
-          + " percent of the traffic through the gateways. Remove it to end the canary; pin the"
-          + " canary's release to promote it.")
-  public Traffic traffic;
-
-  @io.fabric8.generator.annotation.Pattern("^[a-z0-9]([-a-z0-9]{0,18}[a-z0-9])?$")
-  @JsonPropertyDescription(
-      "Release line (plan week 21): several releases of a component in one environment, each in"
-          + " its own binding with its own line; it runs as <component>-<line>.")
-  public String line;
-
-  @JsonPropertyDescription(
-      "Adoption (plan week 21, P6): bind read-only to workloads that already run in an existing"
-          + " namespace. SSP changes nothing there; it reports their health.")
-  public Adopt adopt;
-
-  /** An existing namespace to adopt read-only. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public static class Adopt {
-    @io.fabric8.generator.annotation.Required
-    @JsonPropertyDescription("The namespace on the clusters where the workload already runs.")
-    public String namespace;
-  }
-
   @Default("Active")
   @Pattern("^(Active|Undeploy)$")
   @JsonPropertyDescription("Active runs the release; Undeploy removes it from the clusters.")
   public String state = "Active";
-
-  /** A weighted split between the binding's release and a canary release. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public static class Traffic {
-    @io.fabric8.generator.annotation.Required
-    @JsonPropertyDescription("The ComponentRelease that runs as the canary.")
-    public String canaryRelease;
-
-    @io.fabric8.generator.annotation.Required
-    @io.fabric8.generator.annotation.Min(0)
-    @io.fabric8.generator.annotation.Max(100)
-    @JsonPropertyDescription("Percent of the gateway traffic the canary takes.")
-    public Integer canaryWeight;
-  }
 
   /** Per-environment values. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -125,5 +86,40 @@ public class ReleaseBindingSpec {
 
     @JsonPropertyDescription("How long a cluster must stay healthy before the next one starts.")
     public String minSuccessTime;
+  }
+
+  @io.fabric8.generator.annotation.Size(max = 32)
+  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonPropertyDescription(
+      "Settings of modules, one section per module (ADR-013), validated against the module's ExtensionSchema; a section of a module that is not enabled is refused.")
+  @io.fabric8.crd.generator.annotation.PreserveUnknownFields
+  public java.util.Map<String, com.fasterxml.jackson.databind.JsonNode> extensions =
+      new java.util.LinkedHashMap<>();
+
+  @io.fabric8.generator.annotation.Size(max = 16)
+  @JsonPropertyDescription(
+      "Conditions that must be True before the binding is Ready (ADR-013). Core sets them from the"
+          + " gates enabled modules register; each module sets its own condition.")
+  public java.util.List<ReadinessGate> readinessGates = new java.util.ArrayList<>();
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public static class ReadinessGate {
+    @io.fabric8.generator.annotation.Required
+    @JsonPropertyDescription("Condition type, prefixed with the module's API group.")
+    public String conditionType;
+
+    @JsonPropertyDescription("The module that sets the condition.")
+    public String module;
+
+    @JsonPropertyDescription("Seconds the condition may stay unknown before the binding is Degraded.")
+    public Integer timeoutSeconds;
+
+    public ReadinessGate() {}
+
+    public ReadinessGate(String conditionType, String module, Integer timeoutSeconds) {
+      this.conditionType = conditionType;
+      this.module = module;
+      this.timeoutSeconds = timeoutSeconds;
+    }
   }
 }

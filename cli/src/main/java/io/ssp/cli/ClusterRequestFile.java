@@ -1,7 +1,7 @@
 package io.ssp.cli;
 
-import io.ssp.api.v1alpha1.ClusterType;
-import io.ssp.api.v1alpha1.KubernetesCluster;
+import io.ssp.modules.clusters.api.ClusterType;
+import io.ssp.modules.clusters.api.KubernetesCluster;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

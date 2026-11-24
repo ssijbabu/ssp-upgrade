@@ -20,6 +20,14 @@
     </dependency>
     <dependency>
       <groupId>io.ssp</groupId>
+      <artifactId>ssp-clusters-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.ssp</groupId>
+      <artifactId>ssp-build-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.ssp</groupId>
       <artifactId>ssp-template</artifactId>
     </dependency>
     <dependency>

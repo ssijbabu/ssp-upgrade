@@ -6,7 +6,7 @@ public final class Constants {
   /** Placeholder API group (KEP open question 8). */
   public static final String GROUP = "ssp.io";
 
-  public static final String VERSION = "v1alpha1";
+  public static final String VERSION = "v1beta2";
 
   public static final String LABEL_PREFIX = "ssp.io/";
 
@@ -60,6 +60,18 @@ public final class Constants {
 
   /** Team name for platform clusters such as {@code np-build}. */
   public static final String PLATFORM_TEAM = "platform";
+
+  /** A DNS label of at most 32 characters: names of environments, teams and clusters. */
+  public static final String DNS_LABEL = "^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$";
+
+  /** API version of the module framework kinds (ModuleDefinition, Module, ...). */
+  public static final String MODULES_VERSION = "v1alpha1";
+
+  /** Label on every object a module brought: its name. */
+  public static final String LABEL_MODULE = LABEL_PREFIX + "module";
+
+  /** On rendered objects: the module (render hook) that produced or last changed them. */
+  public static final String ANNOTATION_RENDERED_BY = LABEL_PREFIX + "rendered-by";
 
   private Constants() {}
 }

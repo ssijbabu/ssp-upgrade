@@ -22,9 +22,6 @@ public class ComponentReleaseSpec {
   @JsonPropertyDescription("The component type at release time.")
   public FrozenType componentType;
 
-  @JsonPropertyDescription("Each endpoint type the workload's endpoints use, at release time.")
-  public List<FrozenTrait> endpointTypes;
-
   @JsonPropertyDescription("Each trait at release time.")
   public List<FrozenTrait> traits = new ArrayList<>();
 
@@ -42,11 +39,6 @@ public class ComponentReleaseSpec {
   @JsonPropertyDescription("Git commit the image was built from, when known.")
   public String sourceCommit;
 
-  @JsonPropertyDescription(
-      "How the image was built (the component's spec.build at release time). Production rebuilds"
-          + " sourceCommit with it. Not part of the release's name.")
-  public ComponentSpec.Build build;
-
   /** A copy of a ClusterComponentType's spec. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class FrozenType {
@@ -60,4 +52,12 @@ public class ComponentReleaseSpec {
     @Required public String name;
     @Required @PreserveUnknownFields public JsonNode spec;
   }
+
+  @io.fabric8.generator.annotation.Size(max = 32)
+  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonPropertyDescription(
+      "Module sections frozen with the release: those of the component and workload, plus what modules added when the release was made (RenderHook phase Freeze).")
+  @io.fabric8.crd.generator.annotation.PreserveUnknownFields
+  public java.util.Map<String, com.fasterxml.jackson.databind.JsonNode> extensions =
+      new java.util.LinkedHashMap<>();
 }

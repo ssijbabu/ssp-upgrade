@@ -7,7 +7,7 @@ import io.fabric8.kubernetes.api.model.EnvVar;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.ReleaseBinding;
-import io.ssp.api.v1alpha1.Resource;
+import io.ssp.modules.resources.api.Resource;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;

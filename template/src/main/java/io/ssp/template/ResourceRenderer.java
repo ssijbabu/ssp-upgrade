@@ -12,11 +12,11 @@ import java.util.Map;
  * Renders a list of {@link ResourceTemplate}s: {@code includeWhen}, {@code forEach} and {@code
  * var}.
  */
-final class ResourceRenderer {
+public final class ResourceRenderer {
 
   private final TemplateEngine engine;
 
-  ResourceRenderer(TemplateEngine engine) {
+  public ResourceRenderer(TemplateEngine engine) {
     this.engine = engine;
   }
 
@@ -24,7 +24,7 @@ final class ResourceRenderer {
    * Renders each template. {@code where} names the owner in messages, for example {@code "component
    * type web-service"}.
    */
-  List<ObjectNode> render(
+  public List<ObjectNode> render(
       List<ResourceTemplate> templates, Map<String, JsonNode> vars, Budget budget, String where) {
     List<ObjectNode> out = new ArrayList<>();
     if (templates == null) {

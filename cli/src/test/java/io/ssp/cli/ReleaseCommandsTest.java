@@ -72,10 +72,10 @@ class ReleaseCommandsTest {
   void aResourceIsExportedForProductionAndRetained() {
     assertThat(ReleaseCommands.resourceName("orders-db-te", "te", "pr")).isEqualTo("orders-db-pr");
     assertThat(ReleaseCommands.resourceName("orders-db", "te", "pr")).isEqualTo("orders-db-pr");
-    io.ssp.api.v1alpha1.Resource r = new io.ssp.api.v1alpha1.Resource();
+    io.ssp.modules.resources.api.Resource r = new io.ssp.modules.resources.api.Resource();
     r.setMetadata(
         new ObjectMetaBuilder().withName("orders-db-te").withNamespace("app-checkout").build());
-    r.setSpec(new io.ssp.api.v1alpha1.ResourceSpec());
+    r.setSpec(new io.ssp.modules.resources.api.ResourceSpec());
     r.getSpec().type = "postgres";
     r.getSpec().environment = "te";
     String yaml =

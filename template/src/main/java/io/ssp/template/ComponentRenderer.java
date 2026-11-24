@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.ssp.api.v1alpha1.ClusterComponentTypeSpec;
 import io.ssp.api.v1alpha1.ClusterTraitSpec;
-import io.ssp.api.v1alpha1.EnvironmentSpec;
 import io.ssp.api.v1alpha1.ReleaseBindingSpec;
 import io.ssp.api.v1alpha1.SchemaSection;
 import io.ssp.api.v1alpha1.TemplateValidation;
@@ -24,8 +23,8 @@ import java.util.Map;
  *
  * <p>Variables in templates: {@code metadata} (name, namespace, componentName, applicationName,
  * environmentName, labels, podSelectors, executor), {@code parameters}, {@code environmentConfigs},
- * {@code workload} (container, endpoints, dependencies), {@code gateway}, and in traits {@code
- * trait} (name, instanceName).
+ * {@code workload} (container, endpoints), and in traits {@code trait} (name, instanceName). How
+ * endpoints are exposed (endpoint types, gateways) is the networking module's (ADR-010).
  */
 public final class ComponentRenderer {
 
@@ -40,42 +39,9 @@ public final class ComponentRenderer {
       JsonNode parameters,
       List<TraitInstance> componentTraits,
       WorkloadSpec workload,
-      EnvironmentSpec.Gateway gateway,
-      ReleaseBindingSpec.Overrides overrides,
-      Map<String, io.ssp.api.v1alpha1.ClusterEndpointTypeSpec> endpointTypes,
-      EnvironmentSpec.Gateway internalGateway) {
+      ReleaseBindingSpec.Overrides overrides) {}
 
-    /** Without endpoint types (releases made before plan week 17): endpoints render nothing. */
-    public Input(
-        String application,
-        String component,
-        String environment,
-        String typeName,
-        ClusterComponentTypeSpec type,
-        Map<String, ClusterTraitSpec> traits,
-        JsonNode parameters,
-        List<TraitInstance> componentTraits,
-        WorkloadSpec workload,
-        EnvironmentSpec.Gateway gateway,
-        ReleaseBindingSpec.Overrides overrides) {
-      this(
-          application,
-          component,
-          environment,
-          typeName,
-          type,
-          traits,
-          parameters,
-          componentTraits,
-          workload,
-          gateway,
-          overrides,
-          Map.of(),
-          null);
-    }
-  }
-
-  /** The same input for another component name (the canary of a release, plan week 18). */
+  /** The same input for another component name (canaries, release lines). */
   public static Input renamed(Input in, String component) {
     return new Input(
         in.application(),
@@ -87,23 +53,7 @@ public final class ComponentRenderer {
         in.parameters(),
         in.componentTraits(),
         in.workload(),
-        in.gateway(),
-        in.overrides(),
-        in.endpointTypes(),
-        in.internalGateway());
-  }
-
-  /** An endpoint's address for one visibility. */
-  public record Address(String name, String visibility, String type, String url) {}
-
-  /** The endpoint type an endpoint of this protocol uses. */
-  public static String endpointTypeName(String protocol) {
-    return switch (protocol == null ? "HTTP" : protocol) {
-      case "GRPC" -> "grpc";
-      case "TCP" -> "tcp";
-      case "UDP" -> "udp";
-      default -> "http";
-    };
+        in.overrides());
   }
 
   private final TemplateEngine engine;
@@ -131,14 +81,6 @@ public final class ComponentRenderer {
             in.overrides() == null ? null : in.overrides().parameters,
             typeLabel + " environmentConfigs"));
     vars.put("workload", workload(in));
-    vars.put(
-        "gateway",
-        Values.MAPPER.valueToTree(
-            in.gateway() == null ? new EnvironmentSpec.Gateway() : in.gateway()));
-    vars.put(
-        "internalGateway",
-        Values.MAPPER.valueToTree(
-            in.internalGateway() == null ? new EnvironmentSpec.Gateway() : in.internalGateway()));
 
     validations(in.type().validations, vars, budget, typeLabel);
     List<ObjectNode> objects =
@@ -173,97 +115,7 @@ public final class ComponentRenderer {
       patch(objects, trait.patches, tvars, budget, label);
       objects.addAll(created);
     }
-    objects.addAll(renderEndpoints(in, vars, budget));
     return objects;
-  }
-
-  /**
-   * Each workload endpoint, for each of its visibilities (project when none), through its endpoint
-   * type (plan week 17). Nothing when the release has no endpoint types.
-   */
-  private List<ObjectNode> renderEndpoints(Input in, Map<String, JsonNode> vars, Budget budget) {
-    List<ObjectNode> out = new ArrayList<>();
-    if (in.endpointTypes() == null || in.endpointTypes().isEmpty() || in.workload() == null) {
-      return out;
-    }
-    for (var e : in.workload().endpoints.entrySet()) {
-      for (EndpointUse use : uses(in, e.getKey(), e.getValue())) {
-        String label = "endpoint " + e.getKey() + " (" + use.visibility() + ")";
-        Map<String, JsonNode> evars = new LinkedHashMap<>(vars);
-        evars.put("endpoint", endpointVar(e.getKey(), e.getValue(), use.visibility()));
-        out.addAll(resources.render(use.templates().resources, evars, budget, label));
-      }
-    }
-    return out;
-  }
-
-  /** The address of every endpoint with every visibility, for the binding's status. */
-  public List<Address> addresses(Input in, Budget budget) {
-    List<Address> out = new ArrayList<>();
-    if (in.endpointTypes() == null || in.endpointTypes().isEmpty() || in.workload() == null) {
-      return out;
-    }
-    Map<String, JsonNode> vars = new LinkedHashMap<>();
-    vars.put("metadata", metadata(in));
-    vars.put("workload", workload(in));
-    vars.put(
-        "gateway",
-        Values.MAPPER.valueToTree(
-            in.gateway() == null ? new EnvironmentSpec.Gateway() : in.gateway()));
-    vars.put(
-        "internalGateway",
-        Values.MAPPER.valueToTree(
-            in.internalGateway() == null ? new EnvironmentSpec.Gateway() : in.internalGateway()));
-    for (var e : in.workload().endpoints.entrySet()) {
-      for (EndpointUse use : uses(in, e.getKey(), e.getValue())) {
-        if (use.templates().url == null) {
-          continue;
-        }
-        Map<String, JsonNode> evars = new LinkedHashMap<>(vars);
-        evars.put("endpoint", endpointVar(e.getKey(), e.getValue(), use.visibility()));
-        JsonNode url = engine.render(Values.JSON.textNode(use.templates().url), evars, budget);
-        out.add(new Address(e.getKey(), use.visibility(), e.getValue().type, url.asText()));
-      }
-    }
-    return out;
-  }
-
-  private record EndpointUse(
-      String visibility, io.ssp.api.v1alpha1.ClusterEndpointTypeSpec.Visibility templates) {}
-
-  private List<EndpointUse> uses(Input in, String name, WorkloadSpec.Endpoint ep) {
-    String typeName = endpointTypeName(ep.type);
-    var type = in.endpointTypes().get(typeName);
-    if (type == null) {
-      throw new TemplateException(
-          "endpoint " + name + ": ClusterEndpointType " + typeName + " is not in the release");
-    }
-    List<String> visibilities =
-        ep.visibility == null || ep.visibility.isEmpty() ? List.of("project") : ep.visibility;
-    List<EndpointUse> out = new ArrayList<>();
-    for (String v : visibilities) {
-      var templates = type.visibilities.get(v);
-      if (templates == null) {
-        throw new TemplateException(
-            "endpoint " + name + ": ClusterEndpointType " + typeName + " has no visibility " + v);
-      }
-      out.add(new EndpointUse(v, templates));
-    }
-    return out;
-  }
-
-  private static ObjectNode endpointVar(String name, WorkloadSpec.Endpoint ep, String visibility) {
-    ObjectNode n = Values.JSON.objectNode();
-    n.put("name", name);
-    n.put("type", ep.type);
-    n.put("port", ep.port);
-    n.put("basePath", ep.basePath == null ? "/" : ep.basePath);
-    n.put("visibility", visibility);
-    var callers = n.putArray("allowedCallers");
-    if (ep.allowedCallers != null) {
-      ep.allowedCallers.forEach(callers::add);
-    }
-    return n;
   }
 
   private record TraitUse(TraitInstance instance) {}
@@ -383,7 +235,8 @@ public final class ComponentRenderer {
     }
   }
 
-  private static ObjectNode metadata(Input in) {
+  /** The {@code metadata} variable of templates (modules that render more use the same). */
+  public static ObjectNode metadata(Input in) {
     ObjectNode m = Values.JSON.objectNode();
     m.put("name", in.component());
     m.put("namespace", in.application());
@@ -402,7 +255,8 @@ public final class ComponentRenderer {
     return m;
   }
 
-  private static JsonNode workload(Input in) {
+  /** The {@code workload} variable of templates, with the binding's overrides applied. */
+  public static JsonNode workload(Input in) {
     WorkloadSpec w = in.workload() == null ? new WorkloadSpec() : in.workload();
     ObjectNode out = Values.MAPPER.valueToTree(w);
     // Binding env overrides replace workload env vars of the same name, or are appended.
@@ -431,9 +285,6 @@ public final class ComponentRenderer {
     }
     if (!out.has("endpoints")) {
       out.putObject("endpoints");
-    }
-    if (!out.has("dependencies")) {
-      out.putArray("dependencies");
     }
     return out;
   }

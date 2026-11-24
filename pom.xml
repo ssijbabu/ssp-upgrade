@@ -13,7 +13,9 @@
   <modules>
     <module>api</module>
     <module>template</module>
-    <module>controllers</module>
+    <module>sdk</module>
+    <module>core</module>
+    <module>modules</module>
     <module>cli</module>
     <module>e2e</module>
   </modules>
@@ -65,6 +67,26 @@
         <groupId>io.ssp</groupId>
         <artifactId>ssp-template</artifactId>
         <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.ssp</groupId>
+        <artifactId>ssp-module-sdk</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.ssp</groupId>
+        <artifactId>ssp-clusters-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.ssp</groupId>
+        <artifactId>ssp-build-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-compress</artifactId>
+        <version>1.28.0</version>
       </dependency>
       <dependency>
         <groupId>org.assertj</groupId>

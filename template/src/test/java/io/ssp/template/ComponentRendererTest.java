@@ -29,12 +29,12 @@ class ComponentRendererTest {
           Yaml.file("fixtures/platform/traits/set-replicas-annotation.yaml", ClusterTrait.class)
               .getSpec());
 
-  static final Map<String, io.ssp.api.v1alpha1.ClusterEndpointTypeSpec> ENDPOINT_TYPES =
+  static final Map<String, io.ssp.modules.networking.api.ClusterEndpointTypeSpec> ENDPOINT_TYPES =
       Map.of(
           "http",
           Yaml.file(
                   "fixtures/platform/endpoint-types/http.yaml",
-                  io.ssp.api.v1alpha1.ClusterEndpointType.class)
+                  io.ssp.modules.networking.api.ClusterEndpointType.class)
               .getSpec());
 
   static WorkloadSpec workload() {

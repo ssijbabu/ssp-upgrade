@@ -31,41 +31,6 @@ public class EnvironmentSpec {
       "Extra selector over ManagedCluster labels. SSP always adds ssp.io/environment=<name>.")
   public LabelSelector clusterSelector;
 
-  @JsonPropertyDescription("Gateway that external endpoints attach to.")
-  public Gateway gateway;
-
-  @JsonPropertyDescription(
-      "Gateway for internal endpoints: reachable from every cluster of the environment, not from"
-          + " outside (plan week 17).")
-  public Gateway internalGateway;
-
-  @JsonPropertyDescription("Alert switches for this environment (plan week 23).")
-  public Alerting alerting;
-
-  /** Per-environment switches for alert rules and incidents. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public static class Alerting {
-    @JsonPropertyDescription("Whether the teams' alert rules are evaluated here (default true).")
-    public Boolean rules;
-
-    @JsonPropertyDescription(
-        "Whether a firing alert opens an incident on the binding (default false).")
-    public Boolean incidents;
-
-    public boolean rulesOn() {
-      return rules == null || rules;
-    }
-
-    public boolean incidentsOn() {
-      return incidents != null && incidents;
-    }
-  }
-
-  @JsonPropertyDescription(
-      "Production: images are rebuilt from the release's recorded commit on this stack's build"
-          + " cluster, and the rebuilt image runs (no image crosses between stacks, SR-3).")
-  public boolean rebuild;
-
   @Size(max = 20)
   @JsonPropertyDescription(
       "When new releases may roll out. Empty: any time. A binding to a new release outside every"
@@ -98,13 +63,12 @@ public class EnvironmentSpec {
     public String timeZone;
   }
 
-  /** The gateway on each cluster of the environment. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public static class Gateway {
-    public String name;
-    public String namespace;
 
-    @JsonPropertyDescription("Base host name; endpoints get <app>-<component>.<host>.")
-    public String host;
-  }
+  @io.fabric8.generator.annotation.Size(max = 32)
+  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+  @com.fasterxml.jackson.annotation.JsonPropertyDescription(
+      "Settings of modules, one section per module (ADR-013), validated against the module's ExtensionSchema; a section of a module that is not enabled is refused.")
+  @io.fabric8.crd.generator.annotation.PreserveUnknownFields
+  public java.util.Map<String, com.fasterxml.jackson.databind.JsonNode> extensions =
+      new java.util.LinkedHashMap<>();
 }
