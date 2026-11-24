@@ -1,0 +1,20 @@
+{
+  "name": "@ssp/module-ui",
+  "version": "1.0.0",
+  "description": "What SSP module portal bundles build on (ADR-014): the portal's React and design system, slot types, and the module API client.",
+  "license": "Apache-2.0",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/react": "^18.0.0"
+  }
+}

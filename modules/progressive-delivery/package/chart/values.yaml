@@ -16,3 +16,8 @@ env: {}
 rbac:
   rules:
     []
+extraVolumes:
+  - name: git-token
+    secret: {secretName: git-token, optional: true}
+extraVolumeMounts:
+  - {name: git-token, mountPath: /etc/ssp/git-token, readOnly: true}

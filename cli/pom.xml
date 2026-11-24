@@ -22,6 +22,11 @@
       <groupId>io.ssp</groupId>
       <artifactId>ssp-clusters-api</artifactId>
     </dependency>
+    <!-- Module commands are YAML (commands.yaml, ADR-014). -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
     <dependency>
       <groupId>io.ssp</groupId>
       <artifactId>ssp-build-api</artifactId>

@@ -1,4 +1,4 @@
-package io.ssp.modules.production;
+package io.ssp.sdk;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
- * The few Gitea calls the production stack needs (was the portal backend's gitea.ts): read a file,
+ * The few Gitea calls modules need (was the portal backend's gitea.ts): read a file,
  * and open a pull request that adds or changes files in one commit.
  */
 public class GitHost {

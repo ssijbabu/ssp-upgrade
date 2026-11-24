@@ -20,12 +20,8 @@ import picocli.CommandLine.Command;
       DeliveryCommands.Tree.class,
       PromotionCommands.Promote.class,
       PromotionCommands.History.class,
-      BuildCommands.class,
       ReleaseCommands.class,
-      EndpointCommands.class,
-      DependencyCommands.class,
-      ResourceCommands.class,
-      ObserverCommands.Logs.class,
-      ObserverCommands.Metrics.class
+      ModuleCommands.class,
+      RunCommand.class
     })
 public class SspCommand {}

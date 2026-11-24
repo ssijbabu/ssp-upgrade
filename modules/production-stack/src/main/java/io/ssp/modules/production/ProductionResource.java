@@ -12,6 +12,7 @@ import io.ssp.api.v1alpha1.Conditions;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.modules.production.api.ProductionLink;
 import io.ssp.sdk.Access;
+import io.ssp.sdk.GitHost;
 import io.ssp.sdk.Caller;
 import io.ssp.sdk.Extensions;
 import io.ssp.sdk.ModuleApiFilter;
