@@ -54,7 +54,13 @@ metadata:
   namespace: {{ .Values.ssp.namespace }}
 spec:
   selector: {app.kubernetes.io/name: ssp-portal}
+  {{- if .Values.service.nodePort }}
+  # A fixed node port: how a local hub reaches the portal from the host (hack/portal-ingress.sh).
+  type: NodePort
+  ports: [{name: http, port: 7007, targetPort: http, nodePort: {{ .Values.service.nodePort }}}]
+  {{- else }}
   ports: [{name: http, port: 7007, targetPort: http}]
+  {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

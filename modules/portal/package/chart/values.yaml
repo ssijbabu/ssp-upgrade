@@ -12,6 +12,9 @@ replicas: 1
 # hub) and the URL browsers reach it at (kubectl port-forward on a local hub).
 config: app-config.hub.yaml
 baseUrl: http://localhost:7007
+# nodePort: expose the portal on every node at this port (a local hub sets 30780; empty: in-cluster only).
+service:
+  nodePort: null
 giteaTokenSecret: ssp-portal-gitea
 controller:
   enabled: false

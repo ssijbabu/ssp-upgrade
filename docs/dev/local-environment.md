@@ -21,6 +21,8 @@ host
 | `hack/gitea.sh` | Gitea with users `ssp-admin` and `developer`; loads `fixtures/` |
 | `hack/flux.sh` | Flux, its service accounts and sources |
 | `hack/deploy-core.sh` | Builds core's image, loads it into kind, applies core's CRDs and installs the core chart |
+| `hack/portal-image.sh [backstage-workspace]` | Builds the portal module's image from `portal/app` (with a workspace that has `node_modules`) and its Gitea token Secret |
+| `hack/portal-ingress.sh [--remove]` | The portal at http://localhost:7080 (node port 30780); a forwarder container on hubs created before `kind-hub.yaml` mapped the port |
 | `hack/publish-modules.sh [module...]` | Builds, packages, pushes and signs modules into the hub's registry; the module manager installs the enabled ones |
 | `hack/import-demo.sh` | Week 1 demo: a hand-made Cluster API cluster imported into OCM |
 | `hack/sync-fixtures.sh [repo]` | Pushes changed fixtures to the running Gitea |

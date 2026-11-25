@@ -13,3 +13,7 @@ nodes:
       - containerPort: 30300
         hostPort: 3000
         protocol: TCP
+      # The portal module (node port 30780): http://localhost:7080
+      - containerPort: 30780
+        hostPort: 7080
+        protocol: TCP
