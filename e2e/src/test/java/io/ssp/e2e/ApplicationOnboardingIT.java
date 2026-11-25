@@ -286,7 +286,7 @@ class ApplicationOnboardingIT {
 
     try (KubernetesClient ssp =
         as(
-            "system:serviceaccount:ssp-system:ssp-controllers",
+            "system:serviceaccount:ssp-system:ssp-core",
             "system:serviceaccounts",
             "system:serviceaccounts:ssp-system",
             "system:authenticated")) {

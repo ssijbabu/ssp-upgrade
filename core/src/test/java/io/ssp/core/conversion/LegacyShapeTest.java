@@ -117,6 +117,62 @@ class LegacyShapeTest {
   }
 
   @Test
+  void sectionsOfOtherModulesSurviveTheStoredVersion() {
+    // v1beta2 write, stored as v1beta1, read as v1beta2: nothing lost, including a third-party
+    // module's spec section and another module's status section (a status write cannot carry an
+    // annotation, so they stay in place).
+    ObjectNode v2 =
+        yaml(
+            """
+            apiVersion: ssp.io/v1beta2
+            kind: ReleaseBinding
+            metadata: {name: web-dv, namespace: app-shop}
+            spec:
+              environment: dv
+              readinessGates: [{conditionType: networking.ssp.io/DependenciesResolved}]
+              extensions:
+                autoscaling: {mode: keda}
+                production-stack: {line: v2}
+            status:
+              extensions:
+                progressive-delivery: {step: 2}
+                networking: {endpoints: [{name: site, url: "http://x"}]}
+            """);
+    ObjectNode stored = LegacyShape.down(v2);
+    assertThat(stored.at("/spec/line").asText()).isEqualTo("v2");
+    assertThat(stored.at("/status/endpoints/0/url").asText()).isEqualTo("http://x");
+    assertThat(stored.at("/status/extensions/progressive-delivery/step").asInt()).isEqualTo(2);
+    assertThat(stored.at("/spec/extensions/autoscaling/mode").asText()).isEqualTo("keda");
+    assertThat(stored.at("/metadata/annotations").has(LegacyShape.STASH)).isFalse();
+    ObjectNode read = LegacyShape.up(stored);
+    assertThat(read.at("/spec/extensions/autoscaling/mode").asText()).isEqualTo("keda");
+    assertThat(read.at("/spec/extensions/production-stack/line").asText()).isEqualTo("v2");
+    assertThat(read.at("/spec/readinessGates/0/conditionType").asText())
+        .isEqualTo("networking.ssp.io/DependenciesResolved");
+    assertThat(read.at("/status/extensions/progressive-delivery/step").asInt()).isEqualTo(2);
+    assertThat(read.at("/status/extensions/networking/endpoints/0/url").asText())
+        .isEqualTo("http://x");
+  }
+
+  @Test
+  void sectionsAnEarlierVersionStashedAreGivenBack() {
+    ObjectNode stored =
+        yaml(
+            """
+            apiVersion: ssp.io/v1beta1
+            kind: Workload
+            metadata:
+              name: web
+              annotations:
+                ssp.io/v1beta1-fields: '{"extensions":{"autoscaling":{"min":2}}}'
+            spec: {containers: {}}
+            """);
+    ObjectNode read = LegacyShape.up(stored);
+    assertThat(read.at("/spec/extensions/autoscaling/min").asInt()).isEqualTo(2);
+    assertThat(read.at("/metadata/annotations").has(LegacyShape.STASH)).isFalse();
+  }
+
+  @Test
   void theConversionWebhookAnswersAReview() throws Exception {
     String review =
         """

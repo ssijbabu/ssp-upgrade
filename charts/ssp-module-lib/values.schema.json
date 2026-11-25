@@ -7,21 +7,74 @@
       "type": "object",
       "description": "Set by the module manager.",
       "properties": {
-        "module": {"type": "string"},
-        "version": {"type": "string"},
-        "namespace": {"type": "string"},
-        "modules": {"type": "string"},
-        "userKeySecret": {"type": "string"},
-        "apiService": {"type": "string"},
-        "apiPort": {"type": "integer"},
-        "adopt": {"type": "boolean"}
+        "module": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "modules": {
+          "type": "string"
+        },
+        "userKeySecret": {
+          "type": "string"
+        },
+        "apiService": {
+          "type": "string"
+        },
+        "apiPort": {
+          "type": "integer"
+        },
+        "adopt": {
+          "type": "boolean"
+        },
+        "stack": {
+          "type": "string",
+          "enum": [
+            "np",
+            "pr"
+          ],
+          "description": "The hub's stack, set by the module manager."
+        }
       }
     },
-    "image": {"type": "object", "properties": {"repository": {"type": "string"}, "tag": {"type": "string"}}},
-    "replicas": {"type": "integer", "minimum": 0},
-    "controller": {"type": "object", "properties": {"enabled": {"type": "boolean"}}},
-    "rbac": {"type": "object"},
-    "network": {"type": "object"},
-    "env": {"type": "object", "additionalProperties": {"type": "string"}}
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      }
+    },
+    "replicas": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "controller": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "rbac": {
+      "type": "object"
+    },
+    "network": {
+      "type": "object"
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
   }
 }

@@ -21,7 +21,6 @@ export const sspPlugin = createBackendPlugin({
         const hub = new HubClient({
           context: config.getOptionalString('ssp.kubeconfigContext'),
           impersonateUsers: config.getOptionalBoolean('ssp.impersonateUsers') ?? false,
-          observerServiceAccount: config.getOptionalString('ssp.observer.serviceAccount'),
         });
         const gitea = config.has('ssp.gitea.baseUrl') ? giteaFromConfig(config) : undefined;
         const productionContext = config.getOptionalString('ssp.production.kubeconfigContext');

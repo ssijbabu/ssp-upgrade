@@ -85,7 +85,7 @@ public class ModuleReconciler implements Reconciler<Module>, Cleaner<Module> {
     this.client = client;
     this.oci = new OciClient();
     this.signatures = new Signatures(client, oci);
-    this.installer = new Installer(client);
+    this.installer = new Installer(client, stack);
     this.inUse = new InUse(client);
     this.coreVersion = coreVersion.replace("-SNAPSHOT", "");
     this.stack = stack;

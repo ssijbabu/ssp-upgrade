@@ -106,7 +106,7 @@ data:
       - name: sre
         webhook_configs: [{url: "http://sre-channel.ssp-observe.svc:8080/alerts", send_resolved: true}]
       - name: ssp-incidents
-        webhook_configs: [{url: "http://ssp-controllers.ssp-system.svc/incidents/v1/alertmanager"}]
+        webhook_configs: [{url: "http://ssp-alerts.ssp-module-alerts.svc:8080/incidents/v1/alertmanager"}]
 ---
 apiVersion: apps/v1
 kind: Deployment

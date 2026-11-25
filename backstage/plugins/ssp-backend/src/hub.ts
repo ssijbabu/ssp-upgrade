@@ -11,21 +11,11 @@ export type HubOptions = {
   context?: string;
   /** Send Impersonate-User so the hub's RBAC applies to the signed-in user (ADR-003). */
   impersonateUsers: boolean;
-  /**
-   * The service account (namespace/name) whose short-lived tokens the portal sends to the observer
-   * API (logs, metrics). Bound to ssp-viewer: the portal reads what a viewer reads.
-   */
-  observerServiceAccount?: string;
 };
-
-/** The SSP controllers' HTTP service through the API server's service proxy (observer API). */
-const OBSERVER_PROXY = '/api/v1/namespaces/ssp-system/services/http:ssp-controllers:http/proxy';
 
 /** Access to the hub: reads, and the few writes non-production allows outside Git (build runs). */
 export class HubClient {
   private readonly base: KubeConfig;
-  private readonly observerServiceAccount?: string;
-  private token?: { value: string; expires: number };
 
   constructor(options: HubOptions) {
     if (options.impersonateUsers) {
@@ -38,7 +28,6 @@ export class HubClient {
     if (options.context) {
       this.base.setCurrentContext(options.context);
     }
-    this.observerServiceAccount = options.observerServiceAccount;
   }
 
   /** The backend's own access to the hub, for the change watches (events.ts). */
@@ -244,57 +233,6 @@ export class HubClient {
       }
     }
     return out;
-  }
-
-  /** A short-lived token of the portal's service account (TokenRequest), cached until near expiry. */
-  private async observerToken(): Promise<string> {
-    if (!this.observerServiceAccount) {
-      throw new Error('ssp.observer.serviceAccount is not configured');
-    }
-    if (this.token && this.token.expires > Date.now() + 60_000) {
-      return this.token.value;
-    }
-    const [namespace, name] = this.observerServiceAccount.split('/');
-    const res = await this.base.makeApiClient(CoreV1Api).createNamespacedServiceAccountToken({
-      name, namespace, body: { spec: { audiences: [], expirationSeconds: 600 } } as any,
-    });
-    const value = res.status?.token;
-    if (!value) {
-      throw new Error('TokenRequest returned no token');
-    }
-    this.token = { value, expires: Date.now() + 600_000 };
-    return value;
-  }
-
-  /** GET on the observer API (plan week 22) through the hub's service proxy. */
-  async observer(path: string): Promise<any> {
-    const token = await this.observerToken();
-    const cluster = this.base.getCurrentCluster();
-    if (!cluster) {
-      throw new Error('no hub cluster in the kubeconfig');
-    }
-    const url = new URL(cluster.server.replace(/\/$/, '') + OBSERVER_PROXY + path);
-    const options: https.RequestOptions = { method: 'GET', headers: { 'X-SSP-Token': token, Accept: 'application/json' } };
-    await this.base.applyToHTTPSOptions(options);
-    return new Promise((resolve, reject) => {
-      const req = https.request(url, options, res => {
-        let body = '';
-        res.on('data', d => (body += d));
-        res.on('end', () => {
-          if ((res.statusCode ?? 500) >= 300) {
-            reject(new Error(`observer ${path}: ${res.statusCode} ${body.substring(0, 300)}`));
-            return;
-          }
-          try {
-            resolve(JSON.parse(body));
-          } catch {
-            reject(new Error(`observer ${path}: not JSON: ${body.substring(0, 200)}`));
-          }
-        });
-      });
-      req.on('error', reject);
-      req.end();
-    });
   }
 
   /** Module objects (ADR-012). */

@@ -26,11 +26,19 @@ public class ModuleApiFilter implements ContainerRequestFilter {
   @ConfigProperty(name = "ssp.module.user-key-file", defaultValue = "/etc/ssp/portal-user-key/key")
   String keyFile;
 
+  /**
+   * Paths of this module that callers without a user reach (exact matches), for in-hub callers like
+   * Alertmanager's webhook; the module's network policy limits who that can be.
+   */
+  @ConfigProperty(name = "ssp.module.unauthenticated-paths")
+  java.util.Optional<java.util.List<String>> unauthenticated = java.util.Optional.empty();
+
   private volatile byte[] key;
 
   @Override
   public void filter(ContainerRequestContext ctx) {
-    if (exempt(ctx.getUriInfo().getPath())) {
+    String path = ctx.getUriInfo().getPath();
+    if (exempt(path) || declared(path, unauthenticated.orElse(java.util.List.of()))) {
       return;
     }
     Caller caller =
@@ -66,6 +74,11 @@ public class ModuleApiFilter implements ContainerRequestFilter {
         // /clusters/v1, which is the clusters module's user API.
         || p.equals("/clusters/v1/info")
         || p.equals("/clusters/v1/render");
+  }
+
+  static boolean declared(String path, java.util.List<String> paths) {
+    String p = path.startsWith("/") ? path : "/" + path;
+    return paths.contains(p);
   }
 
   /** CLI users send their hub bearer token (the API server's proxy drops Authorization). */

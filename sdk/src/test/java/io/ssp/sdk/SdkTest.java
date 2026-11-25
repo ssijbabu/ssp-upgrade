@@ -24,6 +24,11 @@ class SdkTest {
     assertThat(ModuleApiFilter.exempt("/clusters/v1/addons")).isFalse();
     assertThat(ModuleApiFilter.exempt("/alerts/v1/environments/dv")).isFalse();
     assertThat(ModuleApiFilter.exempt("/converter")).isFalse();
+    // A module's own declared paths (alerts: Alertmanager's webhook), exact matches only.
+    var alerts = List.of("/incidents/v1/alertmanager");
+    assertThat(ModuleApiFilter.declared("incidents/v1/alertmanager", alerts)).isTrue();
+    assertThat(ModuleApiFilter.declared("/incidents/v1/alertmanager/x", alerts)).isFalse();
+    assertThat(ModuleApiFilter.declared("/alerts/v1/incidents", alerts)).isFalse();
   }
 
   @Test

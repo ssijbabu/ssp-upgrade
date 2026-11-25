@@ -29,8 +29,9 @@ class ObservabilityIT {
 
   static final String APP = "checkout";
   static final String NS = "app-" + APP;
+  // The observability module's API (it was core's observer before the module layout).
   static final String PATH =
-      "/api/v1/namespaces/ssp-system/services/http:ssp-controllers:http/proxy/observer/v1/applications/checkout/components/checkout-api/logs?since=30m&limit=50";
+      "/api/v1/namespaces/ssp-module-observability/services/http:ssp-observability:8080/proxy/observability/v1/applications/checkout/components/checkout-api/logs?since=30m&limit=50";
 
   static LocalHub hub;
   static KubernetesClient client;

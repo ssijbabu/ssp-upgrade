@@ -68,6 +68,11 @@ public class Pipeline {
 
   public Result run(String phase, Hooks.Request request) {
     Result out = new Result();
+    // What earlier phases gave (PreRender's inputs reach PostRender hooks: the gateway for
+    // endpoints, connections, the line's name); hooks of this phase add to it.
+    if (request.inputs != null) {
+      out.inputs.putAll(request.inputs);
+    }
     request.phase = phase;
     if (RenderHookSpec.POST_RENDER.equals(phase)) {
       out.manifests = new ArrayList<>(request.manifests);

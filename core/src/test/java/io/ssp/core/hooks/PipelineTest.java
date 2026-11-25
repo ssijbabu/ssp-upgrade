@@ -130,6 +130,41 @@ class PipelineTest {
   }
 
   @Test
+  void postRenderHooksSeeWhatPreRenderHooksGave() {
+    // networking's PreRender gives the environment's gateway; its PostRender renders routes with
+    // it.
+    var p =
+        pipeline(
+            List.of(
+                hook("networking", "PreRender", 30, null),
+                hook("networking", "PostRender", 100, null)),
+            Map.of(
+                "networking",
+                r -> {
+                  Hooks.Response x = new Hooks.Response();
+                  if ("PreRender".equals(r.phase)) {
+                    x.inputs =
+                        Serialization.unmarshal(
+                            "{\"gateway\":{\"namespace\":\"ssp-gateway\"}}", ObjectNode.class);
+                  } else {
+                    x.add.add(
+                        obj(
+                            "gateway.networking.k8s.io/v1",
+                            "HTTPRoute",
+                            r.inputs.get("networking").at("/gateway/namespace").asText("missing")));
+                  }
+                  return x;
+                }));
+    Hooks.Request req = new Hooks.Request();
+    var pre = p.run("PreRender", req);
+    req.manifests = new ArrayList<>();
+    req.inputs = pre.inputs;
+    var post = p.run("PostRender", req);
+    assertThat(post.manifests.getFirst().at("/metadata/name").asText()).isEqualTo("ssp-gateway");
+    assertThat(post.inputs).containsKey("networking");
+  }
+
+  @Test
   void aHookMayChangeOnlyTheKindsItDeclaredOrWhatItsModuleAdded() {
     ObjectNode deployment = obj("apps/v1", "Deployment", "api");
     var removesDeployment =

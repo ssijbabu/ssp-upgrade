@@ -54,8 +54,16 @@ public class Installer {
   private final KubernetesClient client;
   private final Apply apply = Apply.serverSide(FIELD_MANAGER);
 
+  /** The hub's stack (np or pr): charts get it as ssp.stack, for objects only one stack has. */
+  private final String stack;
+
   public Installer(KubernetesClient client) {
+    this(client, "np");
+  }
+
+  public Installer(KubernetesClient client, String stack) {
     this.client = client;
+    this.stack = stack;
   }
 
   public static String namespace(String module) {
@@ -144,6 +152,7 @@ public class Installer {
     }
     ObjectNode ssp = values.putObject("ssp");
     ssp.put("module", name);
+    ssp.put("stack", stack);
     ssp.put("version", version);
     ssp.put("namespace", ns);
     ssp.put("modules", String.join(",", enabledVersions.keySet()));

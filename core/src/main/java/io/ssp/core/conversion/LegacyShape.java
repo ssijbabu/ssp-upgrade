@@ -71,7 +71,37 @@ public final class LegacyShape {
       case "Environment" -> stash(out, spec);
       default -> {}
     }
+    restoreStashedSections(out, spec);
     return out;
+  }
+
+  /**
+   * Objects stored before the legacy schemas accepted extension sections kept them in the stash
+   * annotation; give them back.
+   */
+  private static void restoreStashedSections(ObjectNode object, ObjectNode spec) {
+    JsonNode ann = object.path("metadata").path("annotations");
+    if (spec == null || !ann.has(STASH)) {
+      return;
+    }
+    ObjectNode stashed = parse(ann.get(STASH).asText());
+    JsonNode sections = stashed.remove("extensions");
+    if (sections == null || !sections.isObject()) {
+      return;
+    }
+    ObjectNode ext = spec.withObject("/extensions");
+    sections
+        .fields()
+        .forEachRemaining(e -> {
+          if (!ext.has(e.getKey())) {
+            ext.set(e.getKey(), e.getValue());
+          }
+        });
+    if (stashed.isEmpty()) {
+      ((ObjectNode) ann).remove(STASH);
+    } else {
+      ((ObjectNode) ann).put(STASH, stashed.toString());
+    }
   }
 
   /** v1beta2 object to the v1beta1 layout (apiVersion set by the caller). */
@@ -95,15 +125,12 @@ public final class LegacyShape {
       case "ReleaseBinding" -> {
         fromSections(spec, BINDING_SPEC);
         fromSections(status, BINDING_STATUS);
-        if (spec != null) {
-          spec.remove("readinessGates");
-        }
       }
       case "Environment" -> unstash(out, spec);
       default -> {}
     }
-    // v1beta1 has no extensions: sections of other modules go to the stash too.
-    stashRemainingSections(out, spec);
+    // Sections of other modules, and readiness gates, stay where they are: the legacy versions'
+    // schemas accept them (hack/v1beta2-crds.py), so the stored object keeps them.
     return out;
   }
 
@@ -205,19 +232,6 @@ public final class LegacyShape {
     } else {
       ((ObjectNode) ann).put(STASH, rest.toString());
     }
-  }
-
-  private static void stashRemainingSections(ObjectNode object, ObjectNode spec) {
-    if (spec == null || !spec.path("extensions").isObject() || spec.get("extensions").isEmpty()) {
-      if (spec != null) {
-        spec.remove("extensions");
-      }
-      return;
-    }
-    ObjectNode ann = object.withObject("/metadata").withObject("/annotations");
-    ObjectNode existing = parse(ann.path(STASH).asText(null));
-    existing.set("extensions", spec.remove("extensions"));
-    ann.put(STASH, existing.toString());
   }
 
   private static ObjectNode parse(String json) {

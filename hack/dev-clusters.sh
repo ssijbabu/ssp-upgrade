@@ -15,7 +15,7 @@ version=${KIND_NODE_IMAGE##*:}
 
 request() {
   cat > "$work/clusters/$1.yaml" <<YAML
-apiVersion: ssp.io/v1alpha1
+apiVersion: clusters.ssp.io/v1beta2
 kind: KubernetesCluster
 metadata:
   name: $1

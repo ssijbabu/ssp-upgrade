@@ -26,6 +26,27 @@ CORE = {
 }
 
 
+def carry_new_fields(old_schema, new_schema):
+    """The legacy versions also accept what only v1beta2 has (extension sections, readiness gates):
+    v1beta1 is the stored version until the cut-over, so a v1beta2 write must fit in it, and the
+    API server ignores metadata on status writes, so status sections cannot go to an annotation."""
+    old_props = old_schema.get('properties', {})
+    new_props = new_schema.get('properties', {})
+    for part in ('spec', 'status'):
+        o, n = old_props.get(part), new_props.get(part)
+        if not o or not n:
+            continue
+        for name, sub in n.get('properties', {}).items():
+            if name not in o.setdefault('properties', {}):
+                o['properties'][name] = copy.deepcopy(sub)
+        # A release's frozen workload carries the workload's sections too.
+        ow, nw = o.get('properties', {}).get('workload'), n.get('properties', {}).get('workload')
+        if ow and nw:
+            for name, sub in nw.get('properties', {}).items():
+                if name not in ow.setdefault('properties', {}):
+                    ow['properties'][name] = copy.deepcopy(sub)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('crds', nargs='+')
@@ -43,6 +64,7 @@ def main():
             if os.path.exists(legacy_path):
                 legacy = yaml.safe_load(open(legacy_path))
                 old = legacy['spec']['versions'][0]
+                carry_new_fields(old['schema']['openAPIV3Schema'], crd['spec']['versions'][0]['schema']['openAPIV3Schema'])
                 versions = []
                 for name in ('v1alpha1', 'v1beta1'):
                     v = copy.deepcopy(old)
