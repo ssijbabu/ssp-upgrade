@@ -10,6 +10,6 @@ spec:
     version: 1.0.0
   enabled: true
   # Local hubs: node port 30780, which hack/portal-ingress.sh makes http://localhost:7080 (np) and
-  # :7081 (pr). The chart derives each hub's address from its stack: both hubs apply this file.
+  # http://127.0.0.1:7081 (pr). The chart derives each hub's address from its stack: both hubs apply this file.
   config:
     service: {nodePort: 30780}

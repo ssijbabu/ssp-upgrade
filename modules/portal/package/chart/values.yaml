@@ -11,9 +11,10 @@ replicas: 1
 # The portal's stack config in the image (hack/portal-image.sh: app-config.hub.yaml for a local
 # hub) and the URL browsers reach it at (kubectl port-forward on a local hub).
 config: app-config.hub.yaml
-# Empty: the local hub's address for this stack (localPorts; np http://localhost:7080, pr :7081).
+# Empty: the local hub's address for this stack (localUrls). Different host names, not only ports:
+# browsers share cookies across ports, so two portals on localhost would sign each other out.
 baseUrl: ""
-localPorts: {np: 7080, pr: 7081}
+localUrls: {np: "http://localhost:7080", pr: "http://127.0.0.1:7081"}
 # Gitea the portal opens pull requests in. Empty: in the np hub, or through it from pr.
 giteaUrl: ""
 # nodePort: expose the portal on every node at this port (a local hub sets 30780; empty: in-cluster only).

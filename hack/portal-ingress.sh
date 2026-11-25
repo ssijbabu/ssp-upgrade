@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The host's way into the portal on a local hub: http://localhost:7080 (np) or :7081
-# (SSP_STACK=pr) -> node port 30780
+# The host's way into the portal on a local hub: http://localhost:7080 (np) or
+# http://127.0.0.1:7081 (SSP_STACK=pr; another host name, so the two portals keep separate
+# sign-in cookies) -> node port 30780
 # (the portal Module's service.nodePort). New hubs map the port in kind (hack/kind-hub.yaml);
 # a hub created before that gets a small forwarder container on the kind network instead, the way
 # Cluster API's Docker provider fronts each cluster's API server. Rerunning it is safe.
@@ -24,4 +25,5 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$name"; then
     -p "127.0.0.1:${port}:${port}" alpine/socat:1.8.0.3 \
     "TCP-LISTEN:${port},fork,reuseaddr" "TCP:${HUB_HOST}:30780" >/dev/null
 fi
-log "Portal: http://localhost:${port} (sign in as guest)"
+host=localhost; [[ $STACK == pr ]] && host=127.0.0.1
+log "Portal: http://${host}:${port} (sign in as guest)"
