@@ -161,6 +161,19 @@ data:
     spireServerSocketPath: /tmp/spire-server/private/api.sock
     ignoreNamespaces: [".*"]
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: spire-server-data
+  namespace: ssp-identity
+  annotations:
+    # Kept on uninstall, like the namespace and its trust roots.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -226,8 +239,11 @@ spec:
       volumes:
         - name: config
           configMap: {name: spire-server}
+        # Persistent: the server's CA and JWT keys, and the JWT keys the clusters' SPIRE servers
+        # publish to it. On an emptyDir a restart lost them, and Fulcio refused every build's
+        # token until each cluster's server was restarted.
         - name: data
-          emptyDir: {}
+          persistentVolumeClaim: {claimName: spire-server-data}
         - name: socket
           emptyDir: {}
         - name: upstream
