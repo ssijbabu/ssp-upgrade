@@ -21,7 +21,12 @@ spec:
           ports: [{name: http, containerPort: 7007}]
           env:
             - {name: SSP_PORTAL_USER_KEY_FILE, value: /etc/ssp/portal-user-key/key}
-            - {name: PORTAL_BASE_URL, value: {{ .Values.baseUrl | quote }}}
+            {{- $stack := .Values.ssp.stack | default "np" }}
+            - name: PORTAL_BASE_URL
+              value: {{ .Values.baseUrl | default (printf "http://localhost:%v" (index .Values.localPorts $stack)) | quote }}
+            # pr has no Gitea: it reaches np's through the np hub's node (hack/lib.sh).
+            - name: SSP_GITEA_URL
+              value: {{ .Values.giteaUrl | default (eq $stack "pr" | ternary "http://hub-control-plane:30300" "http://gitea-http.gitea.svc.cluster.local:3000") | quote }}
             # The developer token the portal opens pull requests with (Secret made by the stack's
             # install; locally hack/portal-image.sh).
             - name: SSP_GITEA_TOKEN

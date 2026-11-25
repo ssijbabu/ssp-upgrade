@@ -20,9 +20,9 @@ auth:
 ssp:
   # In the hub: the pod's service account (in-cluster configuration), no kubeconfig context.
   impersonateUsers: false
-  fleetRepoUrl: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet-np
+  fleetRepoUrl: ${SSP_GITEA_URL}/ssp/fleet-np
   gitea:
-    baseUrl: http://gitea-http.gitea.svc.cluster.local:3000
+    baseUrl: ${SSP_GITEA_URL}
     org: ssp
     token: ${SSP_GITEA_TOKEN}
 catalog:

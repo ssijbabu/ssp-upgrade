@@ -9,8 +9,7 @@ spec:
     oci: oci://registry.ssp-registry.svc:5000/ssp-modules/portal
     version: 1.0.0
   enabled: true
-  # The local hub: browsers reach the portal at http://localhost:7080 (host port 7080 -> node port
-  # 30780, see hack/portal-ingress.sh); its URLs must say the same.
+  # Local hubs: node port 30780, which hack/portal-ingress.sh makes http://localhost:7080 (np) and
+  # :7081 (pr). The chart derives each hub's address from its stack: both hubs apply this file.
   config:
-    baseUrl: http://localhost:7080
     service: {nodePort: 30780}

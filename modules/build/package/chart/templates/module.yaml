@@ -1,1 +1,8 @@
+{{- /*
+Builds push to the hub's own registry (each stack has one, plan week 12): the node of hub
+"hub" (np) or "pr-hub" (pr), port 30500; set pushRegistry to override.
+*/}}
+{{- $stack := .Values.ssp.stack | default "np" }}
+{{- $hub := eq $stack "pr" | ternary "pr-hub-control-plane" "hub-control-plane" }}
+{{- $_ := set .Values.env "SSP_BUILD_PUSH_REGISTRY" (.Values.pushRegistry | default (printf "%s:30500" $hub)) }}
 {{ include "ssp-module.all" . }}

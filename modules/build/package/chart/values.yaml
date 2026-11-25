@@ -8,6 +8,8 @@ image:
   repository: ssp/ssp-module-build
   tag: ""
 replicas: 1
+# Where builds push; empty: the local hub's registry for this stack (templates/module.yaml).
+pushRegistry: ""
 controller:
   enabled: true
 network:

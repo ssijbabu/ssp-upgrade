@@ -7,12 +7,28 @@
     "env": {
       "description": "Environment of the build controller, for example SSP_BUILD_GIT_URL_REWRITE (from=to: how build pods reach Git).",
       "type": "object",
-      "additionalProperties": {"type": "string"}
+      "additionalProperties": {
+        "type": "string"
+      }
     },
-    "replicas": {"type": "integer", "minimum": 0},
+    "replicas": {
+      "type": "integer",
+      "minimum": 0
+    },
     "image": {
       "type": "object",
-      "properties": {"repository": {"type": "string"}, "tag": {"type": "string"}}
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      }
+    },
+    "pushRegistry": {
+      "type": "string",
+      "description": "Registry builds push to (host:port); empty: the hub's own."
     }
   }
 }

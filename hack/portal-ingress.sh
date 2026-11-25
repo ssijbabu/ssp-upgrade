@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The host's way into the portal on the local np hub: http://localhost:7080 -> node port 30780
+# The host's way into the portal on a local hub: http://localhost:7080 (np) or :7081
+# (SSP_STACK=pr) -> node port 30780
 # (the portal Module's service.nodePort). New hubs map the port in kind (hack/kind-hub.yaml);
 # a hub created before that gets a small forwarder container on the kind network instead, the way
 # Cluster API's Docker provider fronts each cluster's API server. Rerunning it is safe.
@@ -7,7 +8,7 @@
 source "$(dirname "$0")/lib.sh"
 need docker
 name="${HUB_CLUSTER}-portal-ingress"
-port=7080
+port=7080; [[ $STACK == pr ]] && port=7081   # the portal chart's localPorts
 if [[ ${1:-} == --remove ]]; then
   docker rm -f "$name" >/dev/null 2>&1 || true
   log "Removed $name"
