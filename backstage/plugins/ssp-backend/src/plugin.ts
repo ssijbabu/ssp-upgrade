@@ -57,6 +57,7 @@ export const sspPlugin = createBackendPlugin({
         }
         httpRouter.use(await createRouter({ hub, httpAuth, userInfo, logger, gitea, production, notices }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
+        httpRouter.addAuthPolicy({ path: '/module-bundles', allow: 'unauthenticated' });
       },
     });
   },

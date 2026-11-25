@@ -1,4 +1,5 @@
 import https from 'node:https';
+import { readFileSync } from 'node:fs';
 import { CustomObjectsApi, CoreV1Api, KubeConfig } from '@kubernetes/client-node';
 
 const GROUP = 'ssp.io';
@@ -311,6 +312,12 @@ export class HubClient {
   /** The key the portal signs user headers with (Secret ssp-portal-user-signing). */
   async userKey(): Promise<Buffer> {
     if (this.signingKey) return this.signingKey;
+    // In the hub the key is mounted (the portal module's chart); outside, read the Secret.
+    const file = process.env.SSP_PORTAL_USER_KEY_FILE;
+    if (file) {
+      this.signingKey = readFileSync(file);
+      return this.signingKey;
+    }
     const s = await this.base.makeApiClient(CoreV1Api).readNamespacedSecret({ name: 'ssp-portal-user-signing', namespace: 'ssp-system' });
     const v = s.data?.key;
     if (!v) throw new Error('Secret ssp-system/ssp-portal-user-signing has no key');

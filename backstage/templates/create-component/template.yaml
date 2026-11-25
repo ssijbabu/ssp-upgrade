@@ -103,7 +103,7 @@ spec:
         files:
           - path: deploy/components/${{ parameters.name }}.yaml
             content: |
-              apiVersion: ssp.io/v1alpha1
+              apiVersion: ssp.io/v1beta2
               kind: Component
               metadata:
                 name: ${{ parameters.name }}
@@ -112,12 +112,14 @@ spec:
                 parameters:
                   port: ${{ parameters.port }}
               {%- if parameters.source == 'build' %}
-                build:
-                  template: ${{ parameters.buildTemplate }}
-                  path: ${{ parameters.path }}
+                # The build module's settings (spec.build before v1beta2).
+                extensions:
+                  build:
+                    template: ${{ parameters.buildTemplate }}
+                    path: ${{ parameters.path }}
               {%- endif %}
               ---
-              apiVersion: ssp.io/v1alpha1
+              apiVersion: ssp.io/v1beta2
               kind: Workload
               metadata:
                 name: ${{ parameters.name }}
@@ -135,7 +137,7 @@ spec:
           - path: deploy/bindings/${{ parameters.environment }}/${{ parameters.name }}.yaml
             content: |
               # ${{ parameters.environment }} follows the component's latest release.
-              apiVersion: ssp.io/v1alpha1
+              apiVersion: ssp.io/v1beta2
               kind: ReleaseBinding
               metadata:
                 name: ${{ parameters.name }}-${{ parameters.environment }}

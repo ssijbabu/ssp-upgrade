@@ -39,7 +39,7 @@ spec:
         title: Add promotion path ${{ parameters.source }} → ${{ parameters.targets | join(', ') }}
         description: Requested through Backstage.
         content: |
-          apiVersion: ssp.io/v1alpha1
+          apiVersion: ssp.io/v1beta2
           kind: PromotionPath
           metadata:
             name: ${{ parameters.source }}-to-${{ parameters.targets | join('-') }}

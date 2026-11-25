@@ -231,7 +231,7 @@ export class SspClient implements SspApi {
   }
 
   async moduleBundleUrl(module: string): Promise<string> {
-    return `${await this.options.discoveryApi.getBaseUrl('ssp')}/modules/${encodeURIComponent(module)}/bundle.js`;
+    return `${await this.options.discoveryApi.getBaseUrl('ssp')}/module-bundles/${encodeURIComponent(module)}/bundle.js`;
   }
 
   async moduleStatus(): Promise<ModuleStatusRow[]> {

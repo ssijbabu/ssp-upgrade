@@ -31,7 +31,7 @@ spec:
           ui:options:
             rows: 30
           default: |
-            apiVersion: ssp.io/v1alpha1
+            apiVersion: build.ssp.io/v1beta2
             kind: BuildTemplate
             metadata:
               name: my-buildtemplate

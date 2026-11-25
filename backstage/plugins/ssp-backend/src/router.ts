@@ -360,9 +360,12 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     res.json({ pullRequest: pr.url });
   });
 
-  /** A module's coded portal bundle (only for modules with allowCode), from its artifact. */
-  router.get('/modules/:module/bundle.js', async (req, res) => {
-    await caller(req);
+  /**
+   * A module's coded portal bundle (only for modules with allowCode), from its artifact. Browsers
+   * load it with a script tag, which carries no Backstage token: it is code every portal user
+   * receives anyway, so its path alone is open (plugin.ts), not the module API proxy.
+   */
+  router.get('/module-bundles/:module/bundle.js', async (req, res) => {
     const m = (await modulesNow()).find(x => x.name === req.params.module);
     if (!m?.allowCode) {
       throw new NotFoundError(`module ${req.params.module} has no allowed bundle`);

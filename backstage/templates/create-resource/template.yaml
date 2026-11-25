@@ -56,7 +56,7 @@ spec:
         description: Requested through Backstage.
         path: deploy/resources/${{ parameters.name }}.yaml
         content: |
-          apiVersion: ssp.io/v1alpha1
+          apiVersion: resources.ssp.io/v1beta2
           kind: Resource
           metadata:
             name: ${{ parameters.name }}

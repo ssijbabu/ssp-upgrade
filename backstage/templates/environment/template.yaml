@@ -44,16 +44,33 @@ spec:
         title: Add environment ${{ parameters.name }}
         description: Adds the non-production environment ${{ parameters.name }}. Requested through Backstage.
         content: |
-          apiVersion: ssp.io/v1alpha1
+          apiVersion: ssp.io/v1beta2
           kind: Environment
           metadata:
             name: ${{ parameters.name }}
           spec:
             stack: np
             production: false
+          ---
+          # Gateways (the networking module) and alerting (the alerts module) are policies on the
+          # environment since v1beta2.
+          apiVersion: networking.ssp.io/v1
+          kind: EnvironmentGateway
+          metadata:
+            name: ${{ parameters.name }}
+          spec:
+            targetRef: {kind: Environment, name: ${{ parameters.name }}}
             gateway: {name: ssp-gateway, namespace: ssp-gateway, host: ${{ parameters.host or (parameters.name + '.ssp.local') }}}
             internalGateway: {name: ssp-internal-gateway, namespace: ssp-gateway, host: ${{ parameters.name }}.internal.ssp.local}
-            alerting: {rules: ${{ parameters.alertRules }}, incidents: ${{ parameters.incidents }}}
+          ---
+          apiVersion: alerts.ssp.io/v1
+          kind: AlertingPolicy
+          metadata:
+            name: ${{ parameters.name }}
+          spec:
+            targetRef: {kind: Environment, name: ${{ parameters.name }}}
+            rules: ${{ parameters.alertRules }}
+            incidents: ${{ parameters.incidents }}
   output:
     links:
       - title: Pull request

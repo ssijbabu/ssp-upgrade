@@ -28,4 +28,9 @@ ssp:
 catalog:
   rules:
     - allow: [Component, System, API, Resource, Location, Template, Group, User]
-  locations: []
+  # The SSP templates (hack/portal-image.sh copies backstage/templates into the image).
+  locations:
+    - type: file
+      target: ./examples/ssp-templates/*/template.yaml
+      rules:
+        - allow: [Template]

@@ -18,6 +18,8 @@ for p in ssp ssp-backend; do
   rsync -a --delete --exclude node_modules --exclude dist --exclude dist-types "$ROOT/backstage/plugins/$p/" "$build/plugins/$p/"
 done
 cp -r "$workspace/.yarn" "$workspace/.yarnrc.yml" "$workspace/yarn.lock" "$build/"
+# The SSP templates, where app-config.hub.yaml's catalog finds them (the image copies examples/).
+mkdir -p "$build/examples" && rm -rf "$build/examples/ssp-templates" && cp -r "$ROOT/backstage/templates" "$build/examples/ssp-templates"
 # The workspace's dependencies, but not its own SSP plugins: its node_modules/@internal links to
 # the workspace's plugins/, which would bundle those instead of this checkout's.
 ws="$(cd "$workspace" && pwd)"

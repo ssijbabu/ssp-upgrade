@@ -69,7 +69,7 @@ spec:
           (cluster sets: ${{ parameters.clusterSets | join(', ') }}).
           Requested through Backstage. A platform engineer reviews and merges it.
         content: |
-          apiVersion: ssp.io/v1alpha1
+          apiVersion: ssp.io/v1beta2
           kind: Application
           metadata:
             name: ${{ parameters.name }}
