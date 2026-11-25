@@ -17,6 +17,16 @@ auth:
   providers:
     guest:
       dangerouslyAllowOutsideDevelopment: true
+      # A local hub has no identity provider: the guest stands in for one person in every
+      # persona's groups (the fixtures' team and the hub's role groups), so each persona's pages
+      # can be used; the hub's RBAC still decides every call.
+      userEntityRef: user:default/guest
+      ownershipEntityRefs:
+        - user:default/guest
+        - group:default/sg-payments-dev
+        - group:default/sg-platform-engineers
+        - group:default/sg-sre
+        - group:default/sg-operators
 ssp:
   # In the hub: the pod's service account (in-cluster configuration), no kubeconfig context.
   impersonateUsers: false

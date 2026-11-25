@@ -15,6 +15,10 @@ network:
 env: {}
 rbac:
   rules:
+    # Incidents are Events (reason Incident) on bindings, in every application namespace.
+    - apiGroups: [""]
+      resources: [events]
+      verbs: [get, list, watch]
     - apiGroups: [alerts.ssp.io]
       resources: ["*"]
       verbs: ["*"]
