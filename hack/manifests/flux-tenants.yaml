@@ -1,8 +1,8 @@
 # Service accounts that Flux applies each repository as (plan week 5, KEP "Git, Flux and
 # Promotion"): each may write only what its repository holds. Verbs are explicit.
 #
-#   flux-platform  platform:  SSP template kinds, OCM add-on definitions, and Cluster API classes
-#                             in ssp-cluster-classes and the add-on Placement in ssp-addons
+#   flux-platform  platform:  SSP template kinds, OCM add-on definitions, the add-on Placement in
+#                             ssp-addons (Cluster API classes are the clusters-local module's)
 #   flux-fleet     fleet-np:  cluster requests, Applications, Environments, PromotionPaths
 #                             (cluster-scoped only: it cannot write any app-* namespace)
 #
@@ -78,7 +78,7 @@ rules:
     verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["namespaces"]
-    resourceNames: ["ssp-cluster-classes", "ssp-addons"]
+    resourceNames: ["ssp-addons"]
     verbs: ["update", "patch", "delete"]
   # The add-on Placement uses OCM's global set.
   - apiGroups: ["cluster.open-cluster-management.io"]
@@ -124,21 +124,7 @@ rules:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: ssp-cluster-classes
----
-apiVersion: v1
-kind: Namespace
-metadata:
   name: ssp-addons
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: flux-platform
-  namespace: ssp-cluster-classes
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ssp-flux-platform-namespaced}
-subjects:
-  - {kind: ServiceAccount, name: flux-platform, namespace: flux-system}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
