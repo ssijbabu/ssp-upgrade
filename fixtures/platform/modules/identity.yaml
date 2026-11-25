@@ -9,5 +9,5 @@ spec:
     oci: oci://registry.ssp-registry.svc:5000/ssp-modules/identity
     version: 1.0.0
   enabled: true
-  config:
-    trustDomain: np.ssp.internal
+  # No trust domain here: both hubs apply this file, and each stack is its own trust domain
+  # (np.ssp.internal, pr.ssp.internal; the identity chart derives it from the hub's stack).

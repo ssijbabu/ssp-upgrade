@@ -1,1 +1,3 @@
+{{- /* The controller registers each cluster's SPIRE server in the stack's trust domain. */}}
+{{- $_ := set .Values.env "TRUST_DOMAIN" (include "identity.trustDomain" .) }}
 {{ include "ssp-module.all" . }}
