@@ -56,6 +56,22 @@ rules:
 {{- with .Values.rbac.rules }}
 {{ toYaml . | indent 2 }}
 {{- end }}
+{{- with .Values.ssp.groups }}
+---
+# Who may view the hub may view this module's kinds (its CRDs' groups, set by the module manager):
+# aggregated into core's ssp-viewer.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-module-{{ $.Values.ssp.module }}-viewer
+  labels:
+    {{- include "ssp-module.labels" $ | nindent 4 }}
+    ssp.io/aggregate-to-viewer: "true"
+rules:
+  - apiGroups: {{ splitList "," . | toJson }}
+    resources: ["*"]
+    verbs: [get, list, watch]
+{{- end }}
 {{- with .Values.rbac.teamRules }}
 ---
 # What an application's team may do with this module's kinds in app-<application> (bound there by

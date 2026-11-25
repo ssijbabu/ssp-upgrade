@@ -153,6 +153,16 @@ public class Installer {
     ObjectNode ssp = values.putObject("ssp");
     ssp.put("module", name);
     ssp.put("stack", stack);
+    // The groups of the module's own CRDs (plural.group): viewers may read them.
+    ssp.put(
+        "groups",
+        String.join(
+            ",",
+            new java.util.TreeSet<>(
+                def.getSpec().planes.control.crds.stream()
+                    .filter(c -> c.contains("."))
+                    .map(c -> c.substring(c.indexOf('.') + 1))
+                    .toList())));
     ssp.put("version", version);
     ssp.put("namespace", ns);
     ssp.put("modules", String.join(",", enabledVersions.keySet()));

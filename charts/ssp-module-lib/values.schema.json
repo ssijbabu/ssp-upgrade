@@ -38,6 +38,10 @@
             "pr"
           ],
           "description": "The hub's stack, set by the module manager."
+        },
+        "groups": {
+          "type": "string",
+          "description": "The API groups of the module's CRDs, comma-separated (set by the module manager)."
         }
       }
     },

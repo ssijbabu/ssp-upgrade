@@ -59,6 +59,17 @@ kind: ClusterRole
 metadata:
   name: ssp-viewer
   labels: {ssp.io/managed: "true"}
+# Aggregated: core's groups below, and each module's own groups (the lib chart adds a read-only
+# role for the groups of the module's CRDs, labelled ssp.io/aggregate-to-viewer).
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {ssp.io/aggregate-to-viewer: "true"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-viewer-core
+  labels: {ssp.io/managed: "true", ssp.io/aggregate-to-viewer: "true"}
 rules:
   - apiGroups: [ssp.io, cluster.open-cluster-management.io, work.open-cluster-management.io,
                 addon.open-cluster-management.io, cluster.x-k8s.io]

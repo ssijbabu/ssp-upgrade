@@ -21,10 +21,6 @@ ssp:
     baseUrl: http://localhost:3000
     org: ssp
     token: ${SSP_GITEA_TOKEN}
-  # Logs and metrics through the observer API with short-lived tokens of this service account
-  # (config/rbac/roles.yaml binds it to ssp-viewer).
-  observer:
-    serviceAccount: ssp-system/ssp-portal
   # The production hub, read-only (plan week 12): what runs in pr and what waits.
   production:
     kubeconfigContext: kind-pr-hub

@@ -20,7 +20,8 @@ host
 | `hack/kind-up.sh [--no-ssp]` | Creates the hub and installs everything; safe to rerun |
 | `hack/gitea.sh` | Gitea with users `ssp-admin` and `developer`; loads `fixtures/` |
 | `hack/flux.sh` | Flux, its service accounts and sources |
-| `hack/deploy-ssp.sh` | Builds the controllers image, loads it into kind, deploys CRDs, controllers, certificate and webhook |
+| `hack/deploy-core.sh` | Builds core's image, loads it into kind, applies core's CRDs and installs the core chart |
+| `hack/publish-modules.sh [module...]` | Builds, packages, pushes and signs modules into the hub's registry; the module manager installs the enabled ones |
 | `hack/import-demo.sh` | Week 1 demo: a hand-made Cluster API cluster imported into OCM |
 | `hack/sync-fixtures.sh [repo]` | Pushes changed fixtures to the running Gitea |
 | `hack/dev-clusters.sh [--delete]` | Requests (or removes) `payments-dv`, `payments-te`, `shared-te` |

@@ -38,3 +38,9 @@ for pkg in "${pkgs[@]}"; do
   digest=$(tools/ssp-module/ssp-module push "$pkg" "$registry/ssp-modules/$name")
   COSIGN_PASSWORD="" tools/ssp-module/ssp-module sign "$registry/ssp-modules/$name@$digest" --key "$key" >/dev/null
 done
+# Locally the version stays the same and only the digest changes; a Ready module is checked again
+# every ten minutes. Restarting core makes the module manager resolve every module now.
+if hub -n ssp-system get deploy/ssp-core >/dev/null 2>&1; then
+  hub -n ssp-system rollout restart deploy/ssp-core >/dev/null
+  hub -n ssp-system rollout status deploy/ssp-core --timeout=5m >/dev/null
+fi

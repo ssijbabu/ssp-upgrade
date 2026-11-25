@@ -1,0 +1,31 @@
+# The portal as the portal module runs it on a local hub (hack/portal-image.sh builds the image;
+# modules/portal deploys it): in the hub, in memory, guest sign-in. A real stack replaces this
+# with its database and identity provider (app-config.production.yaml).
+app:
+  baseUrl: ${PORTAL_BASE_URL:-http://localhost:7007}
+backend:
+  baseUrl: ${PORTAL_BASE_URL:-http://localhost:7007}
+  listen: ':7007'
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+  auth:
+    externalAccess:
+      - type: static
+        options: {token: '${BACKEND_SECRET:-local-hub-only}', subject: ssp-portal}
+auth:
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
+ssp:
+  # In the hub: the pod's service account (in-cluster configuration), no kubeconfig context.
+  impersonateUsers: false
+  fleetRepoUrl: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet-np
+  gitea:
+    baseUrl: http://gitea-http.gitea.svc.cluster.local:3000
+    org: ssp
+    token: ${SSP_GITEA_TOKEN}
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Template, Group, User]
+  locations: []

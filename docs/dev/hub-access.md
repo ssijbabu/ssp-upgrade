@@ -1,8 +1,9 @@
 # Hub access
 
 Plan week 5: who may do what on the hub (KEP "Access Control"). Everything here is in
-`config/rbac/roles.yaml` and `config/policy/app-namespace-delivery.yaml`, applied by
-`hack/deploy-ssp.sh`.
+core's chart (`charts/ssp-core/templates/roles.yaml`, `app-namespace-delivery.yaml`), applied by
+`hack/deploy-core.sh`. The team and Flux application roles aggregate what modules add
+(`rbac.teamRules`, `rbac.applicationRules` in a module's chart).
 
 | Group (Entra ID) | Bound to | May |
 |---|---|---|
