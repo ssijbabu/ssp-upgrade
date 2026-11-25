@@ -95,6 +95,8 @@ public class AlertRules {
     client.resource(cm).forceConflicts().serverSideApply();
   }
 
+  private volatile String lastError;
+
   /** Combines every binding's rules for Prometheus. */
   @Scheduled(every = "30s", delayed = "30s")
   void sync() {
@@ -116,9 +118,8 @@ public class AlertRules {
       }
       String hash = Integer.toHexString(data.hashCode());
       if (!hash.equals(lastHash)) {
-        if (client.namespaces().withName(namespace).get() == null) {
-          return;
-        }
+        // No Namespace lookup first: the module may not read namespaces, and applying fails
+        // plainly when the stack's observability namespace is missing.
         client
             .resource(
                 new ConfigMapBuilder()
@@ -143,8 +144,13 @@ public class AlertRules {
                 .build(),
             HttpResponse.BodyHandlers.discarding());
       }
+      lastError = null;
     } catch (Exception e) {
-      LOG.debugf("alert rules not synced: %s", e.getMessage());
+      // Visible, once per distinct problem: a silent failure here means no alert ever fires.
+      if (!String.valueOf(e.getMessage()).equals(lastError)) {
+        LOG.warnf("alert rules not synced to %s/%s: %s", namespace, TARGET, e.getMessage());
+        lastError = String.valueOf(e.getMessage());
+      }
     }
   }
 }

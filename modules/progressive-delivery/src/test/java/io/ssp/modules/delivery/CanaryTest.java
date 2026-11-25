@@ -22,6 +22,34 @@ class CanaryTest {
   }
 
   @Test
+  void theCanaryIsReachableWhereTheComponentIs() {
+    // Application namespaces deny by default; the gateway's policy selects the component's pods.
+    var main =
+        List.of(
+            obj("{kind: Deployment, metadata: {name: web}}"),
+            obj(
+                "{kind: NetworkPolicy, metadata: {name: web-site-external}, spec: {podSelector:"
+                    + " {matchLabels: {ssp.io/component: web, ssp.io/application: shop}}}}"),
+            obj(
+                "{kind: NetworkPolicy, metadata: {name: other-policy}, spec: {podSelector:"
+                    + " {matchLabels: {ssp.io/component: api}}}}"));
+    var canary = List.of(obj("{kind: Deployment, metadata: {name: web-canary}}"));
+    List<ObjectNode> out = Canary.merge(main, canary, "web", 10);
+    assertThat(out)
+        .extracting(o -> o.at("/metadata/name").asText())
+        .containsExactly(
+            "web", "web-site-external", "other-policy", "web-canary", "web-canary-site-external");
+    ObjectNode copy = out.get(4);
+    assertThat(copy.at("/spec/podSelector/matchLabels/ssp.io~1component").asText())
+        .isEqualTo("web-canary");
+    assertThat(copy.at("/spec/podSelector/matchLabels/ssp.io~1application").asText())
+        .isEqualTo("shop");
+    // The main policy is unchanged.
+    assertThat(out.get(1).at("/spec/podSelector/matchLabels/ssp.io~1component").asText())
+        .isEqualTo("web");
+  }
+
+  @Test
   void routesSplitTheTrafficAndTheCanaryRunsUnderItsOwnName() {
     var main =
         List.of(

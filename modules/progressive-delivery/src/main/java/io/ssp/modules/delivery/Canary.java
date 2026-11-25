@@ -20,6 +20,8 @@ public final class Canary {
 
   private Canary() {}
 
+  static final String COMPONENT_LABEL = "ssp.io/component";
+
   /** The canary's name for a component. */
   public static String name(String component) {
     return component + "-canary";
@@ -64,6 +66,24 @@ public final class Canary {
     for (ObjectNode o : canary) {
       if (!ROUTES.contains(o.path("kind").asText())) {
         out.add(o);
+      }
+    }
+    // What lets traffic reach the component's pods (the gateway's NetworkPolicies, rendered by the
+    // endpoint types for the main component only) must let it reach the canary's pods too.
+    for (ObjectNode o : main) {
+      if ("NetworkPolicy".equals(o.path("kind").asText())
+          && component.equals(
+              o.at("/spec/podSelector/matchLabels").path(COMPONENT_LABEL).asText(null))) {
+        ObjectNode copy = o.deepCopy();
+        ObjectNode meta = (ObjectNode) copy.get("metadata");
+        String name = meta.path("name").asText();
+        meta.put(
+            "name",
+            name.startsWith(component + "-")
+                ? canaryName + name.substring(component.length())
+                : name + "-canary");
+        ((ObjectNode) copy.at("/spec/podSelector/matchLabels")).put(COMPONENT_LABEL, canaryName);
+        out.add(copy);
       }
     }
     return out;

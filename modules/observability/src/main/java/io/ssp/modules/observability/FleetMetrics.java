@@ -32,6 +32,8 @@ import org.jboss.logging.Logger;
  */
 @ApplicationScoped
 public class FleetMetrics {
+  /** The last problem logged, so a failing job warns once per distinct problem. */
+  private volatile String lastError;
 
   private static final Logger LOG = Logger.getLogger(FleetMetrics.class);
 
@@ -123,7 +125,10 @@ public class FleetMetrics {
       }
       bindings.register(rows(bindingStates, "environment", "state"), true);
     } catch (RuntimeException e) {
-      LOG.debugf("fleet metrics not refreshed: %s", e.getMessage());
+      if (!String.valueOf(e.getMessage()).equals(lastError)) {
+        LOG.warnf("fleet metrics not refreshed: %s", e.getMessage());
+        lastError = String.valueOf(e.getMessage());
+      }
     }
   }
 

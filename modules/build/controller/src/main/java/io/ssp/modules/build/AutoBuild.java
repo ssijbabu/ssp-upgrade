@@ -20,6 +20,9 @@ import org.jboss.logging.Logger;
  * <component>-<commit>} for every component with a build section.
  */
 public class AutoBuild {
+  /** The last problem logged, so a failing job warns once per distinct problem. */
+  private volatile String lastError;
+
   private static final Logger LOG = Logger.getLogger(AutoBuild.class);
 
   private final KubernetesClient client;
@@ -39,7 +42,10 @@ public class AutoBuild {
         }
       }
     } catch (RuntimeException e) {
-      LOG.debugf("auto-build scan failed: %s", e.getMessage());
+      if (!String.valueOf(e.getMessage()).equals(lastError)) {
+        LOG.warnf("auto-build scan failed: %s", e.getMessage());
+        lastError = String.valueOf(e.getMessage());
+      }
     }
   }
 
