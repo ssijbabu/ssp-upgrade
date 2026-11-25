@@ -126,11 +126,16 @@ class CanaryIT {
         .until(() -> {
           ReleaseBinding b =
               client.resources(ReleaseBinding.class).inNamespace(NS).withName("web-dv").get();
+          // The progressive-delivery module reports the canary in its status section (it was
+          // core's Rendered message before the module layout).
+          var pd =
+              io.fabric8.kubernetes.client.utils.Serialization.jsonMapper()
+                  .valueToTree(b.getStatus())
+                  .path("extensions")
+                  .path("progressive-delivery");
           return Conditions.isTrue(b.getStatus().conditions, Conditions.READY)
-              && Conditions.find(b.getStatus().conditions, Conditions.RENDERED)
-                  .map(c -> c.getMessage())
-                  .orElse("")
-                  .contains("canary");
+              && canary.equals(pd.path("canaryRelease").asText())
+              && pd.path("canaryWeight").asInt() == 10;
         });
   }
 

@@ -26,6 +26,8 @@ spec:
       extensions:
         sections:
           - {kind: Component, name: build, schema: extensions/component-build.schema.yaml}
+          # What the Freeze hook stores in each release: the same settings, the repository filled in.
+          - {kind: ComponentRelease, name: build, schema: extensions/component-build.schema.yaml}
       renderHooks:
         - {name: freeze, phase: Freeze, when: "has(component.spec.extensions) && has(component.spec.extensions.build)", order: 10}
       notices:

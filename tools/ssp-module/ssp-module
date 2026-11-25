@@ -86,6 +86,11 @@ def _verify(pkg):
     control = planes.get('control') or {}
     if control.get('chart') and not os.path.isdir(os.path.join(pkg, control['chart'])):
         problems.append(f"planes.control.chart: {control['chart']} not found")
+    sections = (control.get('extensions') or {}).get('sections', [])
+    if any(h.get('phase') == 'Freeze' for h in control.get('renderHooks', [])) and \
+            not any(x.get('kind') == 'ComponentRelease' for x in sections):
+        problems.append('a Freeze hook stores a section in each release: declare a ComponentRelease section '
+                        '(planes.control.extensions.sections)')
     for s in (control.get('extensions') or {}).get('sections', []):
         if s.get('schema') and not os.path.exists(os.path.join(pkg, s['schema'])):
             problems.append(f"section {s['kind']}.{s['name']}: schema {s['schema']} not found")
