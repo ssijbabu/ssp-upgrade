@@ -54,6 +54,9 @@ tools/conformance/conformance.py static package
 tools/conformance/conformance.py live package --context <test hub>
 ```
 
+Your chart bundles `ssp-module-lib` when you package it. A new lib chart version (its network
+policy, RBAC or security defaults) reaches your module only when you package and publish again.
+
 ## 5. Enable it
 
 A pull request to the platform repository adding `modules/mything.yaml` (a `Module` with the OCI
