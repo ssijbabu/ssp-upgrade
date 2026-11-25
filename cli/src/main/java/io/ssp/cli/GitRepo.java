@@ -89,6 +89,15 @@ public class GitRepo {
       Files.writeString(file, content, StandardCharsets.UTF_8);
       git("add", e.getKey());
     }
+    if (git("status", "--porcelain").isBlank()) {
+      // The same change is already there (a release exported twice, a request made again).
+      throw new IOException(
+          "nothing to change: "
+              + String.join(", ", new java.util.TreeSet<>(edits.keySet()))
+              + " already hold this in the repository ("
+              + title
+              + ")");
+    }
     git("commit", "-m", title, "-m", body);
     if (!push || !hasRemote) {
       return "Committed "
