@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { discovery, moduleInfo, proxyPath, signUser } from './modules';
+import { directUrl, discovery, moduleInfo, proxyPath, signUser } from './modules';
 
 const experience = (module: string, data: Record<string, string>, bundle = false) => ({
   metadata: { labels: { 'ssp.io/module': module } },
@@ -52,5 +52,8 @@ spec: {slot: component.tab@v9, title: Later}
     const api = { service: 'ssp-build', port: 8080, basePath: '/build/v1', namespace: 'ssp-module-build' };
     expect(proxyPath(api, 'builds', 'a=1')).toBe('/api/v1/namespaces/ssp-module-build/services/http:ssp-build:8080/proxy/build/v1/builds?a=1');
     expect(() => proxyPath(api, '../../secrets', '')).toThrow();
+    // In the hub: straight to the module's service.
+    expect(directUrl(api, 'builds', 'a=1')).toBe('http://ssp-build.ssp-module-build.svc:8080/build/v1/builds?a=1');
+    expect(() => directUrl(api, '../x', '')).toThrow();
   });
 });

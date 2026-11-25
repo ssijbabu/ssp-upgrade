@@ -1,3 +1,4 @@
+import http from 'node:http';
 import https from 'node:https';
 import { readFileSync } from 'node:fs';
 import { CustomObjectsApi, CoreV1Api, KubeConfig } from '@kubernetes/client-node';
@@ -331,10 +332,12 @@ export class HubClient {
    * A request to a module API through the hub's service proxy, with the caller's signed header.
    * Answers status, content type and body (text).
    */
+  /** A module API call: a path through the API server's service proxy, or a direct http:// URL. */
   async moduleRequest(path: string, method: string, userHeader: string, body?: unknown): Promise<{ status: number; type: string; body: string }> {
+    const direct = path.startsWith('http://');
     const cluster = this.base.getCurrentCluster();
-    if (!cluster) throw new Error('no hub cluster in the kubeconfig');
-    const url = new URL(cluster.server.replace(/\/$/, '') + path);
+    if (!direct && !cluster) throw new Error('no hub cluster in the kubeconfig');
+    const url = new URL(direct ? path : cluster!.server.replace(/\/$/, '') + path);
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const options: https.RequestOptions = {
       method,
@@ -345,9 +348,11 @@ export class HubClient {
       },
       timeout: 60_000,
     };
-    await this.base.applyToHTTPSOptions(options);
+    if (!direct) {
+      await this.base.applyToHTTPSOptions(options);
+    }
     return new Promise((resolve, reject) => {
-      const req = https.request(url, options, res => {
+      const req = (direct ? http : https).request(url, options, res => {
         const chunks: Buffer[] = [];
         res.on('data', d => chunks.push(Buffer.from(d)));
         res.on('end', () => resolve({

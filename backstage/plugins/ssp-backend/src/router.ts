@@ -12,7 +12,7 @@ import { clean, PLATFORM_KINDS, platformKind } from './platform';
 import { bindingPath, newBinding, pipeline, withState } from './deploy';
 import { currentRelease, previousRelease, rollbackBody } from './rollback';
 import { NoticeBus, streamNotices } from './events';
-import { discovery, ModuleInfo, proxyPath, signUser } from './modules';
+import { directUrl, discovery, ModuleInfo, proxyPath, signUser } from './modules';
 
 /** user:default/jane -> jane; group:default/sg-sre -> sg-sre (the names hub RBAC knows). */
 function userName(ref: string): string {
@@ -300,7 +300,10 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     const rest = String((req.params as any)[0] ?? '');
     const query = new URLSearchParams(req.query as Record<string, string>).toString();
     const header = signUser(await hub.userKey(), userName(info.userEntityRef), groupNames(info.ownershipEntityRefs));
-    const out = await hub.moduleRequest(proxyPath(m.api, rest, query), req.method, header, req.method === 'GET' ? undefined : req.body ?? {});
+    // In the hub (SSP_MODULES_DIRECT): the module's service, which admits the portal's namespace;
+    // outside it: through the API server's service proxy.
+    const target = process.env.SSP_MODULES_DIRECT === 'true' ? directUrl(m.api, rest, query) : proxyPath(m.api, rest, query);
+    const out = await hub.moduleRequest(target, req.method, header, req.method === 'GET' ? undefined : req.body ?? {});
     res.status(out.status).type(out.type).send(out.body);
   });
 

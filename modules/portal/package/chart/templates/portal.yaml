@@ -29,6 +29,8 @@ spec:
               value: {{ .Values.giteaUrl | default (eq $stack "pr" | ternary "http://hub-control-plane:30300" "http://gitea-http.gitea.svc.cluster.local:3000") | quote }}
             # The developer token the portal opens pull requests with (Secret made by the stack's
             # install; locally hack/portal-image.sh).
+            # Module APIs straight at their services (each module admits ssp-module-portal).
+            - {name: SSP_MODULES_DIRECT, value: "true"}
             - name: SSP_GITEA_TOKEN
               valueFrom: {secretKeyRef: {name: {{ .Values.giteaTokenSecret | quote }}, key: token}}
           readinessProbe:

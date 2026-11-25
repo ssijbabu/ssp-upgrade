@@ -93,6 +93,12 @@ export function signUser(key: Buffer, user: string, groups: string[], now = Date
 }
 
 /** The path of a module API request through the hub's service proxy. */
+/** The module API's in-cluster address (the portal running in the hub calls it directly). */
+export function directUrl(api: NonNullable<ModuleInfo['api']>, rest: string, query: string): string {
+  const path = proxyPath(api, rest, query);
+  return `http://${api.service}.${api.namespace}.svc:${api.port}${path.substring(path.indexOf('/proxy') + '/proxy'.length)}`;
+}
+
 export function proxyPath(api: NonNullable<ModuleInfo['api']>, rest: string, query: string): string {
   const base = api.basePath ?? '';
   const tail = rest.startsWith('/') ? rest : `/${rest}`;

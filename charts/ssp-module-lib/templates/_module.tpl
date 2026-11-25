@@ -228,6 +228,10 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: ssp-system
+        # The portal calls module APIs for the signed-in user (X-SSP-User).
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ssp-module-portal
 {{- range .Values.network.allowFrom }}
         - namespaceSelector:
             matchLabels:
