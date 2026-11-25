@@ -56,6 +56,34 @@ rules:
 {{- with .Values.rbac.rules }}
 {{ toYaml . | indent 2 }}
 {{- end }}
+{{- with .Values.rbac.teamRules }}
+---
+# What an application's team may do with this module's kinds in app-<application> (bound there by
+# SSP): aggregated into core's ssp-application-team.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-module-{{ $.Values.ssp.module }}-application-team
+  labels:
+    {{- include "ssp-module.labels" $ | nindent 4 }}
+    ssp.io/aggregate-to-application-team: "true"
+rules:
+{{ toYaml . | indent 2 }}
+{{- end }}
+{{- with .Values.rbac.applicationRules }}
+---
+# What application repositories may write of this module's kinds (Flux, as flux-application in
+# app-<application>): aggregated into core's ssp-flux-application.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-module-{{ $.Values.ssp.module }}-flux-application
+  labels:
+    {{- include "ssp-module.labels" $ | nindent 4 }}
+    ssp.io/aggregate-to-flux-application: "true"
+rules:
+{{ toYaml . | indent 2 }}
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

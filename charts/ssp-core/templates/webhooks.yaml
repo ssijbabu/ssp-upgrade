@@ -11,9 +11,11 @@ webhooks:
     sideEffects: None
     failurePolicy: Fail
     timeoutSeconds: 10
+    # Core reads v1beta2: the API server converts a request in any other version first.
+    matchPolicy: Equivalent
     rules:
       - apiGroups: ["ssp.io"]
-        apiVersions: ["*"]
+        apiVersions: ["v1beta2"]
         resources: ["releasebindings"]
         operations: ["CREATE", "UPDATE"]
         scope: Namespaced
@@ -25,9 +27,11 @@ webhooks:
     sideEffects: None
     failurePolicy: Fail
     timeoutSeconds: 10
+    # Core reads v1beta2: the API server converts a request in any other version first.
+    matchPolicy: Equivalent
     rules:
       - apiGroups: ["ssp.io"]
-        apiVersions: ["*"]
+        apiVersions: ["v1beta2"]
         resources: ["applications", "components", "workloads", "componentreleases", "releasebindings", "environments",
                     "applications/status", "components/status", "workloads/status", "releasebindings/status", "environments/status"]
         operations: ["CREATE", "UPDATE"]

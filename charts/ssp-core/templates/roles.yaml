@@ -4,21 +4,29 @@
 # ssp-application-team is bound by SSP in each app-<application> namespace to the groups in the
 # Application's spec.owner.groups. Verbs are explicit everywhere ("*" would include OCM's
 # execute-as on manifestworks).
+# Aggregated, like ssp-flux-application: core's kinds below, and each module's (its chart's
+# rbac.teamRules, a ClusterRole labelled ssp.io/aggregate-to-application-team).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: ssp-application-team
   labels: {ssp.io/managed: "true"}
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {ssp.io/aggregate-to-application-team: "true"}
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-application-team-core
+  labels: {ssp.io/managed: "true", ssp.io/aggregate-to-application-team: "true"}
 rules:
   - apiGroups: [ssp.io]
-    resources: [components, workloads, releasebindings, resources]
+    resources: [components, workloads, releasebindings]
     verbs: [get, list, watch, create, update, patch, delete]
-  # kubectl ssp build run (plan week 10).
   - apiGroups: [ssp.io]
-    resources: [buildruns]
-    verbs: [get, list, watch, create, delete]
-  - apiGroups: [ssp.io]
-    resources: [componentreleases, components/status, workloads/status, releasebindings/status, buildruns/status, resources/status]
+    resources: [componentreleases, components/status, workloads/status, releasebindings/status]
     verbs: [get, list, watch]
   - apiGroups: [cluster.open-cluster-management.io]
     resources: [placements, placementdecisions, managedclustersetbindings]
@@ -90,14 +98,27 @@ subjects:
 ---
 # Flux for an application's own repository (plan week 7): bound by SSP to the ServiceAccount
 # flux-application in app-<application> only, so the repository can write nothing else.
+# Aggregated: core's kinds below, and each module's application kinds (its chart's
+# rbac.applicationRules, a ClusterRole labelled ssp.io/aggregate-to-flux-application), so enabling a
+# module lets application repositories write its kinds and removing it takes that away.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: ssp-flux-application
   labels: {ssp.io/managed: "true"}
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {ssp.io/aggregate-to-flux-application: "true"}
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ssp-flux-application-core
+  labels: {ssp.io/managed: "true", ssp.io/aggregate-to-flux-application: "true"}
 rules:
   - apiGroups: [ssp.io]
-    resources: [components, workloads, releasebindings, resources]
+    resources: [components, workloads, releasebindings]
     verbs: [get, list, watch, create, update, patch, delete]
 ---
 # The observer API (plan week 22) through the API server's service proxy: anyone signed in may

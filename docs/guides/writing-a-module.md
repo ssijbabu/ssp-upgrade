@@ -27,6 +27,9 @@ built outside this repository.
 | To validate | `ValidatingAdmissionPolicy` objects in your chart |
 | The portal to refresh when your objects change | `planes.control.notices` |
 | An API for the portal and CLI | JAX-RS resources; `io.ssp.sdk.ModuleApiFilter` checks the caller, `io.ssp.sdk.Access` asks the hub what they may do |
+| A caller without a user (a webhook inside the hub) | `ssp.module.unauthenticated-paths`, exact paths; limit who reaches them with `network.allowFrom` |
+| Application repositories to declare your kinds | `rbac.applicationRules` in your chart's values (aggregated into Flux's `ssp-flux-application`) |
+| Teams to use your kinds in their namespaces | `rbac.teamRules` (aggregated into `ssp-application-team`) |
 
 Never patch fields core owns and never depend on core's classes: only `ssp-api` and the SDK.
 

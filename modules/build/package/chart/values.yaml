@@ -14,6 +14,14 @@ network:
   allowFrom: []
 env: {}
 rbac:
+  # kubectl ssp build run (plan week 10), in the new group and, for two releases, the old one.
+  teamRules:
+    - apiGroups: [build.ssp.io, ssp.io]
+      resources: [buildruns]
+      verbs: [get, list, watch, create, delete]
+    - apiGroups: [build.ssp.io, ssp.io]
+      resources: [buildruns/status]
+      verbs: [get, list, watch]
   rules:
     # The kinds' ssp.io versions, still served for two releases: migrated to the module's group
     # (GroupMigration) and marked ssp.io/migrated-to.

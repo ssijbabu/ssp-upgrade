@@ -140,7 +140,7 @@ def live(pkg, context):
         check(f'contract: extension section {s}', s in have, f'have {sorted(have)}')
     api = (d['spec'].get('planes', {}).get('control') or {}).get('api')
     if api:
-        path = f"/api/v1/namespaces/ssp-module-{name}/services/http:{api['service']}:{api.get('port', 8080)}/proxy{api.get('basePath', '')}/conformance-probe"
+        path = f"/api/v1/namespaces/ssp-module-{name}/services/http:{api['service']}:{api.get('port', 8080)}/proxy/ssp/v1/caller"
         out = subprocess.run(['kubectl', '--context', context, 'get', '--raw', path], capture_output=True, text=True)
         check('api: refuses a request without a signed user or token', out.returncode != 0 and any(x in out.stderr for x in ('401', 'Unauthorized', 'provide credentials')), out.stderr.strip()[:200])
     roles = kubectl(context, 'get', 'clusterroles', '-l', f'ssp.io/module={name}') or {'items': []}

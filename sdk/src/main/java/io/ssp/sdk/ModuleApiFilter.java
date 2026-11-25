@@ -16,9 +16,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * verified {@link Caller} is stored as the request property {@code ssp.caller}.
  */
 @Provider
-// Before routing: a path the module does not serve is refused like any other, so an unauthenticated
-// caller learns nothing about which routes exist.
-@jakarta.ws.rs.container.PreMatching
+// Not @PreMatching: pre-matching filters run on the event loop, where the hub token check (a
+// blocking TokenReview) cannot run. Every module serves /ssp/v1/caller (CallerResource) as a
+// known route to check the filter on.
 @Priority(Priorities.AUTHENTICATION)
 public class ModuleApiFilter implements ContainerRequestFilter {
   public static final String CALLER = "ssp.caller";
