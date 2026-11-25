@@ -13,3 +13,27 @@ done
 log "Production clusters (SSP provisions them; Ready in a few minutes):"
 hub get kubernetesclusters
 hub -n flux-system get gitrepository releases-pr
+
+# The np hub's read-only view of production (the production-stack module's ProductionLink):
+# the production hub by its node's in-network address, and Gitea for release exports, as the
+# developer opens them (an Operator approves).
+log "Linking the np hub to production (ProductionLink production)"
+np=kind-hub
+ns=ssp-module-production-stack
+source "$ROOT/.local/gitea.env"
+kind get kubeconfig --internal --name "$HUB_CLUSTER" > "$ROOT/.local/production-hub.kubeconfig"
+kubectl --context "$np" create namespace "$ns" --dry-run=client -o yaml | kubectl --context "$np" apply -f - >/dev/null
+kubectl --context "$np" -n "$ns" create secret generic production-hub \
+  --from-file=value="$ROOT/.local/production-hub.kubeconfig" --dry-run=client -o yaml | kubectl --context "$np" apply -f - >/dev/null
+rm -f "$ROOT/.local/production-hub.kubeconfig"
+kubectl --context "$np" -n "$ns" create secret generic production-git --from-literal=token="$GITEA_DEVELOPER_TOKEN" \
+  --dry-run=client -o yaml | kubectl --context "$np" apply -f - >/dev/null
+kubectl --context "$np" apply -f - >/dev/null <<YAML
+apiVersion: production.ssp.io/v1
+kind: ProductionLink
+metadata: {name: production}
+spec:
+  environment: pr
+  hub: {kubeconfigSecret: $ns/production-hub}
+  git: {url: http://gitea-http.gitea.svc.cluster.local:3000, org: ssp, tokenSecret: $ns/production-git}
+YAML

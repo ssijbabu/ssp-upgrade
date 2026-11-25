@@ -10,7 +10,8 @@ function TrafficTab({ ctx, call }) {
   const [error, setError] = React.useState();
   const [draft, setDraft] = React.useState({});
   const [message, setMessage] = React.useState();
-  const base = `/delivery/v1/applications/${ctx.application}/components/${ctx.component}`;
+  // Relative to the module API (its base path /delivery/v1 is added by the portal).
+  const base = `/applications/${ctx.application}/components/${ctx.component}`;
   const load = React.useCallback(() => {
     call('GET', `${base}/rollouts`).then(setRows, setError);
   }, [base, call]);
