@@ -15,6 +15,11 @@ network:
 env: {}
 rbac:
   rules:
+    # The kinds' ssp.io versions, still served for two releases: migrated to the module's group
+    # (GroupMigration) and marked ssp.io/migrated-to.
+    - apiGroups: [ssp.io]
+      resources: [clusterendpointtypes]
+      verbs: [get, list, watch, patch, update]
     - apiGroups: [networking.ssp.io]
       resources: ["*"]
       verbs: ["*"]

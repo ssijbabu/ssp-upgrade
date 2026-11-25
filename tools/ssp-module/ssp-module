@@ -192,6 +192,12 @@ def package(pkg, build):
             group = os.path.basename(crd).split('.', 1)[1].rsplit('-v1.yml', 1)[0]
             if not group.startswith('ssp.io'):
                 shutil.copy(crd, os.path.join(chart_dir, 'crds', os.path.basename(crd)))
+                # A kind that moved from ssp.io keeps being served there (v1alpha1, v1beta1) for
+                # two releases, by the module that owns it (migration/api-changes.md).
+                plural = os.path.basename(crd).split('.', 1)[0]
+                legacy = os.path.join(ROOT, 'config', 'crd-legacy', f'{plural}.ssp.io-v1.yml')
+                if os.path.exists(legacy):
+                    shutil.copy(legacy, os.path.join(chart_dir, 'crds', f'{plural}.ssp.io-v1.yml'))
         dependencies(chart_dir)
         run('helm', 'package', chart_dir, '--version', version, '--app-version', version, '-d', dist)
     shutil.copy(os.path.join(pkg, 'module.yaml'), os.path.join(dist, 'module.yaml'))

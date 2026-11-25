@@ -14,6 +14,11 @@ network:
   allowFrom: []
 rbac:
   rules:
+    # The kinds' ssp.io versions, still served for two releases: migrated to the module's group
+    # (GroupMigration) and marked ssp.io/migrated-to.
+    - apiGroups: [ssp.io]
+      resources: [kubernetesclusters, clustertypes]
+      verbs: [get, list, watch, patch, update]
     - apiGroups: [clusters.ssp.io]
       resources: ["*"]
       verbs: ["*"]

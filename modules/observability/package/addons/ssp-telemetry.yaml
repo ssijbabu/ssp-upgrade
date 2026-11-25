@@ -2,7 +2,7 @@
 # pods in SSP application namespaces and their kubelet metrics, labels them with the application,
 # team, component, environment and cluster, and sends them (OTLP) to the stack's observability
 # gateway. Other namespaces are dropped. {{HUB_HOST}} and {{OTLP_PORT}} come from the
-# AddOnDeploymentConfig ssp-addons/ssp-telemetry (hack/observe.sh); {{CLUSTER_NAME}} from OCM.
+# AddOnDeploymentConfig ssp-addons/ssp-telemetry below; {{CLUSTER_NAME}} from OCM.
 # A real stack sends to its observability cluster over mTLS with the collector's SVID.
 apiVersion: addon.open-cluster-management.io/v1alpha1
 kind: AddOnTemplate
@@ -142,3 +142,16 @@ spec:
     type: Placements
     placements:
       - {name: ssp-managed-clusters, namespace: ssp-addons}
+---
+# Where this stack's clusters send telemetry: the hub (stack value ${SSP_HUB_HOST}, substituted by
+# the module manager) and the gateway's OTLP node port (the chart's placeholders.OTLP_NODE_PORT).
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: AddOnDeploymentConfig
+metadata:
+  name: ssp-telemetry
+  namespace: ssp-addons
+spec:
+  agentInstallNamespace: ssp-telemetry
+  customizedVariables:
+    - {name: HUB_HOST, value: "${SSP_HUB_HOST}"}
+    - {name: OTLP_PORT, value: "30431"}

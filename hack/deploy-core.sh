@@ -14,6 +14,8 @@ fi
 
 log "Core CRDs (v1alpha1 and v1beta1 served, v1beta2 through the conversion webhook)"
 tools/ssp-module/ssp-module core-chart >/dev/null
+# Helm installs a chart's crds/ once and never upgrades them: apply them, so schema changes land.
+hub apply --server-side --force-conflicts --field-manager=ssp-deploy-core -f charts/ssp-core/crds/ >/dev/null
 
 log "Installing the core chart"
 hub create namespace ssp-system --dry-run=client -o yaml | hub apply -f - >/dev/null
