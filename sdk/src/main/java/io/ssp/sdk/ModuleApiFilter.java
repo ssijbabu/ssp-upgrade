@@ -16,6 +16,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * verified {@link Caller} is stored as the request property {@code ssp.caller}.
  */
 @Provider
+// Before routing: a path the module does not serve is refused like any other, so an unauthenticated
+// caller learns nothing about which routes exist.
+@jakarta.ws.rs.container.PreMatching
 @Priority(Priorities.AUTHENTICATION)
 public class ModuleApiFilter implements ContainerRequestFilter {
   public static final String CALLER = "ssp.caller";
@@ -59,7 +62,10 @@ public class ModuleApiFilter implements ContainerRequestFilter {
         || p.startsWith("/admission/")
         || p.equals("/convert")
         || p.startsWith("/q/")
-        || p.startsWith("/clusters/v1/");
+        // The cluster-provider API that core and the clusters module call; not the rest of
+        // /clusters/v1, which is the clusters module's user API.
+        || p.equals("/clusters/v1/info")
+        || p.equals("/clusters/v1/render");
   }
 
   /** CLI users send their hub bearer token (the API server's proxy drops Authorization). */

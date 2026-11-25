@@ -142,7 +142,7 @@ def live(pkg, context):
     if api:
         path = f"/api/v1/namespaces/ssp-module-{name}/services/http:{api['service']}:{api.get('port', 8080)}/proxy{api.get('basePath', '')}/conformance-probe"
         out = subprocess.run(['kubectl', '--context', context, 'get', '--raw', path], capture_output=True, text=True)
-        check('api: refuses a request without a signed user or token', out.returncode != 0 and ('401' in out.stderr or 'Unauthorized' in out.stderr), out.stderr.strip()[:200])
+        check('api: refuses a request without a signed user or token', out.returncode != 0 and any(x in out.stderr for x in ('401', 'Unauthorized', 'provide credentials')), out.stderr.strip()[:200])
     roles = kubectl(context, 'get', 'clusterroles', '-l', f'ssp.io/module={name}') or {'items': []}
     allowed = ALLOWED_GROUPS | own_groups(d) | privileged_groups(d)
     bad = sorted({g for r in roles['items'] for rule in r.get('rules', []) for g in rule.get('apiGroups', []) if g not in allowed})

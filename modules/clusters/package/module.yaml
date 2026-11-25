@@ -37,3 +37,7 @@ spec:
       apiGroups: [cluster.x-k8s.io, controlplane.cluster.x-k8s.io, bootstrap.cluster.x-k8s.io, addons.cluster.x-k8s.io, cluster.open-cluster-management.io, rbac.authorization.k8s.io]
       resources: ["*"]
       verbs: ["*"]
+    - reason: Accepts the managed clusters it creates (OCM checks managedclusters/accept on hubAcceptsClient).
+      apiGroups: [register.open-cluster-management.io]
+      resources: [managedclusters/accept]
+      verbs: [update]

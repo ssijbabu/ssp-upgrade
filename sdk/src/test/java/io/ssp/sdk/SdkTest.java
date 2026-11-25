@@ -17,6 +17,11 @@ class SdkTest {
     assertThat(ModuleApiFilter.exempt("/render/v1")).isTrue();
     assertThat(ModuleApiFilter.exempt("/q/health")).isTrue();
     assertThat(ModuleApiFilter.exempt("/clusters/v1/info")).isTrue();
+    assertThat(ModuleApiFilter.exempt("/clusters/v1/render")).isTrue();
+    // The clusters module's user API shares the prefix: it needs a user.
+    assertThat(ModuleApiFilter.exempt("/clusters/v1/clusters")).isFalse();
+    assertThat(ModuleApiFilter.exempt("/clusters/v1/cluster-types")).isFalse();
+    assertThat(ModuleApiFilter.exempt("/clusters/v1/addons")).isFalse();
     assertThat(ModuleApiFilter.exempt("/alerts/v1/environments/dv")).isFalse();
     assertThat(ModuleApiFilter.exempt("/converter")).isFalse();
   }

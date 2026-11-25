@@ -28,6 +28,26 @@ class ModuleManagerTest {
   }
 
   @Test
+  void platformObjectsOfTheHubOrAnotherModuleAreNotTakenOver() {
+    GenericKubernetesResource role = new GenericKubernetesResource();
+    role.setKind("ClusterRole");
+    role.setMetadata(
+        new io.fabric8.kubernetes.api.model.ObjectMetaBuilder().withName("kindnet").build());
+    GenericKubernetesResource kinds = new GenericKubernetesResource();
+    kinds.setMetadata(
+        new io.fabric8.kubernetes.api.model.ObjectMetaBuilder().withName("kindnet").build());
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> Installer.refuseTakeover(role, kinds, "clusters-local"))
+        .hasMessageContaining("ClusterRole kindnet exists and is not a module's");
+    kinds.getMetadata().setLabels(Map.of("ssp.io/module", "networking"));
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> Installer.refuseTakeover(role, kinds, "clusters-local"))
+        .hasMessageContaining("module networking's");
+    kinds.getMetadata().setLabels(Map.of("ssp.io/module", "clusters-local"));
+    Installer.refuseTakeover(role, kinds, "clusters-local");
+  }
+
+  @Test
   void addOnsGetTheStacksValues() {
     String text = "domain: ${SSP_TRUST_DOMAIN}\nhub: ${SSP_HUB_HOST}:30081\nshell: ${HOME}\n";
     String out =

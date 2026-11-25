@@ -488,8 +488,9 @@ public class Installer {
           throw new IllegalArgumentException(
               path + " is a kustomization: platform kinds are plain objects (ssp-module verify)");
         }
-        label(o, m.getMetadata().getName(), m);
         try {
+          refuseTakeover(o, m);
+          label(o, m.getMetadata().getName(), m);
           apply.apply(client, o);
         } catch (KubernetesClientException e) {
           if (isMissingKind(e)) {
@@ -501,6 +502,37 @@ public class Installer {
       }
     }
     return applied;
+  }
+
+  /**
+   * A platform object that exists already and is not this module's (another module's, or the hub's
+   * own, like kind's kindnet role) is not taken over: labelling it would make the Module its owner,
+   * and removing the Module would delete it. {@code adopt: true} (cut-over) allows it.
+   */
+  void refuseTakeover(HasMetadata o, Module m) {
+    if (m.getSpec().adopt) {
+      return;
+    }
+    HasMetadata existing = Apply.resource(client, o).get();
+    if (existing == null) {
+      return;
+    }
+    refuseTakeover(o, existing, m.getMetadata().getName());
+  }
+
+  static void refuseTakeover(HasMetadata o, HasMetadata existing, String module) {
+    Map<String, String> labels = existing.getMetadata().getLabels();
+    String owner = labels == null ? null : labels.get(Constants.LABEL_MODULE);
+    if (!module.equals(owner)) {
+      throw new IllegalArgumentException(
+          o.getKind()
+              + " "
+              + (o.getMetadata().getNamespace() == null ? "" : o.getMetadata().getNamespace() + "/")
+              + o.getMetadata().getName()
+              + " exists and is "
+              + (owner == null ? "not a module's" : "module " + owner + "'s")
+              + ": not taking it over (set adopt: true on the Module to adopt it)");
+    }
   }
 
   /** Discovery found no such kind, or the API server answered 404 for its resource path. */
