@@ -26,3 +26,8 @@ spec:
       docs: docs/
   uninstall:
     blockWhile: []
+  privileged:
+    - reason: Fleet metrics count cluster requests (the clusters module's), managed clusters and add-on health; read only.
+      apiGroups: [clusters.ssp.io, cluster.open-cluster-management.io, addon.open-cluster-management.io]
+      resources: [kubernetesclusters, managedclusters, managedclusteraddons]
+      verbs: [get, list, watch]

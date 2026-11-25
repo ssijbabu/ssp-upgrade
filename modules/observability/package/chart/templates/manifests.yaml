@@ -5,6 +5,8 @@ Kept as files so that text that looks like a Go template (SPIRE's agent path tem
 */ -}}
 {{- range $path, $_ := .Files.Glob "files/*.yaml" }}
 {{- $text := $.Files.Get $path }}
+{{- /* Pods of a file restart when the file (their configuration) changes. */}}
+{{- $text = replace "@FILE_CHECKSUM@" (sha256sum $text | trunc 16) $text }}
 {{- range $k, $v := $.Values.placeholders }}
 {{- $text = replace (printf "@%s@" $k) (toString $v) $text }}
 {{- end }}

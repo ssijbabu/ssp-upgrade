@@ -11,5 +11,5 @@ spec:
       key: {name: ssp-module-signing, namespace: ssp-system, key: cosign.pub}
     - registry: oci://registry.ssp-registry.svc:5000/ssp-modules-external/autoscaling
       key: {name: ssp-module-signing-autoscaling, namespace: ssp-system, key: cosign.pub}
-  privileged: [build, clusters, clusters-local, clusters-aks, clusters-vks, identity, resources, supply-chain]
+  privileged: [build, clusters, clusters-local, clusters-aks, clusters-vks, identity, observability, resources, supply-chain]
   requireNpAttestation: false

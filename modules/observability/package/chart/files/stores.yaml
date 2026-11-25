@@ -43,6 +43,7 @@ spec:
     matchLabels: {app: otel-gateway}
   template:
     metadata:
+      annotations: {ssp.io/config-checksum: "@FILE_CHECKSUM@"}
       labels: {app: otel-gateway}
     spec:
       containers:
@@ -120,6 +121,7 @@ spec:
     matchLabels: {app: alertmanager}
   template:
     metadata:
+      annotations: {ssp.io/config-checksum: "@FILE_CHECKSUM@"}
       labels: {app: alertmanager}
     spec:
       containers:
@@ -155,6 +157,7 @@ spec:
     matchLabels: {app: sre-channel}
   template:
     metadata:
+      annotations: {ssp.io/config-checksum: "@FILE_CHECKSUM@"}
       labels: {app: sre-channel}
     spec:
       containers:
@@ -193,6 +196,7 @@ spec:
     matchLabels: {app: prometheus}
   template:
     metadata:
+      annotations: {ssp.io/config-checksum: "@FILE_CHECKSUM@"}
       labels: {app: prometheus}
     spec:
       containers:
@@ -264,6 +268,7 @@ spec:
     matchLabels: {app: loki}
   template:
     metadata:
+      annotations: {ssp.io/config-checksum: "@FILE_CHECKSUM@"}
       labels: {app: loki}
     spec:
       securityContext: {fsGroup: 10001}
