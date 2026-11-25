@@ -2,7 +2,16 @@ import { overrideDiff } from './overrides';
 
 /** Pure: groups releases and bindings under their component (plan weeks 7 and 8). */
 export function componentsWithReleases(components: any[], releases: any[], bindings: any[], buildRuns: any[] = []) {
-  return components.map(c => {
+  // The production hub has no Components: releases arrive exported (releases-pr) and bindings name
+  // them. A component that only its releases and bindings name still gets a view.
+  const known = new Set(components.map(c => c.metadata?.name));
+  const named = [...releases.map(r => r.spec?.component), ...bindings.map(b => b.spec?.component)]
+    .filter((n): n is string => !!n && !known.has(n));
+  const all = [
+    ...components,
+    ...[...new Set(named)].sort().map(name => ({ metadata: { name }, spec: {}, status: {}, exported: true })),
+  ];
+  return all.map(c => {
     const name = c.metadata.name;
     const mine = releases
       .filter(r => r.spec?.component === name)

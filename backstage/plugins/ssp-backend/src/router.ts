@@ -134,7 +134,15 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
 
   /** Where an application's source lives, for links. */
   router.get('/applications/:name/repository', async (req, res) => {
-    const repo = await appRepo(req.params.name, await caller(req));
+    // None is an answer, not an error: production applications have no repository of their own
+    // (their releases arrive through releases-pr).
+    const a = await hub.getApplication(req.params.name, await caller(req));
+    const url = a?.spec?.repository?.url;
+    if (!url) {
+      res.json({});
+      return;
+    }
+    const repo = repoName(url);
     res.json({ name: repo, url: gitea?.repoUrl(repo) });
   });
 
