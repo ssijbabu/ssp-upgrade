@@ -165,6 +165,61 @@ class PipelineTest {
   }
 
   @Test
+  void anObjectPassedBackUnchangedOverJsonIsNotAChange() {
+    // Core renders in memory (here a long); the hook's answer is parsed from JSON (an int): the
+    // same
+    // Deployment must not count as changed (progressive-delivery returns the whole list).
+    ObjectNode rendered = obj("apps/v1", "Deployment", "web");
+    rendered.putObject("spec").put("replicas", 2L);
+    ObjectNode parsed =
+        Serialization.unmarshal(
+            "{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"name\":\"web\"},"
+                + "\"spec\":{\"replicas\":2}}",
+            ObjectNode.class);
+    var p =
+        pipeline(
+            List.of(
+                hook(
+                    "progressive-delivery",
+                    "PostRender",
+                    200,
+                    null,
+                    "gateway.networking.k8s.io/v1/HTTPRoute")),
+            Map.of(
+                "progressive-delivery",
+                r -> {
+                  Hooks.Response x = new Hooks.Response();
+                  x.manifests = new ArrayList<>(List.of(parsed));
+                  return x;
+                }));
+    Hooks.Request req = new Hooks.Request();
+    req.manifests = new ArrayList<>(List.of(rendered));
+    assertThat(p.run("PostRender", req).fail).isNull();
+    // A real change is still refused.
+    ObjectNode scaled = parsed.deepCopy();
+    ((ObjectNode) scaled.get("spec")).put("replicas", 5);
+    var q =
+        pipeline(
+            List.of(
+                hook(
+                    "progressive-delivery",
+                    "PostRender",
+                    200,
+                    null,
+                    "gateway.networking.k8s.io/v1/HTTPRoute")),
+            Map.of(
+                "progressive-delivery",
+                r -> {
+                  Hooks.Response x = new Hooks.Response();
+                  x.manifests = new ArrayList<>(List.of(scaled));
+                  return x;
+                }));
+    Hooks.Request req2 = new Hooks.Request();
+    req2.manifests = new ArrayList<>(List.of(rendered));
+    assertThat(q.run("PostRender", req2).fail.message).contains("changed apps/v1/Deployment");
+  }
+
+  @Test
   void aHookMayChangeOnlyTheKindsItDeclaredOrWhatItsModuleAdded() {
     ObjectNode deployment = obj("apps/v1", "Deployment", "api");
     var removesDeployment =

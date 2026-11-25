@@ -1,6 +1,7 @@
 # Hub write limits for application delivery (KEP "From ReleaseBinding to ManifestWork", plan
 # week 5). In every app-<application> namespace:
-#   1. only SSP may create, change or delete Placements and ManifestWorkReplicaSets
+#   1. only SSP (core and module controllers) may create, change or delete Placements and
+#      ManifestWorkReplicaSets
 #      (OCM's hub controllers may update them, for finalizers; Kubernetes may delete them with
 #      the namespace);
 #   2. a ManifestWorkReplicaSet's executor must be the ServiceAccount ssp-app-<application> in the
@@ -30,8 +31,12 @@ spec:
       expression: "request.namespace.substring(4)"
     - name: user
       expression: "request.userInfo.username"
+    # SSP is core and the module controllers (a resource's Placement, for instance); a module still
+    # needs the RBAC to write these at all, which the hub approves as privileged rules.
     - name: isSSP
-      expression: "variables.user == 'system:serviceaccount:ssp-system:ssp-core'"
+      expression: >-
+        variables.user == 'system:serviceaccount:ssp-system:ssp-core'
+        || variables.user.startsWith('system:serviceaccount:ssp-module-')
     - name: isSystem
       expression: >-
         variables.user.startsWith('system:serviceaccount:open-cluster-management-hub:')

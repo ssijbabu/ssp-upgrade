@@ -156,6 +156,21 @@ public class Pipeline {
     return out;
   }
 
+  /**
+   * Equal as JSON: a hook's answer is parsed from JSON (ints) while core's render is in memory
+   * (longs, decimals), and ObjectNode.equals tells those apart.
+   */
+  static boolean sameJson(ObjectNode a, ObjectNode b) {
+    try {
+      var mapper = io.fabric8.kubernetes.client.utils.Serialization.jsonMapper();
+      return mapper
+          .readTree(mapper.writeValueAsString(a))
+          .equals(mapper.readTree(mapper.writeValueAsString(b)));
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      return false;
+    }
+  }
+
   /** Applies a PostRender answer to the manifests, or says why it breaks the contract. */
   static String mergeManifests(RenderHook hook, List<ObjectNode> manifests, Hooks.Response r) {
     String module = hook.getSpec().module;
@@ -177,7 +192,7 @@ public class Pipeline {
             return "module " + module + " removed " + k + ", which it may not change";
           }
           ObjectNode replaced = byKey(r.manifests, k);
-          if (replaced != null && !replaced.equals(m)) {
+          if (replaced != null && !sameJson(replaced, m)) {
             return "module " + module + " changed " + k + ", which it may not change";
           }
         }

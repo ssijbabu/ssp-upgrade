@@ -14,7 +14,7 @@ metadata:
 aggregationRule:
   clusterRoleSelectors:
     - matchLabels: {ssp.io/aggregate-to-application-team: "true"}
-rules: []
+# No rules: the aggregation controller owns them.
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -109,7 +109,7 @@ metadata:
 aggregationRule:
   clusterRoleSelectors:
     - matchLabels: {ssp.io/aggregate-to-flux-application: "true"}
-rules: []
+# No rules: the aggregation controller owns them (Helm setting them conflicts on upgrade).
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
