@@ -45,12 +45,13 @@ export function bindingRow(b: any): ProductionRow & { environment: string; bindi
     pendingRelease: b.status?.pendingRelease,
     state: ready?.status === 'True' ? 'Ready' : (failed ? rendered.reason : ready?.reason) ?? 'Unknown',
     message: (failed ? rendered.message : ready?.message) ?? '',
-    rebuiltImage: b.status?.rebuild?.image,
-    reproducible: b.status?.rebuild?.reproducible,
+    // Module status sections (v1beta2): supply-chain's rebuild, networking's endpoints.
+    rebuiltImage: b.status?.extensions?.['supply-chain']?.rebuild?.image,
+    reproducible: b.status?.extensions?.['supply-chain']?.rebuild?.reproducible,
     clusters: (b.status?.clusters ?? []).map((c: any) => ({ name: c.name, state: c.state })),
     previousRelease: previousRelease(b)?.release,
-    endpoints: b.status?.endpoints ?? [],
-    connections: b.status?.connections ?? [],
+    endpoints: b.status?.extensions?.networking?.endpoints ?? [],
+    connections: b.status?.extensions?.networking?.connections ?? [],
   };
 }
 

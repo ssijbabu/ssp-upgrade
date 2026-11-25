@@ -30,7 +30,7 @@ export const IncidentsTable = ({ items, loading, title = 'Incidents', showApplic
       title={title}
       isLoading={loading}
       options={{ paging: items.length > 20, pageSize: 20, search: true }}
-      emptyContent={empty('No incidents. Environments that turn incidents on (spec.alerting.incidents) open one per firing alert of a component.')}
+      emptyContent={empty('No incidents. Environments whose alerting policy turns incidents on open one per firing alert of a component.')}
       columns={columns}
       data={items}
     />
@@ -45,7 +45,7 @@ export const BuildsTable = ({ items, loading, title = 'Builds', onSelect }: {
     title={title}
     isLoading={loading}
     options={{ paging: items.length > 20, pageSize: 20, search: false }}
-    emptyContent={empty('No builds yet: components with spec.build build on every push to their repository.')}
+    emptyContent={empty('No builds yet: components with build settings (extensions.build) build on every push to their repository.')}
     onRowClick={onSelect ? (_e, b) => b && onSelect(b) : undefined}
     columns={[
       { title: 'Status', render: b => <PhaseChip phase={buildPhase(b.phase)} />, width: '140px' },

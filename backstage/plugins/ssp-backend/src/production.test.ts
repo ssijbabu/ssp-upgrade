@@ -12,7 +12,7 @@ describe('productionView', () => {
       binding('api-pr', {
         release: 'api-1',
         conditions: [{ type: 'Ready', status: 'True', reason: 'Available', message: 'api-1 runs on 1 cluster(s)' }],
-        rebuild: { image: 'localhost:5000/checkout/api@sha256:a', reproducible: true },
+        extensions: { 'supply-chain': { rebuild: { image: 'localhost:5000/checkout/api@sha256:a', reproducible: true } } },
         clusters: [{ name: 'payments-pr', state: 'Available' }],
       }),
       binding('web-pr', {

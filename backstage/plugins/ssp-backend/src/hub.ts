@@ -3,6 +3,35 @@ import { CustomObjectsApi, CoreV1Api, KubeConfig } from '@kubernetes/client-node
 
 const GROUP = 'ssp.io';
 const VERSION = 'v1beta2';
+
+/**
+ * Kinds that moved from ssp.io to a module's group (v1beta2, ADR-011); everything else is core's
+ * (ssp.io/v1beta2). A module that is not installed simply has no such kind: lists come back empty.
+ */
+const MODULE_KINDS: Record<string, { group: string; version: string }> = {
+  buildruns: { group: 'build.ssp.io', version: 'v1beta2' },
+  buildtemplates: { group: 'build.ssp.io', version: 'v1beta2' },
+  kubernetesclusters: { group: 'clusters.ssp.io', version: 'v1beta2' },
+  clustertypes: { group: 'clusters.ssp.io', version: 'v1beta2' },
+  clusterproviderregistrations: { group: 'clusters.ssp.io', version: 'v1beta2' },
+  resources: { group: 'resources.ssp.io', version: 'v1beta2' },
+  clusterresourcetypes: { group: 'resources.ssp.io', version: 'v1beta2' },
+  clusterendpointtypes: { group: 'networking.ssp.io', version: 'v1beta2' },
+  environmentgateways: { group: 'networking.ssp.io', version: 'v1' },
+  alertingpolicies: { group: 'alerts.ssp.io', version: 'v1' },
+  rebuildpolicies: { group: 'supplychain.ssp.io', version: 'v1' },
+  productionlinks: { group: 'production.ssp.io', version: 'v1' },
+};
+
+/** Where a kind (by plural) lives. */
+export function kindOf(plural: string): { group: string; version: string } {
+  return MODULE_KINDS[plural] ?? { group: GROUP, version: VERSION };
+}
+
+/** A missing kind (its module is not installed) reads as no objects. */
+function absentKind(e: any): boolean {
+  return e?.code === 404;
+}
 /** Version of the module framework kinds (Module, ModuleDefinition, NoticeSource...). */
 const MODULES_VERSION = 'v1alpha1';
 
@@ -82,14 +111,21 @@ export class HubClient {
 
   /** Namespaced SSP objects of one kind in every namespace. */
   async listAll(plural: string, user?: string): Promise<any[]> {
-    const res: any = await this.custom(user).listCustomObjectForAllNamespaces({ group: GROUP, version: VERSION, resourcePlural: plural });
-    return res.items ?? [];
+    try {
+      const res: any = await this.custom(user).listCustomObjectForAllNamespaces({ ...kindOf(plural), resourcePlural: plural });
+      return res.items ?? [];
+    } catch (e: any) {
+      if (absentKind(e)) {
+        return [];
+      }
+      throw e;
+    }
   }
 
   /** Namespaced SSP objects of one kind in app-<application>. */
   async listInApplication(application: string, plural: string, user?: string): Promise<any[]> {
     try {
-      const res: any = await this.custom(user).listNamespacedCustomObject({ group: GROUP, version: VERSION, namespace: `app-${application}`, plural });
+      const res: any = await this.custom(user).listNamespacedCustomObject({ ...kindOf(plural), namespace: `app-${application}`, plural });
       return res.items ?? [];
     } catch (e: any) {
       if (e?.code === 404) {
@@ -101,7 +137,7 @@ export class HubClient {
 
   async getInApplication(application: string, plural: string, name: string, user?: string): Promise<any | undefined> {
     try {
-      return await this.custom(user).getNamespacedCustomObject({ group: GROUP, version: VERSION, namespace: `app-${application}`, plural, name });
+      return await this.custom(user).getNamespacedCustomObject({ ...kindOf(plural), namespace: `app-${application}`, plural, name });
     } catch (e: any) {
       if (e?.code === 404) {
         return undefined;
@@ -143,13 +179,20 @@ export class HubClient {
 
   /** Cluster-scoped SSP objects of one kind (types, environments, promotion paths...). */
   async listCluster(plural: string, user?: string): Promise<any[]> {
-    const res: any = await this.custom(user).listClusterCustomObject({ group: GROUP, version: VERSION, plural });
-    return res.items ?? [];
+    try {
+      const res: any = await this.custom(user).listClusterCustomObject({ ...kindOf(plural), plural });
+      return res.items ?? [];
+    } catch (e: any) {
+      if (absentKind(e)) {
+        return [];
+      }
+      throw e;
+    }
   }
 
   private async getClusterObject(plural: string, name: string, user?: string): Promise<any | undefined> {
     try {
-      return await this.custom(user).getClusterCustomObject({ group: GROUP, version: VERSION, plural, name });
+      return await this.custom(user).getClusterCustomObject({ ...kindOf(plural), plural, name });
     } catch (e: any) {
       if (e?.code === 404) {
         return undefined;
@@ -179,9 +222,9 @@ export class HubClient {
   /** Starts a build of a component at a commit (as kubectl ssp build run does). */
   async createBuildRun(application: string, component: string, revision: string, user?: string): Promise<any> {
     return this.custom(user).createNamespacedCustomObject({
-      group: GROUP, version: VERSION, namespace: `app-${application}`, plural: 'buildruns',
+      ...kindOf('buildruns'), namespace: `app-${application}`, plural: 'buildruns',
       body: {
-        apiVersion: `${GROUP}/${VERSION}`,
+        apiVersion: `${kindOf('buildruns').group}/${kindOf('buildruns').version}`,
         kind: 'BuildRun',
         metadata: { generateName: `${component}-${revision.substring(0, 7)}-`, labels: { 'ssp.io/component': component } },
         spec: { component, revision },
