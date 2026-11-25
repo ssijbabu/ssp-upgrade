@@ -1,1 +1,3 @@
+{{- /* The module reads production locally on the production hub (ProductionResource.view). */}}
+{{- $_ := set .Values.env "SSP_STACK" (.Values.ssp.stack | default "np") }}
 {{ include "ssp-module.all" . }}

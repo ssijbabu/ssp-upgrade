@@ -70,27 +70,34 @@ public class ProductionResource {
 
   public record ExportRequest(String release, String from) {}
 
+  /** The hub's stack (np, pr), from the chart: on pr, production is this hub. */
+  @org.eclipse.microprofile.config.inject.ConfigProperty(name = "ssp.stack", defaultValue = "np")
+  String stack;
+
+  /**
+   * What runs in production and what waits. On the np hub, through the ProductionLink (read-only);
+   * on the production hub itself, its own bindings in its production environments.
+   */
   @GET
   @Path("/view")
   public List<Row> view(@QueryParam("application") String application) {
     Caller caller = ModuleApiFilter.caller(request);
-    ProductionLink link = link();
+    ProductionLink link = client.resources(ProductionLink.class).withName("production").get();
     List<Row> out = new ArrayList<>();
-    try (KubernetesClient pr = productionHub(link)) {
-      for (ReleaseBinding b :
-          pr.resources(ReleaseBinding.class).inAnyNamespace().list().getItems()) {
-        String ns = b.getMetadata().getNamespace();
-        if (!link.getSpec().environment.equals(b.getSpec().environment) || !ns.startsWith("app-")) {
-          continue;
+    if (link == null && "pr".equals(stack)) {
+      java.util.Set<String> production = new java.util.HashSet<>();
+      for (var e : client.resources(io.ssp.api.v1alpha1.Environment.class).list().getItems()) {
+        if (e.getSpec() != null && Boolean.TRUE.equals(e.getSpec().production)) {
+          production.add(e.getMetadata().getName());
         }
-        if (application != null && !application.isBlank() && !ns.equals("app-" + application)) {
-          continue;
-        }
-        // Visible to whoever may read the application on this (np) hub.
-        if (!Access.allowed(client, caller, "get", "ssp.io", "releasebindings", ns)) {
-          continue;
-        }
-        out.add(row(b));
+      }
+      collect(client, production, application, caller, out);
+    } else {
+      if (link == null) {
+        link(); // 503: this hub is not linked to production
+      }
+      try (KubernetesClient pr = productionHub(link)) {
+        collect(pr, java.util.Set.of(link.getSpec().environment), application, caller, out);
       }
     }
     out.sort(
@@ -98,6 +105,30 @@ public class ProductionResource {
             .thenComparing(Row::application)
             .thenComparing(Row::component));
     return out;
+  }
+
+  /** Bindings of the hub in these environments that the caller may read on this hub. */
+  private void collect(
+      KubernetesClient hub,
+      java.util.Set<String> environments,
+      String application,
+      Caller caller,
+      List<Row> out) {
+    for (ReleaseBinding b :
+        hub.resources(ReleaseBinding.class).inAnyNamespace().list().getItems()) {
+      String ns = b.getMetadata().getNamespace();
+      if (!environments.contains(b.getSpec().environment) || !ns.startsWith("app-")) {
+        continue;
+      }
+      if (application != null && !application.isBlank() && !ns.equals("app-" + application)) {
+        continue;
+      }
+      // Visible to whoever may read the application on this hub.
+      if (!Access.allowed(client, caller, "get", "ssp.io", "releasebindings", ns)) {
+        continue;
+      }
+      out.add(row(b));
+    }
   }
 
   static Row row(ReleaseBinding b) {
