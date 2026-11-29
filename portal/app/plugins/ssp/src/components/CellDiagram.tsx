@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Background, Controls, Edge, Handle, MarkerType, Node, NodeProps, Position, ReactFlow, ReactFlowProvider,
+  useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Box, FormControl, InputLabel, MenuItem, Paper, Select, Typography, useTheme } from '@material-ui/core';
@@ -101,6 +102,40 @@ const nodeTypes = { cell: CellBoundary, component: ComponentBox, gateway: Gatewa
  * the calls between them (resolved dependencies), the calls out of the cell, and how the internet
  * and the organization reach it (external, internal and namespace endpoints).
  */
+/** Bottom padding of the page content (.ssp-content), kept below the diagram. */
+const PAGE_BOTTOM = 48;
+const MIN_HEIGHT = 420;
+
+/**
+ * The height that takes the element from where it starts to the bottom of the window, so the
+ * diagram fills the tab whatever the screen size. Follows window resizes; never below MIN_HEIGHT.
+ * `shown` measures again when the element appears (the first component of an application).
+ */
+export function useFillHeight(ref: RefObject<HTMLElement>, shown = true): number {
+  const [height, setHeight] = useState(MIN_HEIGHT);
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!ref.current) return;
+      const top = ref.current.getBoundingClientRect().top + window.scrollY;
+      setHeight(Math.max(MIN_HEIGHT, Math.floor(window.innerHeight - top - PAGE_BOTTOM)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [ref, shown]);
+  return height;
+}
+
+/** Fits the diagram again when its box changes size (fitView alone runs only once). */
+const RefitOnResize = ({ height }: { height: number }) => {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    const t = window.setTimeout(() => fitView({ padding: 0.1, maxZoom: 1 }), 0);
+    return () => window.clearTimeout(t);
+  }, [height, fitView]);
+  return null;
+};
+
 export const CellDiagram = ({ application, items, environments }: {
   application: string; items: ComponentReleases[]; environments: string[];
 }) => {
@@ -181,6 +216,9 @@ export const CellDiagram = ({ application, items, environments }: {
     return { nodes: n, edges: e };
   }, [application, items, env, theme, navigate]);
 
+  const box = useRef<HTMLDivElement>(null);
+  const height = useFillHeight(box, items.length > 0);
+
   if (items.length === 0) {
     return <Typography color="textSecondary">No components yet: create one and it appears in the cell.</Typography>;
   }
@@ -198,7 +236,7 @@ export const CellDiagram = ({ application, items, environments }: {
           the organization or the internet. Click a component to open it.
         </Typography>
       </Box>
-      <div style={{ height: 560, border: `1px solid ${theme.palette.divider}`, borderRadius: 4 }}>
+      <div ref={box} style={{ height, border: `1px solid ${theme.palette.divider}`, borderRadius: 4 }}>
         <ReactFlowProvider>
           <ReactFlow
             key={env}
@@ -217,6 +255,7 @@ export const CellDiagram = ({ application, items, environments }: {
           >
             <Background gap={24} />
             <Controls showInteractive={false} />
+            <RefitOnResize height={height} />
           </ReactFlow>
         </ReactFlowProvider>
       </div>
