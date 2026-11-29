@@ -2,11 +2,6 @@
 app:
   title: Self-Service Platform
   baseUrl: http://localhost:3001
-  # Lists replace the base config's: the SSP home page is at "/", the catalog at /catalog.
-  extensions:
-    - page:catalog:
-        config:
-          path: /catalog
 backend:
   cors:
     origin: http://localhost:3001

@@ -1,33 +1,38 @@
-/*
- * Copyright 2020 The Backstage Authors
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 import { test, expect } from '@playwright/test';
 
-test('App should render the welcome page', async ({ page }) => {
+// "/" is the portal's home, and Backstage's own pages are off (app-config.yaml): none of them may
+// take "/" or stay reachable by URL beside the portal's pages under /ssp.
+
+test('/ opens the portal home', async ({ page }) => {
   await page.goto('/');
+  await expect(page).toHaveURL(/\/ssp\/?$/);
+  await expect(page.getByRole('heading', { name: 'Not available' })).toHaveCount(0);
+});
 
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
+const HIDDEN = [
+  '/catalog',
+  '/catalog/default/component/example',
+  '/catalog-import',
+  '/catalog-graph',
+  '/api-docs',
+  '/create',
+  '/create/tasks/1',
+  '/docs',
+  '/search',
+  '/home',
+  '/notifications',
+  '/visualizer',
+  '/oauth2',
+];
 
-  const nav = page.getByRole('navigation', { name: 'sidebar nav' });
-  await expect(
-    nav.getByRole('link', { name: 'Catalog', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'APIs', exact: true }),
-  ).toBeVisible();
+for (const path of HIDDEN) {
+  test(`${path} is not a page`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByText(/page not found/i)).toBeVisible();
+  });
+}
+
+test('/settings stays (the rail links to it)', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.getByText(/page not found/i)).toHaveCount(0);
 });

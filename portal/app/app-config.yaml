@@ -5,94 +5,19 @@ app:
   # Enable all packages by default, this will discover packages from packages/app/package.json
   packages: all
 
+  # The portal is the SSP plugin under /ssp; "/" opens the persona's home there (App.tsx).
+  # Backstage's own pages are switched off so that none of them takes "/" or stays reachable by
+  # URL beside the portal's: the SSP plugin has its own catalog, APIs, docs, register, create and
+  # task pages, and uses only the catalog and scaffolder APIs. Kept: /settings (the rail's settings
+  # button) and the TechDocs reader at /docs/:namespace/:kind/:name (the Docs page's "Read");
+  # /catalog/:namespace/:kind/:name only redirects to the portal's entity page (App.tsx).
+  # This is the one list of app extensions: a list in another config file replaces it.
   extensions:
-    # Default landing page configuration.
-    # The catalog is mounted at /catalog by default but is overridden here to
-    # serve as the root page. To switch to the Home page, comment out the
-    # catalog path override and uncomment the path override under page:home below.
-    - page:catalog:
-        config:
-          path: /
-
-    # Visit tracking records which pages users navigate to and is disabled by default.
-    # Enable it to populate the Most Visited and Recently Visited widgets on the Home page.
-    # Visit data is stored via UserSettings storage if available, otherwise browser localStorage.
-    # - api:home/visits: true
-    # - app-root-element:home/visit-listener: true
-    - home-page-widget:home/toolkit:
-        config:
-          tools:
-            - url: https://backstage.io/docs
-              label: Docs
-              icon: docs
-            - url: https://github.com/backstage/backstage
-              label: GitHub
-              icon: github
-            - url: https://github.com/backstage/backstage/blob/master/CONTRIBUTING.md
-              label: Contributing
-              icon: docs
-            - url: https://backstage.io/plugins
-              label: Plugins Directory
-              icon: kind:component
-            - url: https://github.com/backstage/backstage/issues/new/choose
-              label: Submit New Issue
-              icon: github
-    - home-page-widget:home/world-clock:
-        config:
-          clockConfigs:
-            - label: NYC
-              timeZone: America/New_York
-            - label: UTC
-              timeZone: UTC
-            - label: STO
-              timeZone: Europe/Stockholm
-            - label: TYO
-              timeZone: Asia/Tokyo
-    - page:home:
-        config:
-          # path: /
-          defaultConfig:
-            - component: HomePageSearchBar
-              column: 0
-              row: 0
-              width: 12
-              height: 2
-              deletable: false
-            - component: GettingStarted
-              column: 0
-              row: 1
-              width: 4
-              height: 11
-            - component: HomePageStarredEntities
-              column: 4
-              row: 2
-              width: 4
-              height: 4
-            - component: HomePageRandomJoke
-              column: 8
-              row: 2
-              width: 4
-              height: 4
-            - component: HomePageToolkit
-              column: 4
-              row: 6
-              width: 4
-              height: 3
-            - component: HomePageWorldClock
-              column: 8
-              row: 6
-              width: 4
-              height: 3
-            - component: HomePageMostVisited
-              column: 4
-              row: 9
-              width: 4
-              height: 4
-            - component: HomePageRecentlyVisited
-              column: 8
-              row: 9
-              width: 4
-              height: 4
+    - page:catalog: false
+    - page:scaffolder: false
+    - page:techdocs: false
+    - page:search: false
+    - page:auth: false
 
 organization:
   name: My Company

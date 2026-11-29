@@ -1,6 +1,6 @@
 // SSP portal app.
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { createApp } from '@backstage/frontend-defaults';
 import {
   coreExtensionData,
@@ -14,7 +14,9 @@ import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import {
   convertLegacyPageExtension,
   convertLegacyPlugin,
+  convertLegacyRouteRef,
 } from '@backstage/core-compat-api';
+import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import {
   AppShell,
   sspPlugin,
@@ -23,20 +25,46 @@ import {
   SspLightThemeProvider,
 } from '@internal/plugin-ssp';
 import { navModule } from './modules/nav';
-import { homeModule } from './modules/home';
 
 // The SSP plugin is written for the legacy frontend system; wrap it for this app.
 const ssp = convertLegacyPlugin(sspPlugin, {
   extensions: [convertLegacyPageExtension(SspClustersPage, { path: '/ssp' })],
 });
 
-// "/" opens the persona's home page (the catalog is at /catalog, see app-config.local.yaml).
-// A <Navigate> element returned by the page loader does not redirect; an effect does.
+// "/" opens the persona's home page. Backstage's own pages are switched off in app-config.yaml,
+// so this is the only page at "/". A <Navigate> element returned by the page loader does not
+// redirect; an effect does.
 const ToSspHome = () => {
   const navigate = useNavigate();
   useEffect(() => navigate('/ssp', { replace: true }), [navigate]);
   return null;
 };
+
+// Backstage's entity links (the settings page's profile, the TechDocs reader's owner) point at the
+// catalog's entity page. That page is replaced by one that sends them to the portal's own entity
+// page, so they work without Backstage's catalog pages (off in app-config.yaml).
+const ToSspEntity = () => {
+  const navigate = useNavigate();
+  const { namespace = 'default', kind = '', name = '' } = useParams();
+  useEffect(
+    () => navigate(`/ssp/catalog/${namespace}/${kind.toLowerCase()}/${name}`, { replace: true }),
+    [navigate, namespace, kind, name],
+  );
+  return null;
+};
+const catalogEntityRedirect = createFrontendModule({
+  pluginId: 'catalog',
+  extensions: [
+    PageBlueprint.make({
+      name: 'entity',
+      params: {
+        path: '/catalog/:namespace/:kind/:name',
+        routeRef: convertLegacyRouteRef(entityRouteRef),
+        loader: async () => <ToSspEntity />,
+      },
+    }),
+  ],
+});
 
 // The portal's frame (navigation rail + page) instead of Backstage's sidebar layout.
 const layout = createExtension({
@@ -84,5 +112,5 @@ const root = createFrontendModule({
 });
 
 export default createApp({
-  features: [catalogPlugin, navModule, homeModule, ssp, root],
+  features: [catalogPlugin, catalogEntityRedirect, navModule, ssp, root],
 });
