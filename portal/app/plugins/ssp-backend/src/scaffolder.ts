@@ -4,6 +4,7 @@ import { FileChange, GiteaClient } from './gitea';
 import { HubClient } from './hub';
 import { withResource } from './platform';
 import { repoName } from './promotion';
+import { parseDocument } from 'yaml';
 
 /** "checkout" from "checkout", "system:default/checkout" or "default/checkout". */
 export function applicationName(ref: string): string {
@@ -28,6 +29,27 @@ export function changes(files: { path: string; content: string }[], kustomize: b
 }
 
 /**
+ * Changes to existing YAML files: each `set` key is a dotted path (`spec.accepted`) and its value.
+ * Comments and the rest of the file stay; a file that is not there is an error, so a pull request
+ * never creates half an object.
+ */
+export function edits(list: { path: string; set: Record<string, unknown> }[]): FileChange[] {
+  return list.map(e => ({
+    path: e.path,
+    content: (existing: string | undefined) => {
+      if (existing === undefined) {
+        throw new Error(`${e.path} is not in the repository`);
+      }
+      const doc = parseDocument(existing);
+      for (const [key, value] of Object.entries(e.set)) {
+        doc.setIn(key.split('.'), value);
+      }
+      return doc.toString();
+    },
+  }));
+}
+
+/**
  * `ssp:gitea:pull-request`: opens a pull request in the SSP Gitea with one or more files, in a
  * named repository (fleet-np, platform) or in an application's own repository. Every template of
  * the portal ends here: nothing is applied until someone reviews and merges.
@@ -43,6 +65,7 @@ export function giteaPullRequestAction(gitea: () => GiteaClient, hub: () => HubC
         path: z => z.string().optional().describe('File path in the repository (one file)'),
         content: z => z.string().optional().describe('File content (one file)'),
         files: z => z.array(z.object({ path: z.string(), content: z.string() })).optional().describe('Several files'),
+        edits: z => z.array(z.object({ path: z.string(), set: z.record(z.string(), z.any()) })).optional().describe('Changes to existing YAML files: dotted path to value, for example {spec.accepted: true}'),
         kustomize: z => z.boolean().optional().describe('Also list each file in its folder\'s kustomization.yaml'),
         branch: z => z.string().describe('New branch'),
         title: z => z.string().describe('Pull request title'),
@@ -71,13 +94,13 @@ export function giteaPullRequestAction(gitea: () => GiteaClient, hub: () => HubC
       if (ctx.input.path) {
         files.push({ path: ctx.input.path, content: ctx.input.content ?? '' });
       }
-      if (files.length === 0) {
-        throw new Error('give path and content, or files');
+      if (files.length === 0 && !ctx.input.edits?.length) {
+        throw new Error('give path and content, files, or edits');
       }
       const pr = await gitea().pullRequest({
         repo,
         branch: ctx.input.branch,
-        files: changes(files, ctx.input.kustomize ?? false),
+        files: [...changes(files, ctx.input.kustomize ?? false), ...edits(ctx.input.edits ?? [])],
         title: ctx.input.title,
         body: ctx.input.description ?? '',
       });

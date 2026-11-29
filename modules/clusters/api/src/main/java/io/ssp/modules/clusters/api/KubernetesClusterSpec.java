@@ -64,6 +64,26 @@ public class KubernetesClusterSpec {
   @JsonPropertyDescription("Kubernetes version; must be one the ClusterType allows.")
   private String version;
 
+  @JsonPropertyDescription(
+      "Whether OCM accepts the cluster. A request starts with false: the cluster is built and its"
+          + " agent connects, but it joins only after a second pull request sets true. Setting"
+          + " false later cuts the cluster off. Not set (clusters from before this field):"
+          + " accepted.")
+  private Boolean accepted;
+
+  public Boolean getAccepted() {
+    return accepted;
+  }
+
+  public void setAccepted(Boolean accepted) {
+    this.accepted = accepted;
+  }
+
+  /** False only when acceptance was asked for and not given yet (or taken back). */
+  public boolean accepted() {
+    return !Boolean.FALSE.equals(accepted);
+  }
+
   public String getType() {
     return type;
   }

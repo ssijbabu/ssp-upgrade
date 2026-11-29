@@ -91,7 +91,7 @@ public final class StatusCalculator {
       message = provisioningMessage(capi);
     } else if (!registration.available()) {
       phase = Phase.Registering;
-      message = registrationMessage(registration);
+      message = registrationMessage(cluster, registration);
     } else {
       List<String> waiting = registration.unhealthyAddOns(requiredAddOns);
       if (!waiting.isEmpty()) {
@@ -115,8 +115,10 @@ public final class StatusCalculator {
           s.getConditions(),
           Conditions.REGISTERED,
           registration.exists() ? Conditions.FALSE : Conditions.UNKNOWN,
-          registration.exists() ? "NotAvailable" : "NotCreated",
-          registrationMessage(registration),
+          !cluster.getSpec().accepted()
+              ? AWAITING_ACCEPTANCE
+              : registration.exists() ? "NotAvailable" : "NotCreated",
+          registrationMessage(cluster, registration),
           gen);
     }
     List<String> unhealthy = registration.unhealthyAddOns(requiredAddOns);
@@ -150,7 +152,16 @@ public final class StatusCalculator {
         + " nodes up to date)";
   }
 
-  private static String registrationMessage(RegistrationStatus r) {
+  /** Reason of the Registered condition while the pull request that accepts the cluster is open. */
+  public static final String AWAITING_ACCEPTANCE = "AwaitingAcceptance";
+
+  private static String registrationMessage(KubernetesCluster cluster, RegistrationStatus r) {
+    if (!cluster.getSpec().accepted()) {
+      return "Nodes are ready; waiting for acceptance: merge a pull request that sets"
+          + " spec.accepted: true in clusters/"
+          + cluster.getMetadata().getName()
+          + ".yaml";
+    }
     if (!r.exists()) {
       return "Nodes are ready; registering with OCM";
     }

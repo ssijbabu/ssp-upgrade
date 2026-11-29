@@ -1,0 +1,69 @@
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: clusters.cluster-page}
+spec:
+  slot: page@v1
+  title: "{cluster}"
+  path: clusters/:cluster
+  crumbs:
+    - {label: Clusters, to: /ssp/clusters}
+    - {label: "{cluster}"}
+  data:
+    c: {api: "/clusters/{cluster}", live: {notices: [kubernetesclusters], interval: 30}}
+    addons: {api: "/clusters/{cluster}/addons", live: {interval: 30}}
+  layout:
+    - type: callout
+      when: "c.spec.accepted == false"
+      tone: warn
+      title: Waiting for acceptance
+      text: "{cluster} is built from its first pull request, but OCM does not let it join until a second pull request sets spec.accepted: true in clusters/{cluster}.yaml and a platform engineer merges it. Nothing runs on it until then."
+    - type: actions
+      when: "c.spec.accepted == false"
+      items:
+        - {label: "Accept {cluster}", icon: check, to: "/ssp/create/default/ssp-accept-cluster?formData=%7B%22cluster%22%3A%22{cluster}%22%7D"}
+    - type: columns
+      span: 6
+      layout:
+        - type: section
+          title: Request
+          layout:
+            - type: facts
+              from: c
+              items:
+                - {label: Team, value: "{spec.team}"}
+                - {label: Environment, value: "{spec.environment} (stack {spec.stack})"}
+                - {label: Type, value: "{spec.type}"}
+                - {label: Size, value: "{spec.size}"}
+                - {label: Version, value: "{spec.version}"}
+                - {label: Acceptance, value: "{spec.accepted}", format: acceptance}
+                - {label: Defined in Git, value: "clusters/{metadata.name}.yaml", format: code}
+                - {label: Requested, value: "{metadata.creationTimestamp}", format: relative-time}
+        - type: section
+          title: Status
+          layout:
+            - type: facts
+              from: c
+              items:
+                - {label: Phase, value: "{status.phase}", format: status}
+                - {label: Message, value: "{status.message}"}
+                - {label: Running version, value: "{status.kubernetesVersion}"}
+                - {label: Control plane, value: "{status.controlPlane.ready}/{status.controlPlane.desired} ready"}
+                - {label: Workers, value: "{status.workers.ready}/{status.workers.desired} ready"}
+                - {label: Cluster API, value: "{status.clusterRef.namespace}/{status.clusterRef.name}", format: code}
+    - type: table
+      title: Add-ons
+      from: addons
+      empty: No add-ons on this cluster yet.
+      columns:
+        - {title: Add-on, value: "{metadata.name}"}
+        - {title: Available, value: "{status.conditions[type=Available].status}", format: status}
+        - {title: Message, value: "{status.conditions[type=Available].message}"}
+    - type: table
+      title: Conditions
+      from: c.status.conditions
+      columns:
+        - {title: Type, value: "{type}"}
+        - {title: Status, value: "{status}", format: status}
+        - {title: Reason, value: "{reason}"}
+        - {title: Message, value: "{message}"}
+        - {title: Since, value: "{lastTransitionTime}", format: relative-time}

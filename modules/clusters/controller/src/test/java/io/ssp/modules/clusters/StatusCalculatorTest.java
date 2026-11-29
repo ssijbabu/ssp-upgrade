@@ -84,6 +84,34 @@ class StatusCalculatorTest {
   }
 
   @Test
+  void waitingForAcceptanceSaysWhichPullRequestToMerge() {
+    var kc = Fixtures.cluster("payments-te", "payments", "te", "v1.36.1");
+    kc.getSpec().setAccepted(false);
+    var status =
+        CapiClusterStatus.from(
+            capi(
+                """
+                status:
+                  phase: Provisioned
+                  conditions:
+                  - {type: InfrastructureReady, status: "True"}
+                  - {type: ControlPlaneAvailable, status: "True"}
+                  - {type: WorkersAvailable, status: "True"}
+                  controlPlane: {desiredReplicas: 1, readyReplicas: 1, availableReplicas: 1, upToDateReplicas: 1}
+                  workers: {desiredReplicas: 1, readyReplicas: 1, availableReplicas: 1, upToDateReplicas: 1}
+                """));
+    StatusCalculator.fromCapi(kc, new ObjectRef("payments-te", "payments-te"), status);
+    assertThat(kc.getStatus().getPhase()).isEqualTo(Phase.Registering);
+    assertThat(kc.getStatus().getMessage())
+        .contains("waiting for acceptance")
+        .contains("clusters/payments-te.yaml");
+    assertThat(Conditions.find(kc.getStatus().getConditions(), Conditions.REGISTERED))
+        .get()
+        .satisfies(
+            c -> assertThat(c.getReason()).isEqualTo(StatusCalculator.AWAITING_ACCEPTANCE));
+  }
+
+  @Test
   void deletingWinsOverEverythingElse() {
     var kc = Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1");
     var capi = capi("status: {phase: Deleting}\n");

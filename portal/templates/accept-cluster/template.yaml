@@ -1,0 +1,50 @@
+# Backstage software template: "Accept a cluster". The second pull request of a cluster order: it
+# sets spec.accepted: true in clusters/<name>.yaml in fleet-np. Until a platform engineer merges it,
+# the cluster is built and its agent connects, but OCM does not let it join, so nothing runs on it.
+# The cluster's page in the portal links here with the name filled in.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ssp-accept-cluster
+  title: Accept a cluster
+  description: Let a requested cluster join OCM once it is built. Opens a pull request to fleet-np.
+  tags: [ssp, cluster, platform-resource]
+spec:
+  owner: group:default/platform-engineers
+  type: cluster
+  parameters:
+    - title: Cluster
+      required: [cluster]
+      properties:
+        cluster:
+          title: Cluster
+          type: string
+          pattern: '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'
+          description: The cluster's name, as in clusters/<name>.yaml (its page in the portal fills this in).
+          ui:autofocus: true
+        reason:
+          title: Why it can join (optional)
+          type: string
+          description: For example what you checked on the cluster. Goes into the pull request.
+  steps:
+    - id: pr
+      name: Open a pull request to fleet-np
+      action: ssp:gitea:pull-request
+      input:
+        repo: fleet-np
+        branch: accept-${{ parameters.cluster }}
+        edits:
+          - path: clusters/${{ parameters.cluster }}.yaml
+            set:
+              spec.accepted: true
+        title: Accept cluster ${{ parameters.cluster }} into OCM
+        description: |
+          Sets spec.accepted: true for ${{ parameters.cluster }}. When this is merged the cluster joins
+          OCM, gets its add-ons, and applications can be placed on it. Requested through Backstage.
+          ${{ parameters.reason or '' }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}
+      - title: Cluster
+        url: /ssp/clusters/${{ parameters.cluster }}

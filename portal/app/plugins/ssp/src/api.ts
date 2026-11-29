@@ -129,7 +129,14 @@ export type ModuleViewDef = {
   spec: {
     slot: string;
     title?: string;
+    /** Page views only: under /ssp/, with `:name` segments that become view parameters. */
     path?: string;
+    /** Page views only: text under the title, `{param}` interpolated. */
+    subtitle?: string;
+    /** Page views only: breadcrumbs above the title, `{param}` interpolated. */
+    crumbs?: { label: string; to?: string }[];
+    /** Page views only: buttons in the header that link to a portal page. */
+    actions?: { label: string; to: string; icon?: string }[];
     order?: number;
     when?: string;
     nav?: { title: string; icon?: string; order?: number; persona?: string };

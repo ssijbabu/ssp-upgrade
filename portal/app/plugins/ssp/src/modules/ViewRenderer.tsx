@@ -133,6 +133,12 @@ function rows(b: any, scope: SlotContext): any[] {
 
 /** A value with its format. */
 const Value = ({ value, format }: { value: any; format?: string }) => {
+  if (format === 'acceptance') {
+    // A cluster's spec.accepted: only false waits; not set means it was accepted before the field.
+    return value === false || value === 'false'
+      ? <StatusBadge tone="warn" label="Waiting for acceptance" />
+      : <StatusBadge tone="ok" label="Accepted" />;
+  }
   if (value === undefined || value === null || value === '') return <span className="ssp-muted">—</span>;
   switch (format) {
     case 'code':
@@ -316,7 +322,12 @@ const Actions = ({ items, scope, module }: { items: any[]; scope: SlotContext; m
   return (
     <div style={{ margin: '8px 0' }}>
       <div className="ssp-row" style={{ gap: 8 }}>
-        {items.map((it, i) => (
+        {items.map((it, i) => it.to ? (
+          // A link to a portal page (a form, for example) instead of a call to the module's API.
+          <Button key={i} small primary={i === 0} icon={(Icons as any)[it.icon] ?? undefined} to={String(interpolate(it.to, scope))}>
+            {interpolate(it.label, scope)}
+          </Button>
+        ) : (
           <Button
             key={i}
             small

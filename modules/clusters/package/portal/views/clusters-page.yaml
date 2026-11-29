@@ -4,31 +4,22 @@ metadata: {name: clusters.clusters-page}
 spec:
   slot: page@v1
   title: Clusters
+  subtitle: Clusters on this hub. Ordering one opens a pull request to the fleet repository; a platform engineer merges it and SSP provisions the cluster.
   path: clusters
   nav: {title: Clusters, icon: cluster, order: 60, persona: platform}
+  actions:
+    - {label: Order a cluster, to: /ssp/create/default/ssp-request-cluster, icon: plus}
   data:
     clusters: {api: "/clusters", live: {notices: [kubernetesclusters], interval: 30}}
   layout:
     - type: table
       from: clusters
-      empty: No cluster requests yet.
+      empty: No clusters yet. Order one with the button above.
       columns:
-        - {title: Cluster, value: "{metadata.name}", link: "?cluster={metadata.name}"}
+        - {title: Cluster, value: "{metadata.name}", link: "/ssp/clusters/{metadata.name}"}
         - {title: Team, value: "{spec.team}"}
         - {title: Environment, value: "{spec.environment}"}
         - {title: Type, value: "{spec.type}"}
-        - {title: Version, value: "{spec.kubernetesVersion}"}
+        - {title: Version, value: "{spec.version}"}
         - {title: Phase, value: "{status.phase}", format: status}
         - {title: Message, value: "{status.message}"}
-    - type: detail
-      param: cluster
-      data:
-        addons: {api: "/clusters/{cluster}/addons", live: {interval: 30}}
-      layout:
-        - type: table
-          title: "Add-ons on {cluster}"
-          from: addons
-          columns:
-            - {title: Add-on, value: "{metadata.name}"}
-            - {title: Available, value: "{status.conditions[type=Available].status}", format: status}
-            - {title: Message, value: "{status.conditions[type=Available].message}"}

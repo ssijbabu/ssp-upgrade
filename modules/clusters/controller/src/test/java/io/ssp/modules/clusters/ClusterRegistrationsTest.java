@@ -45,6 +45,37 @@ class ClusterRegistrationsTest {
   }
 
   @Test
+  void aClusterWaitingForAcceptanceIsNotAcceptedAndOcmMayNotAcceptIt() {
+    var kc = Fixtures.cluster("payments-te", "payments", "te", "v1.36.1");
+    kc.getMetadata().setCreationTimestamp("2026-11-26T18:00:00Z");
+    kc.getSpec().setAccepted(false);
+    GenericKubernetesResource mc = ClusterRegistrations.managedCluster(kc);
+    assertThat(mc.getAdditionalProperties().get("spec"))
+        .isEqualTo(Map.of("hubAcceptsClient", false));
+    assertThat(mc.getMetadata().getAnnotations())
+        .containsKey(ClusterRegistrations.AUTO_ACCEPTED_ANNOTATION);
+  }
+
+  @Test
+  void anAcceptedClusterIsAccepted() {
+    var kc = Fixtures.cluster("payments-te", "payments", "te", "v1.36.1");
+    kc.getSpec().setAccepted(true);
+    GenericKubernetesResource mc = ClusterRegistrations.managedCluster(kc);
+    assertThat(mc.getAdditionalProperties().get("spec"))
+        .isEqualTo(Map.of("hubAcceptsClient", true));
+    assertThat(mc.getMetadata().getAnnotations())
+        .containsKey(ClusterRegistrations.AUTO_ACCEPTED_ANNOTATION);
+  }
+
+  @Test
+  void clustersFromBeforeAcceptanceStayAcceptedAndLeftToOcm() {
+    GenericKubernetesResource mc =
+        ClusterRegistrations.managedCluster(
+            Fixtures.cluster("payments-dv", "payments", "dv", "v1.36.1"));
+    assertThat(mc.getMetadata().getAnnotations()).isNullOrEmpty();
+  }
+
+  @Test
   void importerMayReadOnlyTheOneKubeconfigSecret() {
     var objects =
         ClusterRegistrations.importerAccess(

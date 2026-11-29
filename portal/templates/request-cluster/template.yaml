@@ -59,6 +59,9 @@ spec:
         description: |
           Requests a ${{ parameters.type }} cluster (${{ parameters.size }}, ${{ parameters.version }})
           for team ${{ parameters.team }} in ${{ parameters.environment }}. Requested through Backstage.
+
+          Merging builds the cluster. It joins OCM, and gets applications, only after a second
+          pull request accepts it (Accept a cluster, on the cluster's page in the portal).
         content: |
           apiVersion: clusters.ssp.io/v1beta2
           kind: KubernetesCluster
@@ -70,6 +73,9 @@ spec:
             environment: ${{ parameters.environment }}
             size: ${{ parameters.size }}
             version: ${{ parameters.version }}
+            # Built once this is merged, but joins OCM only after a second pull request (Accept a
+            # cluster, on the cluster's page) sets true.
+            accepted: false
   output:
     links:
       - title: Pull request

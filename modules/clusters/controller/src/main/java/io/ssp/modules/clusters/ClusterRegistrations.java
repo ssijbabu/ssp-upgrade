@@ -36,19 +36,33 @@ public final class ClusterRegistrations {
     return "team-" + team;
   }
 
-  /** The {@code ManagedCluster}. Its name matches the Cluster API cluster, so OCM imports it. */
+  /**
+   * OCM's ManagedClusterAutoApproval accepts a cluster the first time it joins unless this
+   * annotation is already there; only its presence counts.
+   */
+  static final String AUTO_ACCEPTED_ANNOTATION = "open-cluster-management.io/automatically-accepted-on";
+
+  /**
+   * The {@code ManagedCluster}. Its name matches the Cluster API cluster, so OCM imports it.
+   * {@code hubAcceptsClient} follows {@code spec.accepted}: a requested cluster joins only after
+   * the pull request that accepts it is merged. Clusters whose spec says nothing about acceptance
+   * (made before the field) stay accepted and are left to OCM, as before.
+   */
   public static GenericKubernetesResource managedCluster(KubernetesCluster cluster) {
     Map<String, String> labels = new LinkedHashMap<>(CapiObjects.labels(cluster));
     labels.put(CLUSTERSET_LABEL, clusterSet(cluster));
+    ObjectMetaBuilder meta =
+        new ObjectMetaBuilder().withName(cluster.getMetadata().getName()).withLabels(labels);
+    if (cluster.getSpec().getAccepted() != null) {
+      // Acceptance is decided in Git: keep OCM's automatic acceptance away from this cluster.
+      String since = cluster.getMetadata().getCreationTimestamp();
+      meta.withAnnotations(Map.of(AUTO_ACCEPTED_ANNOTATION, since == null ? "" : since));
+    }
     GenericKubernetesResource mc = new GenericKubernetesResource();
     mc.setApiVersion(CLUSTER_API_VERSION);
     mc.setKind(MANAGED_CLUSTER);
-    mc.setMetadata(
-        new ObjectMetaBuilder()
-            .withName(cluster.getMetadata().getName())
-            .withLabels(labels)
-            .build());
-    mc.setAdditionalProperty("spec", Map.of("hubAcceptsClient", true));
+    mc.setMetadata(meta.build());
+    mc.setAdditionalProperty("spec", Map.of("hubAcceptsClient", cluster.getSpec().accepted()));
     return mc;
   }
 
