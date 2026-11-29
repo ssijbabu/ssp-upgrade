@@ -11,3 +11,4 @@
 | [007](0007-template-engine.md) | Template engine on `cel-java` (OQ 3) | Accepted |
 | [008](0008-workload-identity-and-signing.md) | Workload identity with nested SPIRE; keyless image signing and verification | Accepted |
 | [009](0009-production-stack.md) | The production stack and its only entry (`releases-pr`) | Accepted |
+| [015](0015-git-host-contract.md) | Git host contract (providers per host), and one fleet repository | Proposed |
