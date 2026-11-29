@@ -93,6 +93,7 @@ export function giteaFromConfig(config: { getString(k: string): string; getOptio
     baseUrl: config.getString('ssp.gitea.baseUrl'),
     org: config.getOptionalString('ssp.gitea.org') ?? 'ssp',
     token: config.getString('ssp.gitea.token'),
+    publicUrl: config.getOptionalString('ssp.gitea.publicUrl') || undefined,
   });
 }
 

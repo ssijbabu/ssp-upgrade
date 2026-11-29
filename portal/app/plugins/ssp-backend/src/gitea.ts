@@ -4,7 +4,11 @@ import { ConflictError } from '@backstage/errors';
  * The Gitea REST calls SSP needs: open pull requests, file contents, and pull requests that add,
  * change or delete files. Used for the local Gitea; GitHub-hosted fleets use Backstage's own actions.
  */
-export type GiteaOptions = { baseUrl: string; org: string; token: string };
+/**
+ * `baseUrl` is where the portal calls Gitea (in-cluster); `publicUrl` is where browsers reach it.
+ * Gitea builds its links from the host it was called at, so links are moved to `publicUrl`.
+ */
+export type GiteaOptions = { baseUrl: string; org: string; token: string; publicUrl?: string };
 
 export type PullRequest = {
   number: number;
@@ -42,7 +46,23 @@ export class GiteaClient {
 
   /** The repository's page, for links. */
   repoUrl(repo: string): string {
-    return `${this.o.baseUrl}/${this.o.org}/${repo}`;
+    return this.link(`${this.o.baseUrl}/${this.o.org}/${repo}`);
+  }
+
+  /** A Gitea URL as browsers reach it. */
+  link(url: string): string {
+    const from = this.o.baseUrl.replace(/\/+$/, '');
+    const to = this.o.publicUrl?.replace(/\/+$/, '');
+    if (!to || !url) return url;
+    try {
+      // Gitea answers with the host the portal called, whatever ROOT_URL says.
+      const u = new URL(url);
+      const f = new URL(from);
+      if (u.host !== f.host) return url;
+      return to + u.pathname.replace(new RegExp(`^${f.pathname.replace(/\/+$/, '')}`), '') + u.search + u.hash;
+    } catch {
+      return url;
+    }
   }
 
   /**
@@ -69,7 +89,7 @@ export class GiteaClient {
       out.push({
         number: pr.number,
         title: pr.title,
-        url: pr.html_url,
+        url: this.link(pr.html_url),
         user: pr.user?.login ?? '',
         files: files.map(f => f.filename),
         createdAt: pr.created_at,
@@ -145,6 +165,6 @@ export class GiteaClient {
     }
     await this.call('POST', `${base}/contents`, { branch: 'main', new_branch: branch, message: opts.title, files });
     const pr = await this.call('POST', `${base}/pulls`, { base: 'main', head: branch, title: opts.title, body: opts.body });
-    return { number: pr.number, url: pr.html_url, branch };
+    return { number: pr.number, url: this.link(pr.html_url), branch };
   }
 }

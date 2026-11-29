@@ -27,6 +27,8 @@ spec:
             # pr has no Gitea: it reaches np's through the np hub's node (hack/lib.sh).
             - name: SSP_GITEA_URL
               value: {{ .Values.giteaUrl | default (eq $stack "pr" | ternary "http://hub-control-plane:30300" "http://gitea-http.gitea.svc.cluster.local:3000") | quote }}
+            - name: SSP_GITEA_PUBLIC_URL
+              value: {{ .Values.giteaPublicUrl | quote }}
             # The developer token the portal opens pull requests with (Secret made by the stack's
             # install; locally hack/portal-image.sh).
             # Module APIs straight at their services (each module admits ssp-module-portal).
