@@ -2,7 +2,7 @@
 
 ## Ground rules
 
-- **Java 25, Quarkus, Java Operator SDK** for everything in this repository ([KEP constraint C-2](../CAPI/enhancements/0001-self-service-platform-on-ocm/README.md#constraints)). The Backstage plugins in `backstage/` are TypeScript, as Backstage requires.
+- **Java 25, Quarkus, Java Operator SDK** for everything in this repository (KEP constraint C-2). The Backstage app and plugins in `portal/` are TypeScript, as Backstage requires.
 - **No changes to OCM** (constraint C-1). SSP uses OCM only through its Kubernetes APIs.
 - **Everything a team or platform engineer changes goes through Git.** Controllers read Git's state from the hub; they never write to Git.
 - **No stored secrets** (SR-5). Do not add Secrets, tokens or long-lived certificates to manifests. Local development credentials live in `.local/`, which is not committed.

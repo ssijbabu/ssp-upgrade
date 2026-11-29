@@ -135,8 +135,7 @@ The local hub does not move between machines; rebuild it.
 If `kubectl` comes from snap, it sometimes prints nothing to a non-terminal; pipe it through `cat`.
 
 ```bash
-git clone https://github.com/ssijbabu/ssp.git && cd ssp
-git clone https://github.com/ssijbabu/CAPI.git ../CAPI   # plan and design
+git clone https://github.com/ssijbabu/ssp-upgrade.git && cd ssp-upgrade
 
 ./mvnw verify                       # build and unit tests
 hack/kind-up.sh                     # local hub: OCM, Cluster API, Gitea, Flux, SSP (~10 min)
@@ -148,7 +147,7 @@ hack/dev-clusters.sh                # payments-dv, payments-te, shared-te
 
 ## State on the current machine
 
-Local hub `hub` is running (context `kind-hub`) with `payments-dv`, `payments-te`, `shared-te` and the build cluster `np-build` Ready on v1.36.1, identity on the hub (`ssp-identity`) and on every cluster, environments `dv` and `te`, applications `demo-shop` and `checkout` (repository `ssp/checkout` in Gitea; `checkout-api` runs on `payments-dv`). Backstage runs locally from `../ssp-backstage` (created with `npx @backstage/create-app`, not in Git): `cd ../ssp-backstage && ./start.sh` (sets the Gitea token from `.local/gitea.env`), then http://localhost:3001/ssp/clusters (port 3001 because Gitea has 3000; settings in `app-config.local.yaml`). The SSP plugins are copied into it with `./sync-ssp-plugins.sh` (symlinks do not resolve for TypeScript, webpack or Node). Needs Node.js 24 and Yarn (`corepack enable`).
+Local hub `hub` is running (context `kind-hub`) with `payments-dv`, `payments-te`, `shared-te` and the build cluster `np-build` Ready on v1.36.1, identity on the hub (`ssp-identity`) and on every cluster, environments `dv` and `te`, applications `demo-shop` and `checkout` (repository `ssp/checkout` in Gitea; `checkout-api` runs on `payments-dv`). The portal runs locally from `portal/app`, a Backstage app with the SSP plugins as workspace packages: `portal/app/start.sh` (installs the dependencies on first run, sets the Gitea token from `.local/gitea.env`), then http://localhost:3001 (port 3001 because Gitea has 3000; settings in `portal/app/app-config.local.yaml`). Needs Node.js 24 and Yarn (`corepack enable`).
 
 ## Upgrade to core and modules (ssp-upgrade plan, weeks 1-18)
 

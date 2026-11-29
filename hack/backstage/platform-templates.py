@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the YAML-editor templates of the platform kinds (backstage/templates/<kind>/template.yaml).
+"""Generates the YAML-editor templates of the platform kinds (portal/templates/<kind>/template.yaml).
 
 Each starts from a real fixture of the platform repository, so the editor opens with a working
 example. The pull request adds the file and lists it in its folder's kustomization.yaml.
@@ -95,7 +95,7 @@ spec:
       - title: {title}s on the hub
         url: /ssp/platform/{folder}
 """
-    d = ROOT / 'backstage/templates' / key
+    d = ROOT / 'portal/templates' / key
     d.mkdir(exist_ok=True)
     (d / 'template.yaml').write_text(out)
-    print(f'wrote backstage/templates/{key}/template.yaml')
+    print(f'wrote portal/templates/{key}/template.yaml')

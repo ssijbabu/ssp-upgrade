@@ -1,6 +1,6 @@
 # SSP: Self-Service Platform on OCM
 
-SSP is an internal developer platform with OpenChoreo's capabilities, built on [Open Cluster Management](https://open-cluster-management.io) (OCM). The design is in the enhancement [SSP-0001](../CAPI/enhancements/0001-self-service-platform-on-ocm/README.md); the work follows the [implementation plan](../CAPI/Plan/Implementation-Plan.md).
+SSP is an internal developer platform with OpenChoreo's capabilities, built on [Open Cluster Management](https://open-cluster-management.io) (OCM). The design is in the enhancement SSP-0001; the work follows the implementation plan.
 
 **Status: plan weeks 1 to 3.** Cluster provisioning works for local clusters: a `KubernetesCluster` request in Git becomes a Cluster API cluster, joins OCM in its team's cluster set, gets the platform add-ons and becomes `Ready`. Changing the file scales or upgrades it; removing it deletes the cluster. The application platform starts in week 4.
 
@@ -33,7 +33,7 @@ commands, enabled by a `Module` object in the platform repository.
 | [`controllers/`](controllers/) | The cluster controller (Quarkus, Java Operator SDK), the providers, and the admission webhook |
 | [`cli/`](cli/) | `kubectl ssp`: `version`, `context`, `cluster list`, `get`, `create`, `scale`, `upgrade` |
 | [`e2e/`](e2e/) | End-to-end tests against the local hub |
-| [`backstage/`](backstage/) | Backstage plugins (TypeScript): clusters list and cluster page |
+| [`portal/`](portal/) | The portal: the Backstage app with the SSP plugins (TypeScript), and its templates |
 | [`hack/`](hack/) | Scripts for the local hub |
 | [`fixtures/`](fixtures/) | Local copies of the `platform` and `fleet-np` repositories, loaded into Gitea |
 | [`config/`](config/) | Webhook manifests and the generated CRDs |

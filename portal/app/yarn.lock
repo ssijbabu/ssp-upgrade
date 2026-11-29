@@ -5302,12 +5302,17 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@internal/plugin-ssp@workspace:plugins/ssp"
   dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/core-plugin-api": "npm:^1.13.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/plugin-scaffolder-react": "npm:^3.0.0"
+    "@backstage/theme": "npm:^0.7.4"
     "@material-ui/core": "npm:^4.12.4"
     "@material-ui/icons": "npm:^4.11.3"
     "@material-ui/lab": "npm:^4.0.0-alpha.61"
+    "@testing-library/react": "npm:^14.0.0"
     "@xyflow/react": "npm:^12.10.0"
     react-use: "npm:^17.6.0"
     yaml: "npm:^2.9.1"

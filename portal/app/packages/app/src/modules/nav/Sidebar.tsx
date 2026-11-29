@@ -1,4 +1,4 @@
-// SSP portal navigation (copied into the Backstage app by sync-ssp-plugins.sh). The portal's own
+// SSP portal navigation. The portal's own
 // navigation rail (SspNav) replaces Backstage's sidebar: the persona's pages first, then the tools,
 // which are the portal's own pages too (catalog, APIs, docs, register). "View as", theme and
 // settings are at the bottom of the rail. Backstage's own pages stay reachable by URL.

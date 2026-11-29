@@ -55,8 +55,8 @@ Versions are pinned in `hack/versions.env`.
 
 ## Backstage
 
-`../ssp-backstage` (not in Git) is a Backstage app with the SSP plugins: `./start.sh` there, then
-http://localhost:3001. See STATUS.md.
+The portal is [portal/app](../../portal/app), a Backstage app with the SSP plugins as workspace
+packages: `portal/app/start.sh`, then http://localhost:3001. See [portal/README.md](../../portal/README.md).
 
 ## End-to-end suites
 

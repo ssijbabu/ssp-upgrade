@@ -1,4 +1,4 @@
-// SSP portal app (copied into the Backstage app by sync-ssp-plugins.sh).
+// SSP portal app.
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createApp } from '@backstage/frontend-defaults';

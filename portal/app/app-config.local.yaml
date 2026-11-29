@@ -1,5 +1,4 @@
-# Local development against the SSP kind hubs (copied into the Backstage app by
-# sync-ssp-plugins.sh). Gitea already uses port 3000.
+# Local development against the SSP kind hubs (start.sh). Gitea already uses port 3000.
 app:
   title: Self-Service Platform
   baseUrl: http://localhost:3001
@@ -16,7 +15,7 @@ ssp:
   impersonateUsers: false
   fleetRepoUrl: http://localhost:3000/ssp/fleet-np
   # Every change the portal proposes (templates, deploy, promote, export) is a pull request with
-  # the local Gitea developer's token (GITEA_DEVELOPER_TOKEN in ssp/.local/gitea.env); start.sh sets it.
+  # the local Gitea developer's token (GITEA_DEVELOPER_TOKEN in .local/gitea.env); start.sh sets it.
   gitea:
     baseUrl: http://localhost:3000
     org: ssp
@@ -30,6 +29,7 @@ catalog:
   locations:
     # Every SSP template: application resources and platform resources.
     - type: file
-      target: ../../../ssp/backstage/templates/*/template.yaml
+      # Relative to packages/backend, where the backend runs: portal/templates.
+      target: ../../../templates/*/template.yaml
       rules:
         - allow: [Template]
