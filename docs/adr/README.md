@@ -12,3 +12,4 @@
 | [008](0008-workload-identity-and-signing.md) | Workload identity with nested SPIRE; keyless image signing and verification | Accepted |
 | [009](0009-production-stack.md) | The production stack and its only entry (`releases-pr`) | Accepted |
 | [015](0015-git-host-contract.md) | Git host contract (providers per host, several hosts at once), and one fleet repository | Proposed |
+| [016](0016-tenancy-on-shared-clusters.md) | Team isolation on shared clusters with Capsule (shared clusters only) | Proposed |
