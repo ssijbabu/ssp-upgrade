@@ -22,6 +22,9 @@ jobs:
         with:
           install_only: true
       - uses: fluxcd/flux2/action@main
+      - name: Kernel limits for nested kind clusters
+        run: |
+          sudo sysctl -w fs.inotify.max_user_instances=8192 fs.inotify.max_user_watches=1048576
       - name: Kind node image (cached)
         uses: ./.github/actions/kind-image
       - name: np hub and its clusters

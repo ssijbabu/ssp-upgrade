@@ -25,6 +25,22 @@ for c in "${contexts[@]}"; do
   section "$c: clusters and applications"
   k get kubernetesclusters,applications,releasebindings -A -o wide
   k get clusters.cluster.x-k8s.io,managedclusters -A
+  section "$c: Cluster API machines"
+  k get kubeadmcontrolplanes,machines -A -o wide
+  for m in $(kubectl --context "$c" get machines -A -o jsonpath='{range .items[?(@.status.phase!="Running")]}{.metadata.namespace}/{.metadata.name}{" "}{end}' 2>/dev/null); do
+    k -n "${m%%/*}" get machine "${m#*/}" -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
+  done
   section "$c: Flux"
   k -n flux-system get kustomizations,gitrepositories
 done
+
+section "host: containers and kernel limits"
+docker ps -a --format '{{.Names}}\t{{.Status}}' 2>&1 || true
+sysctl fs.inotify.max_user_instances fs.inotify.max_user_watches 2>&1 || true
+# The first development cluster's node: why its kubelet or control plane did not start.
+node=$(docker ps --format '{{.Names}}' | grep -v -e '^hub-' -e '^pr-hub-' -e registry | head -1)
+if [[ -n $node ]]; then
+  section "host: $node kubelet"
+  docker exec "$node" journalctl -u kubelet --no-pager -n 60 2>&1 || true
+  docker exec "$node" crictl ps -a 2>&1 | head -20 || true
+fi

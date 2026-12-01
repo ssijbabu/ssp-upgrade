@@ -16,6 +16,13 @@ source "$(dirname "$0")/lib.sh"
 "$ROOT/hack/tools.sh"
 need kind kubectl clusteradm clusterctl flux docker git
 
+# Every cluster is a kind node with its own kubelet; the default inotify limits (128 instances)
+# stop the development clusters' control planes from starting.
+if [[ -r /proc/sys/fs/inotify/max_user_instances ]] && (( $(cat /proc/sys/fs/inotify/max_user_instances) < 1024 )); then
+  warn "fs.inotify.max_user_instances is $(cat /proc/sys/fs/inotify/max_user_instances); development clusters need more:" \
+    "sudo sysctl -w fs.inotify.max_user_instances=8192 fs.inotify.max_user_watches=1048576"
+fi
+
 deploy_ssp=true
 modules=""
 while [[ $# -gt 0 ]]; do
