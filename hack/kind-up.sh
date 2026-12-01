@@ -10,8 +10,9 @@
 #   --modules a,b,c     enable only these modules (core-only: --modules core)
 #   --without a,b       every module the platform fixture lists except these (CI: --without portal,
 #                       whose image hack/portal-image.sh builds separately)
-#   --dev-clusters      also request the development clusters (hack/dev-clusters.sh) as soon as
-#                       Flux runs, so Cluster API provisions them while the modules build
+#   --dev-clusters      also request the development clusters (hack/dev-clusters.sh) and create the
+#                       checkout application's repository (hack/app-repo.sh checkout) as soon as
+#                       Flux runs, so clusters provision and components build while modules do
 # SSP_STACK=pr hack/kind-up.sh creates the production hub pr-hub instead (plan week 12); the np hub
 # must exist, because its Gitea holds every repository.
 source "$(dirname "$0")/lib.sh"
@@ -101,7 +102,10 @@ hub apply -f "$ROOT/hack/manifests/registry.yaml" >/dev/null
 # left out (CI: the portal, whose image is not built) must not be installed, nor waited for.
 if [[ -n $modules ]] && $deploy_ssp; then "$ROOT/hack/select-modules.sh" "$modules"; fi
 # The clusters wait for the clusters module (Flux retries), and provisioning overlaps the builds.
-if $dev_clusters && [[ $STACK == np ]]; then "$ROOT/hack/dev-clusters.sh"; fi
+if $dev_clusters && [[ $STACK == np ]]; then
+  "$ROOT/hack/dev-clusters.sh"
+  "$ROOT/hack/app-repo.sh" checkout
+fi
 if $deploy_ssp; then
   "$ROOT/hack/deploy-core.sh"
   # Only the enabled modules (default: every module; --modules core: none).
