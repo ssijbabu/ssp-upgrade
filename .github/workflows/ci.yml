@@ -61,6 +61,8 @@ jobs:
         run: hack/kind-up.sh --without portal --dev-clusters
       - name: Development clusters
         run: |
+          # The four clusters exist first (np-build from the fleet fixture, three requested).
+          timeout 300 bash -c 'until [ "$(kubectl --context kind-hub get kubernetesclusters --no-headers 2>/dev/null | wc -l)" -ge 4 ]; do sleep 5; done'
           kubectl --context kind-hub wait kubernetescluster --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m
       - name: End-to-end tests (pull request suite)
         run: ./mvnw -B -Pe2e verify -pl e2e -am -Dspotless.check.skip=true -De2e.groups=pr -Dit.test='${{ matrix.tests }}' -Dfailsafe.failIfNoSpecifiedTests=false

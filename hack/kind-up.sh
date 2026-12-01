@@ -136,6 +136,13 @@ if $deploy_ssp; then
     fi
     sleep 10
   done
+  if $dev_clusters && [[ $STACK == np ]]; then
+    # Requested before the clusters module defined KubernetesCluster: apply them now, not at Flux's
+    # next retry.
+    log "Applying the development cluster requests"
+    flux --context "$HUB_CONTEXT" reconcile kustomization fleet-clusters -n flux-system --with-source --timeout=5m >/dev/null ||
+      warn "fleet-clusters did not apply: kubectl -n flux-system get kustomization fleet-clusters"
+  fi
 fi
 
 log "Local $STACK hub ready (context $HUB_CONTEXT). Gitea: http://localhost:${GITEA_HOST_PORT} (credentials in .local/gitea.env)"

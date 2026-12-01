@@ -9,7 +9,7 @@ mkdir -p "$ROOT/bin"
 
 if ! "$ROOT/bin/clusterctl" version 2>/dev/null | grep -q "${CAPI_VERSION#v}"; then
   log "clusterctl ${CAPI_VERSION}"
-  curl -fsSL -o "$ROOT/bin/clusterctl" \
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$ROOT/bin/clusterctl" \
     "https://github.com/kubernetes-sigs/cluster-api/releases/download/${CAPI_VERSION}/clusterctl-${os}-${arch}"
   chmod +x "$ROOT/bin/clusterctl"
 fi
@@ -17,7 +17,7 @@ fi
 if ! "$ROOT/bin/clusteradm" version 2>/dev/null | grep -q "${CLUSTERADM_VERSION}"; then
   log "clusteradm ${CLUSTERADM_VERSION}"
   tmp=$(mktemp -d)
-  curl -fsSL "https://github.com/open-cluster-management-io/clusteradm/releases/download/${CLUSTERADM_VERSION}/clusteradm_${os}_${arch}.tar.gz" \
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/open-cluster-management-io/clusteradm/releases/download/${CLUSTERADM_VERSION}/clusteradm_${os}_${arch}.tar.gz" \
     | tar -xz -C "$tmp"
   mv "$tmp/clusteradm" "$ROOT/bin/clusteradm"
   rm -rf "$tmp"
@@ -27,14 +27,14 @@ fi
 if ! "$ROOT/bin/oras" version 2>/dev/null | grep -q "${ORAS_VERSION#v}"; then
   log "oras ${ORAS_VERSION}"
   tmp=$(mktemp -d)
-  curl -fsSL "https://github.com/oras-project/oras/releases/download/${ORAS_VERSION}/oras_${ORAS_VERSION#v}_${os}_${arch}.tar.gz" \
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/oras-project/oras/releases/download/${ORAS_VERSION}/oras_${ORAS_VERSION#v}_${os}_${arch}.tar.gz" \
     | tar -xz -C "$tmp"
   mv "$tmp/oras" "$ROOT/bin/oras"
   rm -rf "$tmp"
 fi
 if ! "$ROOT/bin/cosign" version 2>/dev/null | grep -q "${COSIGN_VERSION#v}"; then
   log "cosign ${COSIGN_VERSION}"
-  curl -fsSL -o "$ROOT/bin/cosign" \
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$ROOT/bin/cosign" \
     "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-${os}-${arch}"
   chmod +x "$ROOT/bin/cosign"
 fi
