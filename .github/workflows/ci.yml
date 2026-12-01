@@ -51,7 +51,4 @@ jobs:
         run: ./mvnw -B -Pe2e verify -pl e2e -am -Dspotless.check.skip=true -De2e.groups=pr
       - name: Logs on failure
         if: failure()
-        run: |
-          kubectl --context kind-hub -n ssp-system logs deploy/ssp-controllers --tail=300 || true
-          kubectl --context kind-hub get kubernetesclusters,applications,clusters.cluster.x-k8s.io -A -o wide || true
-          kubectl --context kind-hub -n flux-system get kustomizations,gitrepositories || true
+        run: hack/ci-diagnostics.sh

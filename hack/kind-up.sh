@@ -93,8 +93,10 @@ if $deploy_ssp; then
   # The production hub's Flux sources (platform, fleet/pr/, releases-pr): a hub bootstrap step.
   [[ $STACK == pr ]] && "$ROOT/hack/pr-stack.sh"
   log "Waiting for the modules"
-  hub wait module --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m >/dev/null || \
-    warn "not every module is Ready: kubectl get modules"
+  if ! hub wait module --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m >/dev/null; then
+    warn "not every module is Ready:"
+    hub get modules >&2 || true
+  fi
 fi
 
 log "Local $STACK hub ready (context $HUB_CONTEXT). Gitea: http://localhost:${GITEA_HOST_PORT} (credentials in .local/gitea.env)"
