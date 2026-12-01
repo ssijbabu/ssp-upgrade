@@ -8,6 +8,8 @@
 # Rerunning it is safe; finished steps are skipped or reapplied.
 #   --no-ssp            stop before core (for working on SSP with quarkus:dev)
 #   --modules a,b,c     enable only these modules (core-only: --modules core)
+#   --without a,b       every module the platform fixture lists except these (CI: --without portal,
+#                       whose image hack/portal-image.sh builds separately)
 # SSP_STACK=pr hack/kind-up.sh creates the production hub pr-hub instead (plan week 12); the np hub
 # must exist, because its Gitea holds every repository.
 source "$(dirname "$0")/lib.sh"
@@ -20,6 +22,10 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --no-ssp) deploy_ssp=false ;;
     --modules) modules=$2; shift ;;
+    --without)
+      modules=$(sed -n 's/^  - \(.*\)\.yaml$/\1/p' "$ROOT/fixtures/platform/modules/kustomization.yaml" |
+        grep -vx -e trust $(tr , '\n' <<<"$2" | sed 's/^/-e /') | paste -sd, -)
+      shift ;;
     *) die "unknown option $1" ;;
   esac
   shift

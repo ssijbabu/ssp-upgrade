@@ -25,13 +25,13 @@ jobs:
       - name: Kind node image (cached)
         uses: ./.github/actions/kind-image
       - name: np hub and its clusters
-        run: hack/kind-up.sh && hack/dev-clusters.sh
+        run: hack/kind-up.sh --without portal && hack/dev-clusters.sh
       - name: pr hub
-        run: SSP_STACK=pr hack/kind-up.sh
+        run: SSP_STACK=pr hack/kind-up.sh --without portal
       - name: Isolation between the stacks
         run: hack/isolation-check.sh
       - name: Production path
         run: ./mvnw -B -Pe2e verify -pl e2e -am -Dspotless.check.skip=true -De2e.groups=stack-pr
       - name: Logs on failure
-        if: failure()
+        if: failure() || cancelled()
         run: hack/ci-diagnostics.sh kind-hub kind-pr-hub

@@ -24,7 +24,7 @@ cp -r "$app/packages/backend/dist" "$build/packages/backend/"
 cp -r "$app/examples" "$build/examples" && cp -r "$ROOT/portal/templates" "$build/examples/ssp-templates"
 log "Image ssp/ssp-module-portal:$version"
 DOCKER_BUILDKIT=1 docker build -q -f "$app/packages/backend/Dockerfile" -t "ssp/ssp-module-portal:$version" "$build" >/dev/null
-kind load docker-image "ssp/ssp-module-portal:$version" --name "$HUB_CLUSTER" >/dev/null
+load_image "ssp/ssp-module-portal:$version"
 # The portal holds no Git token: pull requests go through the Git provider modules (ADR-015).
 hub -n ssp-module-portal delete secret ssp-portal-gitea --ignore-not-found >/dev/null 2>&1 || true
 log "Loaded into $HUB_CLUSTER; enable the portal module (modules/portal.yaml in the platform repository)"

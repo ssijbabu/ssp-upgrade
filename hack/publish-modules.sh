@@ -37,7 +37,7 @@ for pkg in "${pkgs[@]}"; do
   if docker image inspect "$image" >/dev/null 2>&1; then
     version=$(python3 -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["spec"]["version"])' "$pkg/module.yaml")
     docker tag "$image" "ssp/ssp-module-$name:$version"
-    kind load docker-image "ssp/ssp-module-$name:$version" --name "$HUB_CLUSTER" >/dev/null 2>&1 || true
+    load_image "ssp/ssp-module-$name:$version"
     # Same tag, new image: restart the module if it already runs.
     hub -n "ssp-module-$name" rollout restart deploy -l app.kubernetes.io/name="ssp-$name" >/dev/null 2>&1 || true
   fi

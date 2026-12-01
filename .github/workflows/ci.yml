@@ -42,7 +42,7 @@ jobs:
       - name: Kind node image (cached)
         uses: ./.github/actions/kind-image
       - name: Local hub
-        run: hack/kind-up.sh
+        run: hack/kind-up.sh --without portal
       - name: Development clusters
         run: |
           hack/dev-clusters.sh
@@ -50,5 +50,5 @@ jobs:
       - name: End-to-end tests (pull request suite)
         run: ./mvnw -B -Pe2e verify -pl e2e -am -Dspotless.check.skip=true -De2e.groups=pr
       - name: Logs on failure
-        if: failure()
+        if: failure() || cancelled()
         run: hack/ci-diagnostics.sh

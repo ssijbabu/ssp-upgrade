@@ -8,9 +8,7 @@ cd "$ROOT"
 log "Building the core image"
 ./mvnw -q -pl core -am -DskipTests -Dspotless.check.skip=true package -Dquarkus.container-image.build=true
 image=ssp/ssp-core:dev
-if ! kind load docker-image "$image" --name "$HUB_CLUSTER" >/dev/null 2>&1; then
-  docker save "$image" | docker exec -i "${HUB_CLUSTER}-control-plane" ctr -n k8s.io images import --digests - >/dev/null
-fi
+load_image "$image"
 
 log "Core CRDs (v1alpha1 and v1beta1 served, v1beta2 through the conversion webhook)"
 tools/ssp-module/ssp-module core-chart >/dev/null

@@ -40,3 +40,15 @@ retry() {
     sleep 3
   done
 }
+
+# load_image <image> [cluster]: puts a local image on every node of a kind cluster (default the
+# hub). kind load fails with Docker's containerd image store (newer CI runners); then the image is
+# imported into each node's containerd directly.
+load_image() {
+  local image=$1 cluster=${2:-$HUB_CLUSTER} node
+  kind load docker-image "$image" --name "$cluster" >/dev/null 2>&1 && return 0
+  for node in $(kind get nodes --name "$cluster"); do
+    docker save "$image" | docker exec -i "$node" ctr -n k8s.io images import --digests - >/dev/null ||
+      die "could not load $image into $node"
+  done
+}
