@@ -1,5 +1,26 @@
 # Release notes
 
+## Unreleased: Git host contract (ADR-015)
+
+- **Several Git hosts at once.** A `GitHost` per host (`provider`, `url`, `aliases`, `webUrl`,
+  `auth`, which teams may use it); an application's repository is matched to its host by URL
+  (or `spec.repository.host`) and refused when it is on none (admission). Provider modules serve
+  the hosts; `git-gitea` is the first.
+- **One fleet repository.** `fleet` replaces `fleet-np` and `fleet-pr`; the np hub applies `np/`,
+  the production hub `pr/` (signed commits only). Kustomizations are `fleet-clusters`,
+  `fleet-environments`, `fleet-promotion-paths` (np) and `fleet-applications`. `releases-pr` stays.
+- **Approval rules checked.** `PlatformRepositories.spec.approvals` per repository and folder;
+  the provider reports how the host enforces each (`status.approvals`, `PolicyEnforced`) and posts
+  the `ssp/approval` check where the host cannot. Production suspends its Kustomizations while the
+  rules are not in place.
+- **Portal.** Templates use `ssp:git:pull-request` with `repository: fleet | platform | releases`
+  (the old action and names still work). The portal holds no Git token; `ssp.gitea` and
+  `ssp.fleetRepoUrl` are gone, `ssp.stack` is new.
+- **CLI.** Pull requests open with the remote's host tool (`gh`, `glab`, `az repos`, or the Gitea
+  API with `GITEA_TOKEN`); `cluster create|scale|upgrade` write to the stack's folder of `fleet`.
+- **Modules.** `production-stack` exports to the releases role (the `ProductionLink.spec.git`
+  field and `git-token` secret are no longer used); `progressive-delivery` needs no `git-token`.
+
 ## v0.2.0 (beta, `ssp.io/v1beta1`)
 
 **API.**

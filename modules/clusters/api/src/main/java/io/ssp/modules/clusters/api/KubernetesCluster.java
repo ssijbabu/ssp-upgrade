@@ -12,8 +12,8 @@ import io.ssp.api.v1alpha1.*;
 
 /**
  * One cluster requested by a team (or by platform engineers for shared and platform clusters).
- * Requested through a pull request to {@code fleet-np} or {@code fleet-pr}; SSP provisions it with
- * Cluster API and, from plan week 3, registers it with OCM.
+ * Requested through a pull request to the {@code fleet} repository ({@code np/} or {@code pr/},
+ * ADR-015); SSP provisions it with Cluster API and, from plan week 3, registers it with OCM.
  *
  * <p>Cluster-scoped.
  */

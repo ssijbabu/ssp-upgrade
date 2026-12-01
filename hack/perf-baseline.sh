@@ -15,9 +15,12 @@ api="$GITEA_URL/api/v1"
 call() { curl -fsS -H "Authorization: token $GITEA_ADMIN_TOKEN" -H 'Content-Type: application/json' "$@"; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
-fleet() { # commit (or delete with "-") applications/perf.yaml in fleet-np
-  git clone -q "http://${GITEA_ADMIN}:${GITEA_ADMIN_TOKEN}@localhost:${GITEA_HOST_PORT}/${GITEA_ORG}/fleet-np.git" "$work/fleet"
-  if [[ $1 == - ]]; then rm -f "$work/fleet/applications/$app.yaml"; else cat > "$work/fleet/applications/$app.yaml" <<YAML
+fleet() { # commit (or delete with "-") np/applications/perf.yaml in fleet (signed by Gitea, ADR-015)
+  if [[ $1 == - ]]; then
+    GITEA_URL=$GITEA_URL GITEA_ORG=$GITEA_ORG GITEA_ADMIN_TOKEN=$GITEA_ADMIN_TOKEN \
+      "$ROOT/hack/gitea-commit.py" fleet "perf: - $app" --delete "np/applications/$app.yaml" >/dev/null
+  else
+    cat > "$work/$app.yaml" <<YAML
 apiVersion: ssp.io/v1alpha1
 kind: Application
 metadata: {name: $app}
@@ -26,10 +29,10 @@ spec:
   clusterSets: [team-payments, shared-te]
   repository: {url: "http://gitea-http.gitea.svc.cluster.local:3000/${GITEA_ORG}/$app.git"}
 YAML
+    GITEA_URL=$GITEA_URL GITEA_ORG=$GITEA_ORG GITEA_ADMIN_TOKEN=$GITEA_ADMIN_TOKEN \
+      "$ROOT/hack/gitea-commit.py" fleet "perf: $1 $app" --put "np/applications/$app.yaml=$work/$app.yaml" >/dev/null
   fi
-  git -C "$work/fleet" add -A
-  git -C "$work/fleet" diff --cached --quiet || { git -C "$work/fleet" -c user.name="$GITEA_ADMIN" -c user.email="${GITEA_ADMIN}@ssp.local" commit -q -m "perf: $1 $app"; git -C "$work/fleet" push -q origin main; }
-  hub -n flux-system annotate gitrepository fleet-np reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite >/dev/null
+  hub -n flux-system annotate gitrepository fleet reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite >/dev/null
 }
 
 if [[ ${1:-} == --delete ]]; then

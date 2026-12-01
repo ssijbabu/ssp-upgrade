@@ -13,7 +13,7 @@ export const PlatformPage = () => {
   const kinds = useLive(() => api.platform(), [api]);
   return (
     <Page themeId="tool">
-      <Header title="Platform" subtitle="What teams build on. Every change is a pull request to platform or fleet-np." />
+      <Header title="Platform" subtitle="What teams build on. Every change is a pull request to the platform or fleet repository." />
       <Content>
         {kinds.loading && <Progress />}
         {kinds.error && <ResponseErrorPanel error={kinds.error} />}
@@ -29,7 +29,7 @@ export const PlatformPage = () => {
               meta={<>{k.kind} · {k.repo}</>}
             />
           ))}
-          <Tile to="/ssp/clusters" icon={Icons.cluster} title="Clusters" text="Requested clusters, their phase and add-ons." meta="KubernetesCluster · fleet-np" />
+          <Tile to="/ssp/clusters" icon={Icons.cluster} title="Clusters" text="Requested clusters, their phase and add-ons." meta="KubernetesCluster · fleet" />
         </Tiles>
         <ModulesSection />
         <Slot name="platform.section" ctx={{}} wrap="cards" />

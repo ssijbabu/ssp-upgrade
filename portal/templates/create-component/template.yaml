@@ -1,7 +1,7 @@
 # Backstage software template: "Component" (OpenChoreo's "Create component"). Writes the Component
 # and its Workload to deploy/components/<name>.yaml and a binding for the first environment to
 # deploy/bindings/<environment>/<name>.yaml in the application's own repository, as one pull request
-# (action ssp:gitea:pull-request with `application`). Once merged, SSP releases it and the first
+# (action ssp:git:pull-request with `application`). Once merged, SSP releases it and the first
 # environment runs it (built from source on every push, or the given image).
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
@@ -92,7 +92,7 @@ spec:
   steps:
     - id: pr
       name: Open a pull request to the application's repository
-      action: ssp:gitea:pull-request
+      action: ssp:git:pull-request
       input:
         application: ${{ parameters.application }}
         branch: component-${{ parameters.name }}

@@ -1,5 +1,6 @@
-# What Flux on the local hub applies. Repositories are read anonymously from the in-cluster Gitea,
-# so no Git credential is stored.
+# What Flux on the local np hub applies. Repositories are read anonymously from the in-cluster Gitea,
+# so no Git credential is stored. The fleet repository holds both stacks (ADR-015): this hub
+# applies its np/ folder.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -13,11 +14,11 @@ spec:
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
-  name: fleet-np
+  name: fleet
   namespace: flux-system
 spec:
   interval: 30s
-  url: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet-np.git
+  url: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet.git
   ref: {branch: main}
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -35,55 +36,55 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: fleet-np-clusters
+  name: fleet-clusters
   namespace: flux-system
 spec:
   interval: 1m
   dependsOn:
     - name: platform
-  sourceRef: {kind: GitRepository, name: fleet-np}
-  path: ./clusters
+  sourceRef: {kind: GitRepository, name: fleet}
+  path: ./np/clusters
   prune: true
   serviceAccountName: flux-fleet
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: fleet-np-environments
+  name: fleet-environments
   namespace: flux-system
 spec:
   interval: 1m
   dependsOn:
     - name: platform
-  sourceRef: {kind: GitRepository, name: fleet-np}
-  path: ./environments
+  sourceRef: {kind: GitRepository, name: fleet}
+  path: ./np/environments
   prune: true
   serviceAccountName: flux-fleet
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: fleet-np-promotion-paths
+  name: fleet-promotion-paths
   namespace: flux-system
 spec:
   interval: 1m
   dependsOn:
-    - name: fleet-np-environments
-  sourceRef: {kind: GitRepository, name: fleet-np}
-  path: ./promotion-paths
+    - name: fleet-environments
+  sourceRef: {kind: GitRepository, name: fleet}
+  path: ./np/promotion-paths
   prune: true
   serviceAccountName: flux-fleet
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: fleet-np-applications
+  name: fleet-applications
   namespace: flux-system
 spec:
   interval: 1m
   dependsOn:
     - name: platform
-  sourceRef: {kind: GitRepository, name: fleet-np}
-  path: ./applications
+  sourceRef: {kind: GitRepository, name: fleet}
+  path: ./np/applications
   prune: true
   serviceAccountName: flux-fleet

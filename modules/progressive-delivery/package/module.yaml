@@ -12,9 +12,6 @@ spec:
     core: ">=1.0.0 <2.0.0"
     modules:
       - {name: networking, version: ">=1.0.0"}
-  config:
-    secretRefs:
-      - {name: git-token, description: "Git host token that may open pull requests to application repositories (key token)"}
   planes:
     control:
       chart: chart/

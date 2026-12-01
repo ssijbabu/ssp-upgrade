@@ -30,7 +30,7 @@ Review the pull request in `releases-pr`. It tells you:
 
 Approve it to let it in. The merge is signed by the Git host; `pr-hub` applies nothing else.
 
-- **Change windows** are in `fleet-pr/environments/pr.yaml` (`changeWindows`, with days, start, end and time zone).
+- **Change windows** are in `fleet/pr/environments/pr.yaml` (`changeWindows`, with days, start, end and time zone).
 - **Rollback:** a revert pull request, approved the same way.
 
 See the [Operator runbook](../runbooks/operator.md).

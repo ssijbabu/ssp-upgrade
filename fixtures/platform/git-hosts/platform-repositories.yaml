@@ -1,0 +1,18 @@
+# SSP's own repositories (ADR-015 decision 3) and who approves changes to them. The provider of the
+# fleet's host checks that the host enforces every rule (status.approvals, condition
+# PolicyEnforced); the production hub applies nothing from fleet/pr/ and releases-pr while it is
+# false.
+apiVersion: ssp.io/v1alpha1
+kind: PlatformRepositories
+metadata:
+  name: default
+spec:
+  fleet:    {host: gitea, name: fleet,       branch: main}
+  platform: {host: gitea, name: platform,    branch: main}
+  releases: {host: gitea, name: releases-pr, branch: main}
+  approvals:
+    - {repository: fleet,    path: /np/, groups: [platform-engineers]}
+    - {repository: fleet,    path: /pr/, groups: [operators, platform-engineers]}
+    - {repository: platform, path: /,    groups: [platform-engineers]}
+    - {repository: releases, path: /,    groups: [operators]}
+  productionIntegrity: signedCommits

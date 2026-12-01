@@ -1,7 +1,7 @@
 {{- /* Production hub only: on np, people and tests write these kinds directly. */}}
 {{- if eq (.Values.ssp.stack | default "np") "pr" }}
 # Production hub only (plan week 12, SR-9; applied by hack/deploy-ssp.sh when SSP_STACK=pr).
-#   1. Only Flux (the releases-pr and fleet-pr tenants) may create, change or delete the
+#   1. Only Flux (the releases-pr and fleet tenants; fleet: its pr/ folder) may create, change or delete the
 #      application kinds that decide what runs in production. People, Operators and cluster
 #      admins included, have read-only access: a release reaches production through an approved,
 #      signed merge to releases-pr, nowhere else.

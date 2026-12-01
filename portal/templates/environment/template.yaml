@@ -1,12 +1,12 @@
 # Backstage software template: "Environment" (platform resource). Writes environments/<name>.yaml
-# to fleet-np as a pull request (code owners: platform engineers). Production environments live
-# in fleet-pr and are not created here.
+# to the np/ folder of the fleet repository as a pull request (approved by platform engineers).
+# Production environments live in pr/ and are not created here.
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
   name: ssp-environment
   title: Environment
-  description: Where releases run, with its gateways and alerting. Opens a pull request to fleet-np.
+  description: Where releases run, with its gateways and alerting. Opens a pull request to the fleet repository.
   tags: [ssp, platform-resource]
 spec:
   owner: group:default/platform-engineers
@@ -35,10 +35,12 @@ spec:
           default: false
   steps:
     - id: pr
-      name: Open a pull request to fleet-np
-      action: ssp:gitea:pull-request
+      name: Open a pull request to the fleet repository
+      action: ssp:git:pull-request
       input:
-        repo: fleet-np
+        repository: fleet
+        # Non-production environments only (spec.stack: np below), whichever hub's portal opens it.
+        stack: np
         branch: environment-${{ parameters.name }}
         path: environments/${{ parameters.name }}.yaml
         title: Add environment ${{ parameters.name }}

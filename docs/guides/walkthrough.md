@@ -3,7 +3,7 @@
 For application teams new to SSP (plan week 15). Each step links to the guide with the details.
 
 1. **Onboard the application** ([onboarding](onboarding-an-application.md)). A pull request to
-   `fleet-np` adds `applications/<app>.yaml`. A platform engineer approves it. Your namespace
+   the `fleet` repository adds `np/applications/<app>.yaml`. A platform engineer approves it. Your namespace
    `app-<app>` and the namespaces on your clusters appear within minutes.
 2. **Describe your component** ([authoring components](authoring-components.md)):
    - `kubectl ssp scaffold component` writes the `Component` and `Workload`

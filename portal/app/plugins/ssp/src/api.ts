@@ -168,7 +168,7 @@ export interface SspApi {
   setState(application: string, component: string, environment: string, state: 'Active' | 'Undeploy'): Promise<{ pullRequest: string }>;
   /** Back to the release the environment ran before: a pull request to the application's repository. */
   rollback(application: string, component: string, environment: string): Promise<{ release: string; pullRequest: string }>;
-  repository(application: string): Promise<{ name: string; url?: string }>;
+  repository(application: string): Promise<{ name?: string; host?: string; url?: string; note?: string; definedIn?: { label: string; url?: string } }>;
   bindings(): Promise<BindingRow[]>;
   pipeline(): Promise<Pipeline>;
   platform(): Promise<PlatformKind[]>;

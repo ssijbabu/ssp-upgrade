@@ -59,8 +59,8 @@ class ResourceIT {
         "apiVersion: ssp.io/v1alpha1\nkind: ReleaseBinding\nmetadata: {name: api-dv}\nspec: {component: api, environment: dv}\n",
         "api in dv");
     hub.putFile(
-        "fleet-np",
-        APP_FILE,
+        "fleet",
+        "np/" + APP_FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -72,7 +72,7 @@ class ResourceIT {
         """
             .formatted(APP, APP),
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
   }
 
   @AfterAll
@@ -92,8 +92,8 @@ class ResourceIT {
           return client.resources(ReleaseBinding.class).inNamespace(NS).list().getItems().isEmpty()
               && client.resources(Resource.class).inNamespace(NS).list().getItems().isEmpty();
         });
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
+    hub.reconcileNow(client, "fleet");
     await()
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))

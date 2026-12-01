@@ -1,0 +1,36 @@
+# The storefront: what shoppers open. Calls the API and the cart.
+apiVersion: ssp.io/v1beta2
+kind: Component
+metadata:
+  name: checkout-web
+spec:
+  type: web-service
+  parameters:
+    port: 8080
+  extensions:
+    build:
+      template: dockerfile
+      path: services/web
+---
+apiVersion: ssp.io/v1beta2
+kind: Workload
+metadata:
+  name: checkout-web
+spec:
+  component: checkout-web
+  container:
+    env:
+    - name: LOG_LEVEL
+      value: warn
+  endpoints:
+    http:
+      type: HTTP
+      port: 8080
+      visibility:
+      - external
+  # Calls to other components (the networking module): resolved into these environment variables.
+  extensions:
+    networking:
+      dependencies:
+      - {component: checkout-api, endpoint: http, envName: CHECKOUT_API_URL}
+      - {component: checkout-cart, endpoint: http, envName: CART_URL}

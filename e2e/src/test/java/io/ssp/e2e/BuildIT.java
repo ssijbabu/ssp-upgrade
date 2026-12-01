@@ -97,8 +97,8 @@ class BuildIT {
         """,
         "web: dv");
     hub.putFile(
-        "fleet-np",
-        APP_FILE,
+        "fleet",
+        "np/" + APP_FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -109,7 +109,7 @@ class BuildIT {
           repository: {url: "http://gitea-http.gitea.svc.cluster.local:3000/ssp/e2e-build.git"}
         """,
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
   }
 
   @AfterAll
@@ -135,9 +135,9 @@ class BuildIT {
                 .isEmpty();
           });
     }
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
     if (client != null) {
-      hub.reconcileNow(client, "fleet-np");
+      hub.reconcileNow(client, "fleet");
       await()
           .atMost(Duration.ofMinutes(5))
           .pollInterval(Duration.ofSeconds(5))

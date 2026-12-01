@@ -24,17 +24,10 @@ spec:
             {{- $stack := .Values.ssp.stack | default "np" }}
             - name: PORTAL_BASE_URL
               value: {{ .Values.baseUrl | default (index .Values.localUrls $stack) | quote }}
-            # pr has no Gitea: it reaches np's through the np hub's node (hack/lib.sh).
-            - name: SSP_GITEA_URL
-              value: {{ .Values.giteaUrl | default (eq $stack "pr" | ternary "http://hub-control-plane:30300" "http://gitea-http.gitea.svc.cluster.local:3000") | quote }}
-            - name: SSP_GITEA_PUBLIC_URL
-              value: {{ .Values.giteaPublicUrl | quote }}
-            # The developer token the portal opens pull requests with (Secret made by the stack's
-            # install; locally hack/portal-image.sh).
-            # Module APIs straight at their services (each module admits ssp-module-portal).
+            # The stack: its folder in the fleet repository (ADR-015).
+            - {name: SSP_STACK, value: {{ $stack | quote }}}
+            # Module APIs and Git providers straight at their services (each admits ssp-module-portal).
             - {name: SSP_MODULES_DIRECT, value: "true"}
-            - name: SSP_GITEA_TOKEN
-              valueFrom: {secretKeyRef: {name: {{ .Values.giteaTokenSecret | quote }}, key: token}}
           readinessProbe:
             httpGet: {path: /.backstage/health/v1/readiness, port: http}
             periodSeconds: 10

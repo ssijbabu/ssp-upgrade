@@ -1,12 +1,12 @@
 # Backstage software template: "Promotion path" (platform resource). Writes
-# promotion-paths/<source>-to-<targets>.yaml to fleet-np as a pull request: a release may go to the
+# promotion-paths/<source>-to-<targets>.yaml to the fleet repository (np/) as a pull request: a release may go to the
 # targets only once it is healthy in the source.
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
   name: ssp-promotion-path
   title: Promotion path
-  description: Which environments a release may go to once it is healthy in a source environment. Opens a pull request to fleet-np.
+  description: Which environments a release may go to once it is healthy in a source environment. Opens a pull request to the fleet repository.
   tags: [ssp, platform-resource]
 spec:
   owner: group:default/platform-engineers
@@ -30,10 +30,10 @@ spec:
             pattern: '^[a-z0-9]([-a-z0-9]{0,14}[a-z0-9])?$'
   steps:
     - id: pr
-      name: Open a pull request to fleet-np
-      action: ssp:gitea:pull-request
+      name: Open a pull request to the fleet repository
+      action: ssp:git:pull-request
       input:
-        repo: fleet-np
+        repository: fleet
         branch: promotion-${{ parameters.source }}-to-${{ parameters.targets | join('-') }}
         path: promotion-paths/${{ parameters.source }}-to-${{ parameters.targets | join('-') }}.yaml
         title: Add promotion path ${{ parameters.source }} → ${{ parameters.targets | join(', ') }}

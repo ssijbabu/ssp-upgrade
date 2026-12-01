@@ -1,0 +1,11 @@
+# The git-gitea module on this hub (ADR-015): the provider for the Gitea hosts in git-hosts/.
+# Change the version in a pull request to upgrade it.
+apiVersion: ssp.io/v1alpha1
+kind: Module
+metadata:
+  name: git-gitea
+spec:
+  source:
+    oci: oci://registry.ssp-registry.svc:5000/ssp-modules/git-gitea
+    version: 1.0.0
+  enabled: true

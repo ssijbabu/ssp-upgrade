@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The Git hosts this stack uses and SSP's own repositories on them (ADR-015). Both hubs read this
+# repository, so the URLs are the ones both reach.
+resources:
+  - gitea.yaml
+  - gitea-labs.yaml
+  - platform-repositories.yaml

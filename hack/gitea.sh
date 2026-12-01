@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs Gitea on the hub and loads the fixture repositories (platform, fleet-np) into it.
-# Users: ssp-admin (owns the ssp organisation; may push to main) and developer (opens pull
-# requests). Their passwords and API tokens are written to .local/gitea.env, which is not
-# committed. Local development only.
+# Runs Gitea on the hub and loads the fixture repositories (platform, fleet, releases-pr) into it
+# (hack/gitea-repos.sh). Users: ssp-admin (owns the ssp organisation; may push to main), developer
+# (opens pull requests), operator and ssp-bot (gitea-repos.sh). Their passwords and API tokens are
+# written to .local/gitea.env, which is not committed. Local development only.
 source "$(dirname "$0")/lib.sh"
 need kubectl git curl python3
 
@@ -21,7 +21,7 @@ mkdir -p "$ROOT/.local"
 envfile="$ROOT/.local/gitea.env"
 if [[ -f $envfile ]] && curl -fsS -H "Authorization: token $(. "$envfile"; echo "$GITEA_ADMIN_TOKEN")" "$api/user" >/dev/null 2>&1; then
   log "Gitea already initialised"
-  "$ROOT/hack/gitea-pr.sh"
+  "$ROOT/hack/gitea-repos.sh"
   exit 0
 fi
 
@@ -54,33 +54,6 @@ chmod 600 "$envfile"
 call() { curl -fsS -H "Authorization: token $admin_token" -H 'Content-Type: application/json' "$@" >/dev/null; }
 exists() { curl -fsS -o /dev/null -H "Authorization: token $admin_token" "$1"; }
 call -X POST "$api/orgs" -d "{\"username\": \"${GITEA_ORG}\", \"visibility\": \"public\"}"
-for repo in platform fleet-np; do
-  log "Loading fixture repository $repo"
-  call -X POST "$api/orgs/${GITEA_ORG}/repos" -d "{\"name\": \"$repo\", \"private\": false, \"default_branch\": \"main\"}"
-  work=$(mktemp -d)
-  cp -R "$ROOT/fixtures/$repo/." "$work/"
-  git -C "$work" init -q -b main
-  git -C "$work" -c user.name="$GITEA_ADMIN" -c user.email="${GITEA_ADMIN}@ssp.local" add -A
-  git -C "$work" -c user.name="$GITEA_ADMIN" -c user.email="${GITEA_ADMIN}@ssp.local" commit -q -m "Initial $repo fixture"
-  git -C "$work" push -q "http://${GITEA_ADMIN}:${admin_token}@localhost:${GITEA_HOST_PORT}/${GITEA_ORG}/${repo}.git" main
-  rm -rf "$work"
-done
-
-# Developers change fleet-np and platform through pull requests (the portal's templates open them);
-# one approval is required. ssp-admin stands in for the platform engineers who review and merge,
-# and may push directly (the end-to-end tests do).
-for repo in fleet-np platform; do
-  call -X PUT "$api/repos/${GITEA_ORG}/$repo/collaborators/${GITEA_DEVELOPER}" -d '{"permission": "write"}'
-  exists "$api/repos/${GITEA_ORG}/$repo/branch_protections/main" && continue
-  call -X POST "$api/repos/${GITEA_ORG}/$repo/branch_protections" -d "{
-    \"rule_name\": \"main\",
-    \"enable_push\": true,
-    \"enable_push_whitelist\": true,
-    \"push_whitelist_usernames\": [\"${GITEA_ADMIN}\"],
-    \"required_approvals\": 1,
-    \"enable_approvals_whitelist\": true,
-    \"approvals_whitelist_username\": [\"${GITEA_ADMIN}\"]
-  }"
-done
+# Repositories, teams, approval rules, the second organisation and the provider's bot user.
+"$ROOT/hack/gitea-repos.sh"
 log "Gitea ready at http://localhost:${GITEA_HOST_PORT} (credentials in $envfile)"
-"$ROOT/hack/gitea-pr.sh"

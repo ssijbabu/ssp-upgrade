@@ -77,8 +77,8 @@ class DependencyIT {
     hub.putFile(APP, "deploy/bindings/dv/orders.yaml", binding("orders"), "orders in dv");
     hub.putFile(APP, "deploy/bindings/dv/shop.yaml", binding("shop"), "shop in dv");
     hub.putFile(
-        "fleet-np",
-        APP_FILE,
+        "fleet",
+        "np/" + APP_FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -90,7 +90,7 @@ class DependencyIT {
         """
             .formatted(APP, APP),
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
   }
 
   @AfterAll
@@ -108,8 +108,8 @@ class DependencyIT {
           client.resources(ReleaseBinding.class).inNamespace(NS).delete();
           return client.resources(ReleaseBinding.class).inNamespace(NS).list().getItems().isEmpty();
         });
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
+    hub.reconcileNow(client, "fleet");
     await()
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))

@@ -1,6 +1,7 @@
 # Backstage software template: "Onboard application" (plan week 6). It writes
-# applications/<name>.yaml and opens a pull request to fleet-np in the SSP Gitea (action
-# ssp:gitea:pull-request from the ssp-backend plugin); a platform engineer reviews and merges it
+# applications/<name>.yaml in the stack's folder of the fleet repository and opens a pull request
+# (action ssp:git:pull-request from the ssp-backend plugin, on the fleet's Git host, ADR-015); a
+# platform engineer reviews and merges it
 # (KEP OQ 10), and SSP onboards the application: hub namespace app-<name>, team access, cluster set
 # bindings, and the namespace on every cluster of the sets.
 #
@@ -10,7 +11,7 @@ kind: Template
 metadata:
   name: ssp-onboard-application
   title: Application
-  description: Give your application a namespace on the hub and on your team's clusters. Opens a pull request to fleet-np.
+  description: Give your application a namespace on the hub and on your team's clusters. Opens a pull request to the fleet repository.
   tags: [ssp, application, application-resource]
 spec:
   owner: group:default/platform-engineers
@@ -57,10 +58,10 @@ spec:
             pattern: '^(team|shared|platform)-[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$'
   steps:
     - id: pr
-      name: Open a pull request to fleet-np
-      action: ssp:gitea:pull-request
+      name: Open a pull request to the fleet repository
+      action: ssp:git:pull-request
       input:
-        repo: fleet-np
+        repository: fleet
         path: applications/${{ parameters.name }}.yaml
         branch: onboard-${{ parameters.name }}
         title: Onboard application ${{ parameters.name }}

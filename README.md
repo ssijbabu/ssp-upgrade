@@ -35,7 +35,7 @@ commands, enabled by a `Module` object in the platform repository.
 | [`e2e/`](e2e/) | End-to-end tests against the local hub |
 | [`portal/`](portal/) | The portal: the Backstage app with the SSP plugins (TypeScript), and its templates |
 | [`hack/`](hack/) | Scripts for the local hub |
-| [`fixtures/`](fixtures/) | Local copies of the `platform` and `fleet-np` repositories, loaded into Gitea |
+| [`fixtures/`](fixtures/) | Local copies of the `platform`, `fleet` (`np/`, `pr/`) and `releases-pr` repositories, loaded into Gitea |
 | [`config/`](config/) | Webhook manifests and the generated CRDs |
 | [`docs/`](docs/) | Concepts, guides, ADRs and developer notes |
 
@@ -48,10 +48,10 @@ hack/kind-up.sh                 # local hub: OCM, Cluster API (Docker provider),
 ./mvnw -q -pl cli -am package -DskipTests
 alias kubectl-ssp='java -jar cli/target/ssp-cli-1.0.0-runner.jar'
 
-# Request a cluster the way a team does: a pull request to fleet-np
-git clone http://localhost:3000/ssp/fleet-np.git /tmp/fleet-np
+# Request a cluster the way a team does: a pull request to the fleet repository (np/)
+git clone http://localhost:3000/ssp/fleet.git /tmp/fleet
 source .local/gitea.env && export GITEA_TOKEN=$GITEA_DEVELOPER_TOKEN
-kubectl-ssp cluster create --type local-small --team payments --env dv --repo /tmp/fleet-np
+kubectl-ssp cluster create --type local-small --team payments --env dv --repo /tmp/fleet
 # Approve and merge the pull request in Gitea as ssp-admin, then:
 kubectl-ssp cluster list
 kubectl-ssp cluster get payments-dv

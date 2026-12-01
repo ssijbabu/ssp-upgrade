@@ -1,0 +1,8 @@
+# Who approves what (ADR-015). Gitea has one approver list per branch, so SSP's Gitea provider
+# enforces these rules with the required ssp/approval status check (PlatformRepositories.spec.approvals
+# in the platform repository); on GitHub and GitLab this file is the rule itself.
+# Non-production: platform engineers approve every cluster request (KEP open question 10, decided
+# 2026-11-21: no automatic merge, not even within limits), environment and application.
+/np/            @ssp/platform-engineers
+# Production: an Operator or a platform engineer (SR-9, OQ 6 decided 2026-11-22).
+/pr/            @ssp/operators @ssp/platform-engineers

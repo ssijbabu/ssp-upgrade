@@ -24,9 +24,9 @@ spec:
   steps:
     - id: pr
       name: Open a pull request to the platform repository
-      action: ssp:gitea:pull-request
+      action: ssp:git:pull-request
       input:
-        repo: platform
+        repository: platform
         branch: rebuild-policy-${{ parameters.environment }}
         title: Rebuild policy for ${{ parameters.environment }}
         kustomize: true

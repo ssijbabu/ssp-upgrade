@@ -1,7 +1,7 @@
 import { coreServices, createBackendPlugin } from '@backstage/backend-plugin-api';
 import { createRouter } from './router';
 import { HubClient } from './hub';
-import { giteaFromConfig } from './scaffolder';
+import { GitClient } from './git';
 import { GitWatcher, HUB_WATCHES, KubeWatcher, NoticeBus, noticeSourceWatches, PRODUCTION_WATCHES } from './events';
 
 /** Reads SSP objects (cluster requests and types) from the hub for the SSP frontend plugin. */
@@ -22,7 +22,8 @@ export const sspPlugin = createBackendPlugin({
           context: config.getOptionalString('ssp.kubeconfigContext'),
           impersonateUsers: config.getOptionalBoolean('ssp.impersonateUsers') ?? false,
         });
-        const gitea = config.has('ssp.gitea.baseUrl') ? giteaFromConfig(config) : undefined;
+        // The Git hosts through their provider modules (ADR-015); the stack's folder in fleet.
+        const git = new GitClient(hub, config.getOptionalString('ssp.stack') ?? 'np', process.env.SSP_MODULES_DIRECT === 'true');
         const productionContext = config.getOptionalString('ssp.production.kubeconfigContext');
         const production = productionContext
           ? new HubClient({ context: productionContext, impersonateUsers: false })
@@ -33,7 +34,7 @@ export const sspPlugin = createBackendPlugin({
           const watchers = [
             new KubeWatcher(hub.kubeConfig(), 'hub', HUB_WATCHES, notices, logger),
             ...(production ? [new KubeWatcher(production.kubeConfig(), 'production', PRODUCTION_WATCHES, notices, logger)] : []),
-            ...(gitea ? [new GitWatcher(gitea, notices, logger)] : []),
+            new GitWatcher(git, notices, logger),
           ];
           // Modules say what to watch for them (NoticeSource); new modules are picked up within a minute.
           const hubWatcher = watchers[0] as KubeWatcher;
@@ -55,7 +56,7 @@ export const sspPlugin = createBackendPlugin({
             watchers.forEach(w => w.stop());
           });
         }
-        httpRouter.use(await createRouter({ hub, httpAuth, userInfo, logger, gitea, production, notices }));
+        httpRouter.use(await createRouter({ hub, httpAuth, userInfo, logger, git, production, notices }));
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
         httpRouter.addAuthPolicy({ path: '/module-bundles', allow: 'unauthenticated' });
       },

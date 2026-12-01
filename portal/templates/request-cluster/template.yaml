@@ -1,13 +1,13 @@
-# Backstage software template: "Request a cluster". Writes clusters/<team>-<env>.yaml and opens a
-# pull request to fleet-np in the SSP Gitea (action ssp:gitea:pull-request); a platform engineer
-# reviews and merges it (KEP OQ 10), and SSP provisions the cluster. GitHub-hosted fleets would use
-# publish:github:pull-request instead.
+# Backstage software template: "Request a cluster". Writes clusters/<team>-<env>.yaml in the
+# stack's folder of the fleet repository and opens a pull request (action ssp:git:pull-request, on
+# the fleet's Git host, whichever it is: ADR-015); a platform engineer reviews and merges it (KEP
+# OQ 10), and SSP provisions the cluster.
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
   name: ssp-request-cluster
   title: Cluster
-  description: Ask for a Kubernetes cluster for your team. Opens a pull request to fleet-np.
+  description: Ask for a Kubernetes cluster for your team. Opens a pull request to the fleet repository.
   tags: [ssp, cluster, application-resource]
 spec:
   owner: group:default/platform-engineers
@@ -49,10 +49,10 @@ spec:
           description: Only for a second cluster in the same environment, for example "2".
   steps:
     - id: pr
-      name: Open a pull request to fleet-np
-      action: ssp:gitea:pull-request
+      name: Open a pull request to the fleet repository
+      action: ssp:git:pull-request
       input:
-        repo: fleet-np
+        repository: fleet
         branch: cluster-${{ parameters.team }}-${{ parameters.environment }}
         path: clusters/${{ parameters.team }}-${{ parameters.environment }}${{ ('-' + parameters.suffix) if parameters.suffix else '' }}.yaml
         title: Request cluster ${{ parameters.team }}-${{ parameters.environment }}${{ ('-' + parameters.suffix) if parameters.suffix else '' }}

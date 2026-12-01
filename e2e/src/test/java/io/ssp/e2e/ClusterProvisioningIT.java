@@ -66,7 +66,7 @@ class ClusterProvisioningIT {
   @AfterAll
   static void cleanUp() {
     if (hub != null) {
-      hub.deleteFile("fleet-np", FILE, "e2e: remove " + NAME);
+      hub.deleteFile("fleet", "np/" + FILE, "e2e: remove " + NAME);
     }
     if (client != null) {
       client.close();
@@ -89,8 +89,8 @@ class ClusterProvisioningIT {
   @Order(2)
   void requestFromGitBecomesAReadyCluster() {
     Instant start = Instant.now();
-    hub.putFile("fleet-np", FILE, request("small", "v1.36.1"), "e2e: request " + NAME);
-    hub.reconcileNow(client, "fleet-np");
+    hub.putFile("fleet", "np/" + FILE, request("small", "v1.36.1"), "e2e: request " + NAME);
+    hub.reconcileNow(client, "fleet");
 
     await("KubernetesCluster applied by Flux")
         .atMost(Duration.ofMinutes(3))
@@ -135,8 +135,8 @@ class ClusterProvisioningIT {
   @Test
   @Order(4)
   void scaleFromSmallToMedium() {
-    hub.putFile("fleet-np", FILE, request("medium", "v1.36.1"), "e2e: scale " + NAME);
-    hub.reconcileNow(client, "fleet-np");
+    hub.putFile("fleet", "np/" + FILE, request("medium", "v1.36.1"), "e2e: scale " + NAME);
+    hub.reconcileNow(client, "fleet");
 
     await("three workers ready")
         .atMost(Duration.ofMinutes(10))
@@ -152,8 +152,8 @@ class ClusterProvisioningIT {
   @Test
   @Order(5)
   void upgradeToTheNextAllowedVersion() {
-    hub.putFile("fleet-np", FILE, request("medium", "v1.36.4"), "e2e: upgrade " + NAME);
-    hub.reconcileNow(client, "fleet-np");
+    hub.putFile("fleet", "np/" + FILE, request("medium", "v1.36.4"), "e2e: upgrade " + NAME);
+    hub.reconcileNow(client, "fleet");
 
     await("every node on v1.36.4")
         .atMost(Duration.ofMinutes(20))
@@ -170,8 +170,8 @@ class ClusterProvisioningIT {
   @Test
   @Order(6)
   void removingTheRequestFromGitDeletesEverything() throws Exception {
-    hub.deleteFile("fleet-np", FILE, "e2e: remove " + NAME);
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/" + FILE, "e2e: remove " + NAME);
+    hub.reconcileNow(client, "fleet");
 
     await("cluster, Cluster API objects, ManagedCluster and namespace deleted")
         .atMost(Duration.ofMinutes(10))

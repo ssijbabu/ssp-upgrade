@@ -3,10 +3,10 @@ import Router from 'express-promise-router';
 import { HttpAuthService, LoggerService, UserInfoService } from '@backstage/backend-plugin-api';
 import { InputError, NotFoundError } from '@backstage/errors';
 import { HubClient } from './hub';
-import { GiteaClient } from './gitea';
+import { GitClient, PullRequest, RepoRef, Role } from './git';
 import { requestStatus } from './requests';
 import { componentsWithReleases } from './components';
-import { pin, promotable, repoName } from './promotion';
+import { pin, promotable } from './promotion';
 import { bindingRows } from './production';
 import { clean, PLATFORM_KINDS, platformKind } from './platform';
 import { bindingPath, newBinding, pipeline, withState } from './deploy';
@@ -28,8 +28,8 @@ export type RouterOptions = {
   httpAuth: HttpAuthService;
   userInfo: UserInfoService;
   logger: LoggerService;
-  /** The Git host, for requests and every change the portal proposes; absent when not configured. */
-  gitea?: GiteaClient;
+  /** The Git hosts (ADR-015), for requests and every change the portal proposes. */
+  git?: GitClient;
   /** The production hub (read-only view, plan week 12); absent when not configured. */
   production?: HubClient;
   /** Change notices from the hubs and Git, pushed to open pages; absent: pages only poll. */
@@ -48,7 +48,7 @@ function name(value: unknown, what: string): string {
 
 
 export async function createRouter(options: RouterOptions): Promise<express.Router> {
-  const { hub, httpAuth, userInfo, logger, gitea, production, notices } = options;
+  const { hub, httpAuth, userInfo, logger, git, production, notices } = options;
   const router = Router();
   router.use(express.json());
 
@@ -59,21 +59,33 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     return info.userEntityRef;
   }
 
-  function requireGitea(): GiteaClient {
-    if (!gitea) {
-      throw new InputError('ssp.gitea is not configured: the portal cannot open pull requests');
+  function requireGit(): GitClient {
+    if (!git) {
+      throw new InputError('no Git host is configured: the portal cannot open pull requests');
     }
-    return gitea;
+    return git;
   }
 
-  /** The application's repository name in the Git host (from Application.spec.repository). */
-  async function appRepo(app: string, user?: string): Promise<string> {
+  /** The application's repository on its Git host (Application.spec.repository, ADR-015). */
+  async function appRepo(app: string, user?: string): Promise<RepoRef> {
     const a = await hub.getApplication(app, user);
-    const url = a?.spec?.repository?.url;
-    if (!a || !url) {
+    if (!a || !a.spec?.repository?.url) {
       throw new NotFoundError(`application ${app} has no repository`);
     }
-    return repoName(url);
+    try {
+      return await requireGit().application(a);
+    } catch (e: any) {
+      throw new InputError(e.message);
+    }
+  }
+
+  /** A repository of a role (fleet, platform, releases). */
+  async function roleRepo(role: Role): Promise<RepoRef> {
+    try {
+      return await requireGit().role(role);
+    } catch (e: any) {
+      throw new InputError(e.message);
+    }
   }
 
   router.get('/health', (_req, res) => {
@@ -132,18 +144,36 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
   });
 
 
-  /** Where an application's source lives, for links. */
+  /**
+   * Where an application's source lives, on which Git host, and the fleet file that onboarded it
+   * (definedIn), for links.
+   */
   router.get('/applications/:name/repository', async (req, res) => {
-    // None is an answer, not an error: production applications have no repository of their own
-    // (their releases arrive through releases-pr).
     const a = await hub.getApplication(req.params.name, await caller(req));
-    const url = a?.spec?.repository?.url;
-    if (!url) {
+    if (!a || !git) {
       res.json({});
       return;
     }
-    const repo = repoName(url);
-    res.json({ name: repo, url: gitea?.repoUrl(repo) });
+    const file = `applications/${a.metadata.name}.yaml`;
+    let definedIn: { label: string; url?: string } | undefined;
+    try {
+      const fleet = await git.role('fleet');
+      definedIn = { label: `${fleet.name}: ${git.fleetPath(file)}`, url: await git.fileUrl(fleet, git.fleetPath(file)) };
+    } catch {
+      definedIn = { label: git.fleetPath(file) };
+    }
+    // No repository is an answer, not an error: production applications have none of their own
+    // (their releases arrive through releases-pr).
+    if (!a.spec?.repository?.url) {
+      res.json({ definedIn });
+      return;
+    }
+    try {
+      const repo = await git.application(a);
+      res.json({ name: repo.name, host: repo.host, url: await git.repoUrl(repo), definedIn });
+    } catch (e: any) {
+      res.json({ note: e.message, definedIn });
+    }
   });
 
   // ---- Build ---------------------------------------------------------------------------------------
@@ -164,10 +194,39 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     const [envs, paths, prodEnvs] = await Promise.all([
       hub.listEnvironments(user),
       hub.listPromotionPaths(user),
-      production ? production.listEnvironments(user).catch(() => []) : Promise.resolve([]),
+      productionEnvironments(req, user),
     ]);
     res.json(pipeline(envs, paths, prodEnvs));
   });
+
+  /**
+   * Production's environments: from the production hub's kubeconfig when the portal has one (local
+   * development), otherwise from the production-stack module, which reaches production through its
+   * ProductionLink (the portal in the hub). None when neither is there.
+   */
+  async function productionEnvironments(req: express.Request, user?: string): Promise<any[]> {
+    if (production) {
+      return production.listEnvironments(user).catch(() => []);
+    }
+    try {
+      const m = (await modulesNow()).find(x => x.name === 'production-stack');
+      if (!m?.api) return [];
+      const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+      const info = await userInfo.getUserInfo(credentials);
+      const header = signUser(await hub.userKey(), userName(info.userEntityRef), groupNames(info.ownershipEntityRefs));
+      const target = process.env.SSP_MODULES_DIRECT === 'true' ? directUrl(m.api, '/environments', '') : proxyPath(m.api, '/environments', '');
+      const out = await hub.moduleRequest(target, 'GET', header);
+      if (out.status !== 200) {
+        logger.debug(`production environments: production-stack answered ${out.status}`);
+        return [];
+      }
+      return (JSON.parse(out.body) as { name: string; stack?: string }[])
+        .map(e => ({ metadata: { name: e.name }, spec: { stack: e.stack, production: true } }));
+    } catch (e: any) {
+      logger.debug(`production environments: ${e?.message ?? e}`);
+      return [];
+    }
+  }
 
   /** Deploy to a first environment: a pull request adding a binding that follows the latest release. */
   router.post('/applications/:name/components/:component/deploy', async (req, res) => {
@@ -175,7 +234,7 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     const app = name(req.params.name, 'application');
     const component = name(req.params.component, 'component');
     const env = name(req.body?.environment, 'environment');
-    const g = requireGitea();
+    const g = requireGit();
     const repo = await appRepo(app, user);
     const path = bindingPath(component, env);
     if (await g.fileContent(repo, path)) {
@@ -198,7 +257,7 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     const component = name(req.params.component, 'component');
     const env = name(req.body?.environment, 'environment');
     const state = req.body?.state === 'Undeploy' ? 'Undeploy' : 'Active';
-    const g = requireGitea();
+    const g = requireGit();
     const repo = await appRepo(app, user);
     const path = bindingPath(component, env);
     const pr = await g.pullRequest({
@@ -216,7 +275,7 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     const { name: app, component } = req.params;
     const from = String(req.body?.from ?? 'dv');
     const to = String(req.body?.to ?? 'te');
-    const g = requireGitea();
+    const g = requireGit();
     const repo = await appRepo(app, user);
     const [paths, bindings] = await Promise.all([hub.listPromotionPaths(user), hub.listInApplication(app, 'releasebindings', user)]);
     const p = promotable(paths, bindings, component, from, to);
@@ -251,7 +310,7 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     const app = name(req.params.name, 'application');
     const component = name(req.params.component, 'component');
     const env = name(req.body?.environment, 'environment');
-    const g = requireGitea();
+    const g = requireGit();
     const ofComponent = (b: any) => b.spec?.environment === env && (b.spec?.component === component || String(currentRelease(b) ?? '').startsWith(`${component}-`));
     const binding = (await hub.listInApplication(app, 'releasebindings', user)).find(ofComponent);
     if (!binding) {
@@ -339,7 +398,7 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
   router.post('/modules/:module/change', async (req, res) => {
     await caller(req);
     const module = name(req.params.module, 'module');
-    const g = requireGitea();
+    const g = requireGit();
     const enabled = req.body?.enabled;
     const version = req.body?.version;
     if (enabled === undefined && !version) {
@@ -351,7 +410,7 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
     const path = `modules/${module}.yaml`;
     const what = version ? `Upgrade module ${module} to ${version}` : `${enabled ? 'Enable' : 'Disable'} module ${module}`;
     const pr = await g.pullRequest({
-      repo: 'platform',
+      repo: await roleRepo('platform'),
       branch: `module/${module}-${version ?? (enabled ? 'enable' : 'disable')}`,
       title: what,
       body: `${what}. The module manager applies it after the merge; removal waits until nothing uses the module.`,
@@ -392,11 +451,24 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
 
   // ---- Platform (what platform engineers publish) ---------------------------------------------
 
+  /** Where a platform kind lives, for links: the platform repository or this stack's fleet folder. */
+  async function kindRepoUrl(role: 'platform' | 'fleet'): Promise<string | undefined> {
+    if (!git) return undefined;
+    try {
+      const repo = await git.role(role);
+      const url = await git.repoUrl(repo);
+      return url && role === 'fleet' ? (await git.fileUrl(repo, git.stack)) ?? url : url;
+    } catch {
+      return undefined;
+    }
+  }
+
   router.get('/platform', async (req, res) => {
     const user = await caller(req);
     const counts = await Promise.all(PLATFORM_KINDS.map(k => hub.listCluster(k.plural, user).then(i => i.length).catch(() => 0)));
+    const urls = { platform: await kindRepoUrl('platform'), fleet: await kindRepoUrl('fleet') };
     res.json({
-      items: PLATFORM_KINDS.map((k, i) => ({ ...k, count: counts[i], repoUrl: gitea?.repoUrl(k.repo) })),
+      items: PLATFORM_KINDS.map((k, i) => ({ ...k, count: counts[i], repoUrl: urls[k.repo] })),
     });
   });
 
@@ -406,47 +478,62 @@ export async function createRouter(options: RouterOptions): Promise<express.Rout
       throw new NotFoundError(`no platform kind ${req.params.kind}`);
     }
     const items = (await hub.listCluster(k.plural, await caller(req))).map(clean);
-    res.json({ kind: { ...k, repoUrl: gitea?.repoUrl(k.repo) }, items });
+    res.json({ kind: { ...k, repoUrl: await kindRepoUrl(k.repo) }, items });
   });
 
   // ---- Requests and production --------------------------------------------------------------------
 
-  /** Cluster and application requests: open pull requests to fleet-np, then the hub's status. */
+  /**
+   * Cluster and application requests: open pull requests to this stack's folder of the fleet
+   * repository, then the hub's status.
+   */
   router.get('/requests', async (req, res) => {
     const user = await caller(req);
     const [clusters, applications] = await Promise.all([hub.listClusters(user) as Promise<any[]>, hub.listApplications(user)]);
-    let prs: Awaited<ReturnType<GiteaClient['openPullRequests']>> = [];
+    let prs: PullRequest[] = [];
     let note: string | undefined;
-    if (gitea) {
+    if (git) {
       try {
-        prs = await gitea.openPullRequests('fleet-np');
+        prs = await git.openPullRequests(await git.role('fleet'));
       } catch (e: any) {
         note = `could not read pull requests: ${e.message}`;
         logger.warn(note);
       }
     } else {
-      note = 'ssp.gitea is not configured: open pull requests are not shown';
+      note = 'no Git host is configured: open pull requests are not shown';
     }
-    res.json({ items: requestStatus(prs, clusters, applications), note });
+    res.json({ items: requestStatus(prs, clusters, applications, git ? `${git.stack}/` : ''), note });
   });
 
-  /** Open pull requests of the repositories the portal changes, for review queues. */
+  /**
+   * Open pull requests of the repositories the portal changes, by role (fleet, platform,
+   * releases), for review queues. Each item says its role and host.
+   */
   router.get('/pull-requests', async (req, res) => {
     await caller(req);
-    const repos = String(req.query.repos ?? 'fleet-np,platform').split(',').map(r => name(r, 'repository'));
-    if (!gitea) {
-      res.json({ items: [], note: 'ssp.gitea is not configured' });
+    const roles = String(req.query.repos ?? 'fleet,platform')
+      .split(',')
+      .map(r => name(r, 'repository'))
+      // Names from before ADR-015.
+      .map(r => (r === 'fleet-np' || r === 'fleet-pr' ? 'fleet' : r === 'releases-pr' ? 'releases' : r));
+    if (!git) {
+      res.json({ items: [], note: 'no Git host is configured' });
       return;
     }
     const items = [];
     const notes: string[] = [];
-    for (const repo of repos) {
+    for (const role of [...new Set(roles)]) {
+      if (!['fleet', 'platform', 'releases'].includes(role)) {
+        notes.push(`${role}: not a repository role (fleet, platform, releases)`);
+        continue;
+      }
       try {
-        for (const p of await gitea.openPullRequests(repo)) {
-          items.push({ repo, ...p });
+        const repo = await git.role(role as Role);
+        for (const p of await git.openPullRequests(repo)) {
+          items.push({ repo: role, host: repo.host, ...p });
         }
       } catch (e: any) {
-        notes.push(`${repo}: ${e.message}`);
+        notes.push(`${role}: ${e.message}`);
       }
     }
     res.json({ items, note: notes.length ? notes.join('; ') : undefined });

@@ -107,9 +107,9 @@ spec:
   steps:
     - id: pr
       name: Open a pull request to the platform repository
-      action: ssp:gitea:pull-request
+      action: ssp:git:pull-request
       input:
-        repo: platform
+        repository: platform
         branch: application-type-${{ parameters.name }}
         title: Add application type ${{ parameters.name }}
         description: Adds the ApplicationType ${{ parameters.name }}. Requested through Backstage; a platform engineer reviews and merges it.

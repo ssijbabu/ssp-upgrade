@@ -147,7 +147,23 @@ hack/dev-clusters.sh                # payments-dv, payments-te, shared-te
 
 ## State on the current machine
 
-Local hub `hub` is running (context `kind-hub`) with `payments-dv`, `payments-te`, `shared-te` and the build cluster `np-build` Ready on v1.36.1, identity on the hub (`ssp-identity`) and on every cluster, environments `dv` and `te`, applications `demo-shop` and `checkout` (repository `ssp/checkout` in Gitea; `checkout-api` runs on `payments-dv`). The portal runs locally from `portal/app`, a Backstage app with the SSP plugins as workspace packages: `portal/app/start.sh` (installs the dependencies on first run, sets the Gitea token from `.local/gitea.env`), then http://localhost:3001 (port 3001 because Gitea has 3000; settings in `portal/app/app-config.local.yaml`). Needs Node.js 24 and Yarn (`corepack enable`).
+Local hub `hub` is running (context `kind-hub`) with `payments-dv`, `payments-te`, `shared-te` and the build cluster `np-build` Ready on v1.36.1, identity on the hub (`ssp-identity`) and on every cluster, environments `dv` and `te`, applications `demo-shop` and `checkout` (repository `ssp/checkout` in Gitea; `checkout-api` runs on `payments-dv`). The portal runs locally from `portal/app`, a Backstage app with the SSP plugins as workspace packages: `portal/app/start.sh` (installs the dependencies on first run; pull requests go through the Git provider module, so it needs no Git token), then http://localhost:3001 (port 3001 because Gitea has 3000; settings in `portal/app/app-config.local.yaml`). Needs Node.js 24 and Yarn (`corepack enable`).
+
+## Git host contract (ADR-015)
+
+Implemented with the Gitea provider (2026-11-30): `GitHost`, `PlatformRepositories` and
+`GitProviderRegistration` (core kinds); the contract and router in the SDK (`io.ssp.sdk.git`); the
+`git-gitea` module (pull requests, files, activity, host status, approval rules, the `ssp/approval`
+check); the portal, CLI, production-stack and progressive-delivery modules on the router; one
+`fleet` repository with `np/` and `pr/` (both hubs moved with `hack/migrate-fleet.sh`, `fleet-np`
+and `fleet-pr` archived); a second Git host (`gitea-labs`); the production hub verifies `fleet`
+and suspends production while `PolicyEnforced` is false. Checked on both local hubs: the portal's
+cluster template opens its pull request in `fleet/np/` (or `fleet/pr/` from the production portal);
+`ssp/approval` fails until the folder's group approves (an Operator cannot approve `np/`); turning
+off the branch's required check suspends production with a critical incident, and turning it back
+on resumes it. Not built: the GitHub, GitLab and Azure DevOps providers, `manageSettings: true`,
+signed artifacts, and creating repositories from a template. The end-to-end suite has not been run
+against the new layout.
 
 ## Upgrade to core and modules (ssp-upgrade plan, weeks 1-18)
 

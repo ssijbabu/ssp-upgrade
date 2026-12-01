@@ -19,7 +19,7 @@ For Operators of the production stack.
 
 ## Change windows
 
-Edit `fleet-pr/environments/pr.yaml`, `spec.changeWindows`, in a pull request. Each window has
+Edit `fleet/pr/environments/pr.yaml`, `spec.changeWindows`, in a pull request. Each window has
 `days` (empty means every day), `start`, `end` (HH:MM; an `end` before `start` runs past midnight)
 and `timeZone`. Bindings merged outside a window keep their current release and show the new one
 as pending.

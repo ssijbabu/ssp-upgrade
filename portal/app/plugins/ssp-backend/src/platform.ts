@@ -8,8 +8,8 @@ export type PlatformKind = {
   kind: string;
   plural: string;
   title: string;
-  /** Repository in the SSP organisation. */
-  repo: 'platform' | 'fleet-np';
+  /** Repository by role (ADR-015): platform, or fleet (in the stack's folder). */
+  repo: 'platform' | 'fleet';
   /** The folder has a kustomization.yaml listing its files (the platform repository). */
   kustomize: boolean;
   /** Backstage template that adds one. */
@@ -25,8 +25,8 @@ export const PLATFORM_KINDS: PlatformKind[] = [
   { key: 'resource-types', kind: 'ClusterResourceType', plural: 'clusterresourcetypes', title: 'Resource types', repo: 'platform', kustomize: true, template: 'ssp-resource-type', description: 'Managed resources components can use (postgres, ...).' },
   { key: 'build-templates', kind: 'BuildTemplate', plural: 'buildtemplates', title: 'Build templates', repo: 'platform', kustomize: true, template: 'ssp-build-template', description: 'Workflows that build and sign images, or run standalone jobs.' },
   { key: 'application-types', kind: 'ApplicationType', plural: 'applicationtypes', title: 'Application types', repo: 'platform', kustomize: true, template: 'ssp-application-type', description: 'How an application namespace is set up on each cluster.' },
-  { key: 'environments', kind: 'Environment', plural: 'environments', title: 'Environments', repo: 'fleet-np', kustomize: false, template: 'ssp-environment', description: 'Where releases run (dv, te, ...), with gateways, alerting and change windows.' },
-  { key: 'promotion-paths', kind: 'PromotionPath', plural: 'promotionpaths', title: 'Promotion paths', repo: 'fleet-np', kustomize: false, template: 'ssp-promotion-path', description: 'Which environment a release must be healthy in before the next.' },
+  { key: 'environments', kind: 'Environment', plural: 'environments', title: 'Environments', repo: 'fleet', kustomize: false, template: 'ssp-environment', description: 'Where releases run (dv, te, ...), with gateways, alerting and change windows.' },
+  { key: 'promotion-paths', kind: 'PromotionPath', plural: 'promotionpaths', title: 'Promotion paths', repo: 'fleet', kustomize: false, template: 'ssp-promotion-path', description: 'Which environment a release must be healthy in before the next.' },
 ];
 
 export function platformKind(key: string): PlatformKind | undefined {

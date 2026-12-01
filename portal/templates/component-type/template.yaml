@@ -133,9 +133,9 @@ spec:
   steps:
     - id: pr
       name: Open a pull request to the platform repository
-      action: ssp:gitea:pull-request
+      action: ssp:git:pull-request
       input:
-        repo: platform
+        repository: platform
         branch: component-type-${{ parameters.name }}
         title: Add component type ${{ parameters.name }}
         description: Adds the ClusterComponentType ${{ parameters.name }}. Requested through Backstage; a platform engineer reviews and merges it.

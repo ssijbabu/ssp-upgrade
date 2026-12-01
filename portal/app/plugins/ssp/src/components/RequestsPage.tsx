@@ -6,7 +6,7 @@ import { PhaseChip } from './PhaseChip';
 
 /**
  * Where each cluster and application request is (plan week 4, day 18): an open pull request to
- * fleet-np, then the hub's status until Ready.
+ * this stack's folder of the fleet repository (ADR-015), then the hub's status until Ready.
  */
 export const RequestsPage = () => {
   const api = useApi(sspApiRef);

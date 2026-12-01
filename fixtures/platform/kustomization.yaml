@@ -7,4 +7,5 @@ resources:
   - component-types
   - traits
   - application-types
+  - git-hosts
   - modules

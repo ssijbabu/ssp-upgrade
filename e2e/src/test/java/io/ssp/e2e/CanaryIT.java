@@ -72,8 +72,8 @@ class CanaryIT {
         component("{image: \"nginxinc/nginx-unprivileged:1.29-alpine\"}"),
         "stable: nginx");
     hub.putFile(
-        "fleet-np",
-        APP_FILE,
+        "fleet",
+        "np/" + APP_FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -85,7 +85,7 @@ class CanaryIT {
         """
             .formatted(APP, APP),
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
     await("first release")
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))
@@ -153,8 +153,8 @@ class CanaryIT {
           client.resources(ReleaseBinding.class).inNamespace(NS).delete();
           return client.resources(ReleaseBinding.class).inNamespace(NS).list().getItems().isEmpty();
         });
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
+    hub.reconcileNow(client, "fleet");
     await()
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))

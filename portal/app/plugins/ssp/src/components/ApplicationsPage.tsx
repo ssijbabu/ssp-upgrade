@@ -17,7 +17,7 @@ export const ApplicationsPage = () => {
   const { value, loading, error } = useLive(() => api.listApplications(), [api]);
   return (
     <Page themeId="tool">
-      <Header title="Applications" subtitle="Applications onboarded on this hub. Onboard one with a pull request to fleet-np.">
+      <Header title="Applications" subtitle="Applications onboarded on this hub. Onboard one with a pull request to the fleet repository.">
         <HeaderActionButton to="/ssp/create/default/ssp-onboard-application" label="Onboard application" />
       </Header>
       <Content>

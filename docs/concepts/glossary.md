@@ -9,7 +9,7 @@ Cluster terms come first, because SSP builds clusters before anything runs on th
 | **Hub** | The cluster that runs the OCM hub, Cluster API, Flux and SSP for one stack (`np-hub`, `pr-hub`). Created once, outside SSP. Locally it is the kind cluster `hub`. |
 | **Stack** | `np` (non-production: `dv`, `te`) or `pr` (production). Each has its own hub; Git is the only link between them. |
 | **Cluster type** (`ClusterType`) | A kind of cluster teams can request: provider, Cluster API `ClusterClass`, allowed Kubernetes versions, sizes, environments and add-ons. Published by platform engineers in the `platform` repository. |
-| **Cluster request** (`KubernetesCluster`) | One cluster: type, team, environment, size, version. Added to `fleet-np` or `fleet-pr` with a pull request. |
+| **Cluster request** (`KubernetesCluster`) | One cluster: type, team, environment, size, version. Added to the `fleet` repository (`np/` or `pr/`) with a pull request. |
 | **Provider** | Where clusters run: `local` (Cluster API Docker provider), `aks` (CAPZ) or `vks` (vSphere Supervisor). Only `local` exists before week 13. |
 | **Size** | A named node count from the type, for example `small` (1 control plane node, 1 worker). |
 | **Phase** | Where a cluster request is: `Pending`, `Provisioning`, `Registering`, `Ready`, `Deleting` or `Failed`. |

@@ -92,7 +92,7 @@ public final class PromotionCommands {
       name = "promote",
       description = {
         "Promote a component: pin the release that is healthy in --from in the --to binding, as a",
-        "pull request to the application's repository (your Git login; GITEA_TOKEN for Gitea)."
+        "pull request to the application's repository (your Git login on its host: gh, glab, az, or GITEA_TOKEN for Gitea)."
       })
   public static class Promote implements Callable<Integer> {
 
@@ -159,7 +159,7 @@ public final class PromotionCommands {
       }
       String file = "deploy/bindings/" + to + "/" + component + ".yaml";
       var result =
-          new GitRepo(repo)
+          GitRepo.on(repo, client)
               .proposeEdit(
                   file,
                   existing -> pin(existing, component, to, release),

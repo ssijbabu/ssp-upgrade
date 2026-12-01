@@ -21,3 +21,12 @@ rbac:
     - apiGroups: [""]
       resources: [secrets]
       verbs: [get]
+    # The releases repository and the Git host's rules (ADR-015).
+    - apiGroups: [ssp.io]
+      resources: [githosts, platformrepositories, gitproviderregistrations]
+      verbs: [get, list, watch]
+    # On pr: suspend the Kustomizations of fleet/pr/ and releases-pr while the rules are not
+    # enforced (PolicyGuard; only those labelled production.ssp.io/guarded).
+    - apiGroups: [kustomize.toolkit.fluxcd.io]
+      resources: [kustomizations]
+      verbs: [get, list, watch, update, patch]

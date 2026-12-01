@@ -1,0 +1,35 @@
+# The shopping cart. Calls payments at checkout.
+apiVersion: ssp.io/v1beta2
+kind: Component
+metadata:
+  name: checkout-cart
+spec:
+  type: web-service
+  parameters:
+    port: 8080
+  extensions:
+    build:
+      template: dockerfile
+      path: services/cart
+---
+apiVersion: ssp.io/v1beta2
+kind: Workload
+metadata:
+  name: checkout-cart
+spec:
+  component: checkout-cart
+  container:
+    env:
+    - name: LOG_LEVEL
+      value: warn
+  endpoints:
+    http:
+      type: HTTP
+      port: 8080
+      visibility:
+      - project
+  # Calls to other components (the networking module): resolved into these environment variables.
+  extensions:
+    networking:
+      dependencies:
+      - {component: checkout-payments, endpoint: http, envName: PAYMENTS_URL}

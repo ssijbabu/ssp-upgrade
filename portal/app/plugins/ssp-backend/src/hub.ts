@@ -23,6 +23,10 @@ const MODULE_KINDS: Record<string, { group: string; version: string }> = {
   alertingpolicies: { group: 'alerts.ssp.io', version: 'v1' },
   rebuildpolicies: { group: 'supplychain.ssp.io', version: 'v1' },
   productionlinks: { group: 'production.ssp.io', version: 'v1' },
+  // The Git host contract (ADR-015): core's, with the module framework's version.
+  githosts: { group: 'ssp.io', version: 'v1alpha1' },
+  platformrepositories: { group: 'ssp.io', version: 'v1alpha1' },
+  gitproviderregistrations: { group: 'ssp.io', version: 'v1alpha1' },
 };
 
 /** Where a kind (by plural) lives. */

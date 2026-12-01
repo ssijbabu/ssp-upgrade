@@ -1,12 +1,12 @@
 # Requesting a cluster
 
-For application teams. A cluster is a file in the `fleet-np` repository; you ask for one with a pull request.
+For application teams. A cluster is a file in the `fleet` repository, in your stack's folder (`np/clusters/`); you ask for one with a pull request.
 
 ## With kubectl ssp
 
 ```bash
-git clone <fleet-np URL> fleet-np
-kubectl ssp cluster create --type local-small --team payments --env dv --repo fleet-np
+git clone <fleet URL> fleet
+kubectl ssp cluster create --type local-small --team payments --env dv --repo fleet
 ```
 
 The command checks your request against the cluster type on the current hub, writes `clusters/payments-dv.yaml` on a new branch, pushes it with your Git login and opens a pull request. Add `--dry-run` to see the file without changing anything.

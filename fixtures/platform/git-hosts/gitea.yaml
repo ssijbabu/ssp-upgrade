@@ -1,0 +1,20 @@
+# The local Gitea's ssp organisation: SSP's own repositories and the fixture applications. Both
+# hubs reach Gitea through the np hub's node (hack/lib.sh); the np hub also by its service name,
+# which existing applications use (an alias). The token is the ssp-bot user's (hack/gitea.sh puts
+# it in ssp-system/gitea-ssp-bot on each hub): it opens pull requests and posts the ssp/approval
+# check.
+apiVersion: ssp.io/v1alpha1
+kind: GitHost
+metadata:
+  name: gitea
+spec:
+  provider: gitea
+  url: http://hub-control-plane:30300/ssp
+  aliases:
+    - http://gitea-http.gitea.svc.cluster.local:3000/ssp
+  webUrl: http://localhost:3000/ssp
+  auth:
+    secretRef: {name: gitea-ssp-bot}
+  identity: email
+  applications:
+    teams: ["*"]

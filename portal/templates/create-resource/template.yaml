@@ -48,7 +48,7 @@ spec:
   steps:
     - id: pr
       name: Open a pull request to the application's repository
-      action: ssp:gitea:pull-request
+      action: ssp:git:pull-request
       input:
         application: ${{ parameters.application }}
         branch: resource-${{ parameters.name }}

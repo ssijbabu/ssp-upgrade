@@ -29,6 +29,7 @@
     <module>resources</module>
     <module>identity</module>
     <module>production-stack</module>
+    <module>git-gitea</module>
   </modules>
   <dependencyManagement>
     <dependencies>

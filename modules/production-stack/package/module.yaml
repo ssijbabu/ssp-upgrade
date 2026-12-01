@@ -16,7 +16,6 @@ spec:
   config:
     secretRefs:
       - {name: pr-hub-reader, description: "Read-only kubeconfig of the pr hub (key value)"}
-      - {name: git-token, description: "Git host token that may open pull requests to the releases repository (key token)"}
   planes:
     control:
       chart: chart/

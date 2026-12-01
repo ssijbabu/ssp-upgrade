@@ -1,5 +1,5 @@
 # Backstage software template: "Accept a cluster". The second pull request of a cluster order: it
-# sets spec.accepted: true in clusters/<name>.yaml in fleet-np. Until a platform engineer merges it,
+# sets spec.accepted: true in clusters/<name>.yaml in the stack's folder of the fleet repository. Until a platform engineer merges it,
 # the cluster is built and its agent connects, but OCM does not let it join, so nothing runs on it.
 # The cluster's page in the portal links here with the name filled in.
 apiVersion: scaffolder.backstage.io/v1beta3
@@ -7,7 +7,7 @@ kind: Template
 metadata:
   name: ssp-accept-cluster
   title: Accept a cluster
-  description: Let a requested cluster join OCM once it is built. Opens a pull request to fleet-np.
+  description: Let a requested cluster join OCM once it is built. Opens a pull request to the fleet repository.
   tags: [ssp, cluster, platform-resource]
 spec:
   owner: group:default/platform-engineers
@@ -28,10 +28,10 @@ spec:
           description: For example what you checked on the cluster. Goes into the pull request.
   steps:
     - id: pr
-      name: Open a pull request to fleet-np
-      action: ssp:gitea:pull-request
+      name: Open a pull request to the fleet repository
+      action: ssp:git:pull-request
       input:
-        repo: fleet-np
+        repository: fleet
         branch: accept-${{ parameters.cluster }}
         edits:
           - path: clusters/${{ parameters.cluster }}.yaml

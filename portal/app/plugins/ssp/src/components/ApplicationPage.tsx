@@ -4,7 +4,7 @@ import {
   Button, Content, Grid, GridItem, Header, HeaderLabel, Icons, InfoCard, Link, Page, Progress, ResponseErrorPanel, StructuredMetadataTable,
   Table, TabbedLayout,
 } from '../ui';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
 import { ComponentReleases, Condition, sspApiRef } from '../api';
 import { PhaseChip } from './PhaseChip';
 import { appStage } from './ApplicationsPage';
@@ -23,7 +23,6 @@ export function templateLink(template: string, formData?: Record<string, unknown
 export const ApplicationPage = () => {
   const { name = '' } = useParams();
   const api = useApi(sspApiRef);
-  const fleetRepo = useApi(configApiRef).getOptionalString('ssp.fleetRepoUrl');
   const { value: a, loading, error } = useLive(() => api.getApplication(name), [api, name]);
   const components = useLive(() => api.listComponents(name), [api, name]);
   const pipeline = useLive(() => api.pipeline(), [api]);
@@ -59,10 +58,13 @@ export const ApplicationPage = () => {
                       'Owner groups': (a.spec.owner.groups ?? []).join(', ') || 'none',
                       'Application type': a.spec.type,
                       'Cluster sets': (a.spec.clusterSets ?? []).join(', ') || 'none',
-                      Repository: repo.value?.url ? <Link to={repo.value.url}>{repo.value.url}</Link> : 'none',
-                      'Onboarded by': fleetRepo ? (
-                        <Link to={`${fleetRepo}/src/branch/main/applications/${a.metadata.name}.yaml`}>fleet-np: applications/{a.metadata.name}.yaml</Link>
-                      ) : `applications/${a.metadata.name}.yaml`,
+                      Repository: repo.value?.url
+                        ? <Link to={repo.value.url}>{repo.value.url}</Link>
+                        : repo.value?.note ?? 'none',
+                      'Git host': repo.value?.host ?? 'none',
+                      'Onboarded by': repo.value?.definedIn?.url ? (
+                        <Link to={repo.value.definedIn.url}>{repo.value.definedIn.label}</Link>
+                      ) : repo.value?.definedIn?.label ?? `applications/${a.metadata.name}.yaml`,
                     }}
                   />
                 </InfoCard>

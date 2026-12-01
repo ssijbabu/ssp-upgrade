@@ -150,9 +150,9 @@ class DeliveryIT {
           .until(() ->
               client.resources(ReleaseBinding.class).inNamespace(NS).list().getItems().isEmpty());
     }
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
     if (client != null) {
-      hub.reconcileNow(client, "fleet-np");
+      hub.reconcileNow(client, "fleet");
       await()
           .atMost(Duration.ofMinutes(5))
           .pollInterval(Duration.ofSeconds(5))
@@ -215,8 +215,8 @@ class DeliveryIT {
         APP, COMPONENT_FILE, component("nginxinc/nginx-unprivileged:1.29-alpine"), "Add web");
     hub.putFile(APP, DV_FILE, bindingYaml("dv"), "Deploy web to dv");
     hub.putFile(
-        "fleet-np", APP_FILE, application("team-payments, shared-te"), "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+        "fleet", "np/" + APP_FILE, application("team-payments, shared-te"), "e2e: onboard " + APP);
+    hub.reconcileNow(client, "fleet");
 
     await("web-dv ready")
         .atMost(Duration.ofMinutes(5))
@@ -308,23 +308,24 @@ class DeliveryIT {
         .untilAsserted(
             () -> assertThat(decided("web-te")).containsExactly("payments-te", "shared-te"));
 
-    hub.putFile("fleet-np", APP_FILE, application("team-payments"), "e2e: team clusters only");
-    hub.reconcileNow(client, "fleet-np");
+    hub.putFile("fleet", "np/" + APP_FILE, application("team-payments"), "e2e: team clusters only");
+    hub.reconcileNow(client, "fleet");
     await("team set only: payments-te")
         .atMost(Duration.ofMinutes(4))
         .pollInterval(Duration.ofSeconds(5))
         .untilAsserted(() -> assertThat(decided("web-te")).containsExactly("payments-te"));
 
-    hub.putFile("fleet-np", APP_FILE, application("shared-te"), "e2e: shared cluster only");
-    hub.reconcileNow(client, "fleet-np");
+    hub.putFile("fleet", "np/" + APP_FILE, application("shared-te"), "e2e: shared cluster only");
+    hub.reconcileNow(client, "fleet");
     await("shared set only: shared-te")
         .atMost(Duration.ofMinutes(4))
         .pollInterval(Duration.ofSeconds(5))
         .untilAsserted(() -> assertThat(decided("web-te")).containsExactly("shared-te"));
     assertThat(decided("web-dv")).as("no dv cluster in shared-te").isEmpty();
 
-    hub.putFile("fleet-np", APP_FILE, application("team-payments, shared-te"), "e2e: both again");
-    hub.reconcileNow(client, "fleet-np");
+    hub.putFile(
+        "fleet", "np/" + APP_FILE, application("team-payments, shared-te"), "e2e: both again");
+    hub.reconcileNow(client, "fleet");
     // Leaving team-payments removed the application's namespace from its clusters; coming back
     // recreates it, then the deliveries apply again.
     long start = System.nanoTime();

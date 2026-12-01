@@ -59,7 +59,7 @@ const DeveloperHome = () => {
 
 const PlatformEngineerHome = () => {
   const api = useApi(sspApiRef);
-  const prs = useLive(() => api.pullRequests(['fleet-np', 'platform']), [api]);
+  const prs = useLive(() => api.pullRequests(['fleet', 'platform']), [api]);
   const apps = useLive(() => api.listApplications(), [api]);
   const modules = useModules();
   const notReady = modules.items.filter(m => m.phase !== 'Ready');

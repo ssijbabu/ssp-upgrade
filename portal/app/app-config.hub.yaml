@@ -30,13 +30,9 @@ auth:
 ssp:
   # In the hub: the pod's service account (in-cluster configuration), no kubeconfig context.
   impersonateUsers: false
-  fleetRepoUrl: ${SSP_GITEA_PUBLIC_URL}/ssp/fleet-np
-  gitea:
-    baseUrl: ${SSP_GITEA_URL}
-    # Where browsers reach Gitea: links in pull requests and repository pages use it.
-    publicUrl: ${SSP_GITEA_PUBLIC_URL}
-    org: ssp
-    token: ${SSP_GITEA_TOKEN}
+  # The hub's stack (np, pr): its folder in the fleet repository. Pull requests go through the Git
+  # hosts' provider modules (ADR-015); the portal holds no Git credential.
+  stack: ${SSP_STACK}
 catalog:
   rules:
     - allow: [Component, System, API, Resource, Location, Template, Group, User]

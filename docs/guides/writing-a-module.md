@@ -40,7 +40,10 @@ Never patch fields core owns and never depend on core's classes: only `ssp-api` 
   facts, table, status, logs, chart, graph, actions, callout, markdown, section, columns, tabs, detail.
 * A coded bundle (`experience.bundle`) only when data cannot express it; the platform team must allow
   code for your module (`Module.spec.allowCode`). Use `@ssp/module-ui`.
-* Forms are Scaffolder templates using `ssp:gitea:pull-request`.
+* Forms are Scaffolder templates using `ssp:git:pull-request` (a repository role, `fleet`,
+  `platform` or `releases`, or an application; it works on every Git host, ADR-015).
+* To change files in Git from your module's code, use `io.ssp.sdk.git.Git`: it finds the
+  repository's Git host and calls its provider module. Never call a Git host's API yourself.
 * CLI commands are `cli/commands.yaml`; users run them with `kubectl ssp run <command>`.
 
 ## 4. Package, sign, check, publish

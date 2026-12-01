@@ -15,7 +15,7 @@ reviews, except "Build now", which starts a build run as `kubectl ssp build run`
 | Persona | Home page | Navigation |
 |---|---|---|
 | Developer | deployments Ready and not, failed builds, create cards, recent builds, incidents of the last day | Home, Applications, Builds, Incidents, Create, Requests |
-| Platform engineer | clusters Ready, add-ons not available, pull requests to review (fleet-np, platform), platform create cards | Home, Platform, Clusters, Applications, Requests, Create |
+| Platform engineer | clusters Ready, add-ons not available, pull requests to review (fleet, platform), platform create cards | Home, Platform, Clusters, Applications, Requests, Create |
 | Operator | releases waiting for approval (releases-pr), production Ready / waiting / failing | Home, Production, Applications, Incidents |
 | SRE | incidents, not Ready in production and in dv/te, clusters not Ready | Home, Incidents, Health, Clusters, Production, Applications |
 
@@ -55,17 +55,20 @@ pages (`/catalog`, `/create`, `/docs`) still work by URL but are not in the navi
 
 ## Templates
 
-All 13 templates in [templates/](templates) end in the action `ssp:gitea:pull-request`, which
-opens one pull request with one or more files: in a named repository (fleet-np, platform), or in an
-application's own repository (`application:`); with `kustomize: true` each new file is also listed
-in its folder's `kustomization.yaml`. The seven platform type templates are YAML editors, generated
+All 13 templates in [templates/](templates) end in the action `ssp:git:pull-request` (ADR-015),
+which opens one pull request with one or more files: in a repository by role (`repository: fleet`,
+`platform` or `releases`; `fleet` paths go into the stack's folder, `np/` or `pr/`), or in an
+application's own repository (`application:`), on whichever Git host it is. With `kustomize: true`
+each new file is also listed in its folder's `kustomization.yaml`. The old name
+`ssp:gitea:pull-request` (with `repo: fleet-np`, `fleet-pr`, `platform`, `releases-pr`) still works
+for module forms written before. The seven platform type templates are YAML editors, generated
 by [hack/backstage/platform-templates.py](../hack/backstage/platform-templates.py) from the fixtures.
 
 ## Packages
 
 | Path | Package | Does |
 |---|---|---|
-| [`app/plugins/ssp-backend`](app/plugins/ssp-backend) | `@internal/plugin-ssp-backend` | The portal's API at `/api/ssp`: hub reads; build runs and build logs (from the build cluster); logs and metrics (observer API, with short-lived tokens of `ssp-system/ssp-portal`); incidents (Incident events); deploy, undeploy, promote and export as pull requests; platform objects; pull requests to review; production (read-only). Also `catalogModuleSsp` (the hub's objects in the catalog) and `scaffolderModuleSsp` (`ssp:gitea:pull-request`) |
+| [`app/plugins/ssp-backend`](app/plugins/ssp-backend) | `@internal/plugin-ssp-backend` | The portal's API at `/api/ssp`: hub reads; build runs and build logs (from the build cluster); logs and metrics (observer API, with short-lived tokens of `ssp-system/ssp-portal`); incidents (Incident events); deploy, undeploy, promote and export as pull requests; platform objects; pull requests to review; production (read-only). Also `catalogModuleSsp` (the hub's objects in the catalog) and `scaffolderModuleSsp` (`ssp:git:pull-request`); Git through the hosts' provider modules (`git.ts`, ADR-015) |
 | [`app/plugins/ssp`](app/plugins/ssp) | `@internal/plugin-ssp` | The pages above, and the portal's design system (`src/ui`): `AppShell`, `SspNav`, the light and dark themes |
 | [`app/`](app) | | The Backstage app (a Yarn workspace: `packages/app`, `packages/backend`, `plugins/*`). SSP changes `App.tsx` (`/` opens the persona home; the portal's layout and themes replace Backstage's) and the navigation (`Sidebar.tsx`). Config: `app-config.local.yaml` (local run), `app-config.hub.yaml` (the portal module on a local hub), `app-config.production.yaml` |
 
@@ -77,8 +80,8 @@ Needs Node.js 24 and Yarn (`corepack enable`). From the repository root:
 portal/app/start.sh
 ```
 
-It installs the dependencies on first run (`yarn install` in `portal/app`), sets the Gitea token
-from `.local/gitea.env` and starts the portal at http://localhost:3001 (Gitea has 3000). Edits to
+It installs the dependencies on first run (`yarn install` in `portal/app`) and starts the portal
+at http://localhost:3001 (Gitea has 3000). Edits to
 the plugins show up without a sync step. The portal module's image is built by
 [hack/portal-image.sh](../hack/portal-image.sh) from the same folder.
 
@@ -88,15 +91,15 @@ the plugins show up without a sync step. The portal module's image is built by
 ssp:
   kubeconfigContext: kind-hub              # the hub to read
   impersonateUsers: false                  # call the hub as the signed-in user: not built yet (ADR-003)
-  fleetRepoUrl: http://localhost:3000/ssp/fleet-np
-  gitea: {baseUrl: http://localhost:3000, org: ssp, token: ${SSP_GITEA_TOKEN}}
+  stack: np                                # this hub's folder in the fleet repository
   production: {kubeconfigContext: kind-pr-hub}        # production, read-only
 ```
 
 ## Limits
 
-- One Gitea token (the local developer's) opens every pull request, and the backend reads the hub
-  with its own kubeconfig: the portal does not act as the signed-in user yet (ADR-003, threat
+- The portal holds no Git credential: every pull request is opened by the Git host's provider
+  module with the host's token (ADR-015; locally the `ssp-bot` user), and the backend reads the hub
+  with its own kubeconfig. The portal does not act as the signed-in user yet (ADR-003, threat
   model T12). Reviews in Git and the hub's admission still apply.
 - Logs and metrics use the portal's service account, so everyone using the portal sees what a
   viewer sees.

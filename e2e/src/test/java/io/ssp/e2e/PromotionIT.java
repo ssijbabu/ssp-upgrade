@@ -109,8 +109,8 @@ class PromotionIT {
         "Add web");
     hub.putFile(APP, DV_FILE, dvBinding("64Mi"), "web to dv");
     hub.putFile(
-        "fleet-np",
-        APP_FILE,
+        "fleet",
+        "np/" + APP_FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -121,7 +121,7 @@ class PromotionIT {
           repository: {url: "http://gitea-http.gitea.svc.cluster.local:3000/ssp/e2e-promo.git"}
         """,
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
     await("web-dv ready")
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))
@@ -145,9 +145,9 @@ class PromotionIT {
           .until(() ->
               client.resources(ReleaseBinding.class).inNamespace(NS).list().getItems().isEmpty());
     }
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
     if (client != null) {
-      hub.reconcileNow(client, "fleet-np");
+      hub.reconcileNow(client, "fleet");
       await()
           .atMost(Duration.ofMinutes(5))
           .pollInterval(Duration.ofSeconds(5))

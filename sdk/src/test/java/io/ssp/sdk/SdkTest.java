@@ -18,6 +18,9 @@ class SdkTest {
     assertThat(ModuleApiFilter.exempt("/q/health")).isTrue();
     assertThat(ModuleApiFilter.exempt("/clusters/v1/info")).isTrue();
     assertThat(ModuleApiFilter.exempt("/clusters/v1/render")).isTrue();
+    // The Git host contract (ADR-015) on Git provider modules.
+    assertThat(ModuleApiFilter.exempt("/git/v1/pull-request")).isTrue();
+    assertThat(ModuleApiFilter.exempt("/gitops/v1/x")).isFalse();
     // The clusters module's user API shares the prefix: it needs a user.
     assertThat(ModuleApiFilter.exempt("/clusters/v1/clusters")).isFalse();
     assertThat(ModuleApiFilter.exempt("/clusters/v1/cluster-types")).isFalse();

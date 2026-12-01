@@ -12,7 +12,7 @@ For application teams and platform engineers. Which `ClusterType` to request (pl
 Request one the same way for every provider:
 
 ```
-kubectl ssp cluster create --type aks-standard --team payments --env dv --size small --repo <fleet-np checkout>
+kubectl ssp cluster create --type aks-standard --team payments --env dv --size small --repo <fleet checkout>
 ```
 
 Backstage shows each cluster's provider and the type's estimated monthly cost for its size.

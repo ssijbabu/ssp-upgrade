@@ -45,7 +45,7 @@ public class ReleaseCommands {
       name = "export",
       description = {
         "Export a release that is healthy in --from to production, as a pull request to the",
-        "releases-pr repository (your Git login; GITEA_TOKEN for Gitea)."
+        "releases-pr repository (your Git login on its host: gh, glab, az, or GITEA_TOKEN for Gitea)."
       })
   public static class Export implements Callable<Integer> {
 
@@ -146,7 +146,7 @@ public class ReleaseCommands {
       String evidence = evidence(r, source, build, application, from, to);
       files.put(dir + "evidence/" + release + ".md", existing -> evidence);
       String result =
-          new GitRepo(repo)
+          GitRepo.on(repo, client)
               .proposeEdits(
                   files,
                   "export/" + release + "-" + to,
@@ -216,7 +216,7 @@ public class ReleaseCommands {
               : resourceName(resource, String.valueOf(rspec.get("environment")), to);
       String file = "apps/" + application + "/resources/" + target + ".yaml";
       String result =
-          new GitRepo(repo)
+          GitRepo.on(repo, client)
               .proposeEdits(
                   Map.of(file, existing -> exportedResource(r, target, ns, to)),
                   "export/" + target,

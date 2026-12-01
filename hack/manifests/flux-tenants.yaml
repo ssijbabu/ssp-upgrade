@@ -3,8 +3,9 @@
 #
 #   flux-platform  platform:  SSP template kinds, OCM add-on definitions, the add-on Placement in
 #                             ssp-addons (Cluster API classes are the clusters-local module's)
-#   flux-fleet     fleet-np:  cluster requests, Applications, Environments, PromotionPaths
-#                             (cluster-scoped only: it cannot write any app-* namespace)
+#   flux-fleet     fleet:     the stack's folder (np/ or pr/, ADR-015): cluster requests,
+#                             Applications, Environments, PromotionPaths (cluster-scoped only: it
+#                             cannot write any app-* namespace)
 #
 # The SSP admission webhook accepts cluster requests only from flux-fleet.
 apiVersion: v1
@@ -27,7 +28,7 @@ rules:
   - apiGroups: ["ssp.io"]
     resources: ["kubernetesclusters", "applications", "environments", "promotionpaths"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-  # Kinds the fleet repositories hold that moved to module groups (ADR-011): clusters, and the
+  # Kinds the fleet repository holds that moved to module groups (ADR-011): clusters, and the
   # policies attached to environments.
   - apiGroups: ["clusters.ssp.io"]
     resources: ["kubernetesclusters"]
@@ -56,6 +57,10 @@ rules:
   # The module layout (ADR-012): which modules run, and where they may come from.
   - apiGroups: ["ssp.io"]
     resources: ["modules", "moduletrusts"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # The Git hosts and SSP's own repositories on them (ADR-015).
+  - apiGroups: ["ssp.io"]
+    resources: ["githosts", "platformrepositories"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: ["clusters.ssp.io"]
     resources: ["clustertypes", "clusterproviderregistrations"]

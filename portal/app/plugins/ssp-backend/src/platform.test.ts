@@ -16,7 +16,7 @@ describe('withResource', () => {
 describe('platform kinds', () => {
   it('knows where each lives', () => {
     expect(platformKind('traits')?.plural).toBe('clustertraits');
-    expect(platformKind('environments')?.repo).toBe('fleet-np');
+    expect(platformKind('environments')?.repo).toBe('fleet');
     expect(platformKind('nope')).toBeUndefined();
   });
   it('drops managed fields and last-applied', () => {

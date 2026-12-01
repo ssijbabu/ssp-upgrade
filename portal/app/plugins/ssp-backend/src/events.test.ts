@@ -40,13 +40,13 @@ describe('NoticeBus', () => {
 });
 
 describe('GitWatcher', () => {
-  it('only checks Gitea while someone listens, and reports what changed since the last check', async () => {
+  it('only checks the Git hosts while someone listens, and reports what changed since the last check', async () => {
     const bus = new NoticeBus(1000);
     let stamps = new Map([['repo/checkout', 't1']]);
-    const gitea = { activity: jest.fn(async () => stamps) };
-    const w = new GitWatcher(gitea as any, bus, logger);
+    const git = { allActivity: jest.fn(async () => stamps) };
+    const w = new GitWatcher(git, bus, logger);
     await w.check();
-    expect(gitea.activity).not.toHaveBeenCalled();
+    expect(git.allActivity).not.toHaveBeenCalled();
 
     const got: any[] = [];
     bus.subscribe(b => got.push(...b));

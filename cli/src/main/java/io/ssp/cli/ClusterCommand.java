@@ -81,7 +81,8 @@ public class ClusterCommand {
   @Command(
       name = "create",
       description = {
-        "Write a cluster request to a fleet repository checkout and open a pull request.",
+        "Write a cluster request to the stack's folder of a fleet repository checkout and open a"
+            + " pull request.",
         "The request takes effect when the pull request is merged and Flux applies it."
       })
   public static class Create implements Callable<Integer> {
@@ -124,7 +125,7 @@ public class ClusterCommand {
     @Option(
         names = "--repo",
         defaultValue = ".",
-        description = "Checkout of fleet-np or fleet-pr. Default: current directory.")
+        description = "Checkout of the fleet repository. Default: current directory.")
     Path repo;
 
     @Option(
@@ -168,10 +169,10 @@ public class ClusterCommand {
         System.out.print(yaml);
         return 0;
       }
-      var git = new GitRepo(repo);
+      var git = GitRepo.on(repo, client);
       var result =
           git.proposeFile(
-              "clusters/" + clusterName + ".yaml",
+              stack + "/clusters/" + clusterName + ".yaml",
               yaml,
               "cluster/" + clusterName,
               base,
@@ -216,8 +217,13 @@ public class ClusterCommand {
     @Parameters(index = "0", description = "Cluster name, for example payments-dv.")
     String name;
 
-    @Option(names = "--repo", defaultValue = ".", description = "Checkout of fleet-np or fleet-pr.")
+    @Option(names = "--repo", defaultValue = ".", description = "Checkout of the fleet repository.")
     Path repo;
+
+    @Option(
+        names = "--stack",
+        description = "The cluster's stack (its folder in fleet): np or pr. Default: the hub's.")
+    String stack;
 
     @Option(
         names = "--base",
@@ -255,10 +261,16 @@ public class ClusterCommand {
         }
       }
       String change = size() != null ? "size " + size() : "version " + version();
+      String folder =
+          stack != null
+              ? stack
+              : current != null && current.getSpec().getStack() != null
+                  ? current.getSpec().getStack()
+                  : "np";
       var result =
-          new GitRepo(repo)
+          GitRepo.on(repo, client)
               .proposeEdit(
-                  "clusters/" + name + ".yaml",
+                  folder + "/clusters/" + name + ".yaml",
                   existing -> ClusterRequestFile.change(existing, size(), version()),
                   "cluster/" + name + "-" + verb(),
                   base,

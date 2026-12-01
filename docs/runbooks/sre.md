@@ -46,7 +46,7 @@ after the bootstrap has been restored.
 1. Move its applications away: remove the cluster's set from their `clusterSets`, or wait until
    no binding places anything there. SSP refuses to delete a cluster that still has applications
    placed on it, and says which.
-2. Delete the cluster's file from `fleet-np` (or `fleet-pr`) in a pull request.
+2. Delete the cluster's file from the `fleet` repository (`np/clusters/` or `pr/clusters/`) in a pull request.
 3. SSP takes the cluster out of OCM while it can still clean up, deletes the Cluster API cluster,
    cleans up works OCM could not remove, deletes the hub namespace and the cluster's SPIRE entry.
 4. Check: no `ManagedCluster`, no namespace, no `ClusterStaticEntry cluster-<name>-spire-server`.

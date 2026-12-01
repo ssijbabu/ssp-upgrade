@@ -73,7 +73,10 @@ public class ModuleApiFilter implements ContainerRequestFilter {
         // The cluster-provider API that core and the clusters module call; not the rest of
         // /clusters/v1, which is the clusters module's user API.
         || p.equals("/clusters/v1/info")
-        || p.equals("/clusters/v1/render");
+        || p.equals("/clusters/v1/render")
+        // The Git host contract (ADR-015) that core, modules and the portal call on a Git
+        // provider module.
+        || p.startsWith("/git/v1/");
   }
 
   static boolean declared(String path, java.util.List<String> paths) {

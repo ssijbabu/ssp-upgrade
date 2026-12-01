@@ -30,7 +30,7 @@ import org.jboss.logging.Logger;
  *
  * <p>It checks the request against its {@link ClusterType} ({@link ClusterRequestRules}) and, when
  * {@code ssp.admission.cluster-writers} is set, that only those users (normally the Flux service
- * account that applies {@code fleet-np}) create, change or delete cluster requests.
+ * account that applies the {@code fleet} repository) create, change or delete cluster requests.
  */
 @ApplicationScoped
 @Path("/admission/kubernetesclusters")

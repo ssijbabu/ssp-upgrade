@@ -11,12 +11,12 @@ const components = [
 ];
 
 describe('toEntities', () => {
-  const entities = toEntities(clusters, applications, components, 'http://git/ssp/fleet-np');
+  const entities = toEntities(clusters, applications, components, path => `http://git/ssp/fleet/src/branch/main/np/${path}`);
   const find = (kind: string, name: string) => entities.find(e => e.kind === kind && e.metadata.name === name) as any;
 
   it('maps clusters to Resources owned by their team, shared ones by the platform engineers', () => {
     expect(find('Resource', 'payments-dv').spec).toEqual({ type: 'kubernetes-cluster', owner: 'group:default/payments', lifecycle: 'experimental' });
-    expect(find('Resource', 'payments-dv').metadata.links[0].url).toBe('http://git/ssp/fleet-np/src/branch/main/clusters/payments-dv.yaml');
+    expect(find('Resource', 'payments-dv').metadata.links[0].url).toBe('http://git/ssp/fleet/src/branch/main/np/clusters/payments-dv.yaml');
     expect(find('Resource', 'shared-te').spec.owner).toBe('group:default/platform-engineers');
   });
 

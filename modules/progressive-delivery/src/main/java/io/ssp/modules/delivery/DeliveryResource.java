@@ -6,8 +6,8 @@ import io.ssp.api.v1alpha1.Application;
 import io.ssp.api.v1alpha1.ReleaseBinding;
 import io.ssp.sdk.Access;
 import io.ssp.sdk.Extensions;
-import io.ssp.sdk.GitHost;
 import io.ssp.sdk.ModuleApiFilter;
+import io.ssp.sdk.git.Git;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -18,11 +18,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
-import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * The progressive-delivery API (ADR-013 contract 9): canaries per environment, and changing a
@@ -32,23 +30,11 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 @Produces(MediaType.APPLICATION_JSON)
 public class DeliveryResource {
   private final KubernetesClient client;
-  private final String gitUrl;
-  private final String gitOrg;
-  private final String tokenFile;
 
   @Context ContainerRequestContext request;
 
-  public DeliveryResource(
-      KubernetesClient client,
-      @ConfigProperty(name = "ssp.git.url", defaultValue = "http://gitea-http.gitea.svc:3000")
-          String gitUrl,
-      @ConfigProperty(name = "ssp.git.org", defaultValue = "ssp") String gitOrg,
-      @ConfigProperty(name = "ssp.git.token-file", defaultValue = "/etc/ssp/git-token/token")
-          String tokenFile) {
+  public DeliveryResource(KubernetesClient client) {
     this.client = client;
-    this.gitUrl = gitUrl;
-    this.gitOrg = gitOrg;
-    this.tokenFile = tokenFile;
   }
 
   public record Rollout(
@@ -108,12 +94,11 @@ public class DeliveryResource {
     if (app == null || app.getSpec().repository == null) {
       throw new BadRequestException("application " + application + " has no repository");
     }
-    String url = app.getSpec().repository.url;
-    String repo = url.substring(url.lastIndexOf('/') + 1).replaceAll("\\.git$", "");
     String path = "deploy/bindings/" + change.environment() + "/" + component + ".yaml";
     try {
-      GitHost git =
-          new GitHost(gitUrl, gitOrg, Files.readString(java.nio.file.Path.of(tokenFile)).trim());
+      // The application's repository on its own Git host (ADR-015).
+      Git git = new Git(client);
+      var repo = git.application(app);
       String title =
           change.canaryRelease() == null
               ? "End the canary of " + component + " in " + change.environment()
@@ -128,12 +113,12 @@ public class DeliveryResource {
               repo,
               "canary/" + component + "-" + change.environment(),
               List.of(
-                  new GitHost.Change(
+                  new Git.Change(
                       path,
                       existing -> {
                         if (existing == null) {
                           throw new BadRequestException(
-                              path + " is not in " + repo + ": deploy the component first");
+                              path + " is not in " + repo.name() + ": deploy the component first");
                         }
                         Map<String, Object> doc = Serialization.unmarshal(existing, Map.class);
                         Map<String, Object> spec =
@@ -162,7 +147,7 @@ public class DeliveryResource {
                       })),
               title,
               title + ". Opened from the portal's Traffic tab (progressive-delivery module).");
-      return new Result(pr.url());
+      return new Result(pr.url);
     } catch (java.io.IOException e) {
       throw new BadRequestException(e.getMessage());
     }

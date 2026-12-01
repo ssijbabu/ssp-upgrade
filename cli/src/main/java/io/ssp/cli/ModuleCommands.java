@@ -83,6 +83,8 @@ public class ModuleCommands {
   }
 
   abstract static class Change implements Callable<Integer> {
+    @Inject KubernetesClient client;
+
     @Parameters(index = "0", description = "Module name.")
     String name;
 
@@ -103,7 +105,7 @@ public class ModuleCommands {
     public Integer call() throws Exception {
       String path = "modules/" + name + ".yaml";
       String url =
-          new GitRepo(repo)
+          GitRepo.on(repo, client)
               .proposeEdit(
                   path,
                   existing -> {

@@ -15,14 +15,9 @@ config: app-config.hub.yaml
 # browsers share cookies across ports, so two portals on localhost would sign each other out.
 baseUrl: ""
 localUrls: {np: "http://localhost:7080", pr: "http://127.0.0.1:7081"}
-# Gitea the portal opens pull requests in. Empty: in the np hub, or through it from pr.
-giteaUrl: ""
-# Gitea as browsers reach it, for links (locally the np hub's port 3000 on this machine).
-giteaPublicUrl: "http://localhost:3000"
 # nodePort: expose the portal on every node at this port (a local hub sets 30780; empty: in-cluster only).
 service:
   nodePort: null
-giteaTokenSecret: ssp-portal-gitea
 controller:
   enabled: false
 network:

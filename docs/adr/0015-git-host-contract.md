@@ -1,6 +1,7 @@
 # ADR-015: Git host contract, several hosts at once, and one fleet repository
 
-- **Status:** Proposed (2026-11-29, revised 2026-11-30: several Git hosts at once). Changes
+- **Status:** Accepted (2026-11-30); implemented with the Gitea provider (see STATUS.md). Proposed
+  2026-11-29, revised 2026-11-30 (several Git hosts at once). Changes
   ADR-009 items 1 and 3 (the fleet repositories and how production checks what it applies);
   `releases-pr` stays the only entry into production.
 - **Context:** ADR-005 (`Application.spec.repository`), ADR-009 (production stack), ADR-010 (core

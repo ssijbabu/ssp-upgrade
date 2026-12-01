@@ -1,0 +1,16 @@
+apiVersion: ssp.io/v1alpha1
+kind: ModuleDefinition
+metadata:
+  name: git-gitea
+spec:
+  version: 1.0.0
+  displayName: Git provider (Gitea)
+  description: Gitea hosts for the Git host contract (ADR-015) - pull requests, files, activity, approval checks.
+  owner: platform-team
+  maturity: stable
+  requires:
+    core: ">=1.0.0 <2.0.0"
+  planes:
+    control:
+      chart: chart/
+      api: {service: ssp-git-gitea, port: 8080, basePath: /git/v1}

@@ -21,6 +21,21 @@ webhooks:
         scope: Namespaced
     clientConfig:
       service: {name: ssp-core, namespace: {{ .Release.Namespace }}, path: /admission/releasebindings, port: 443}
+  # An application's repository is on one of the stack's Git hosts, open to its team (ADR-015).
+  - name: applications.ssp.io
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+    matchPolicy: Equivalent
+    rules:
+      - apiGroups: ["ssp.io"]
+        apiVersions: ["v1beta2"]
+        resources: ["applications"]
+        operations: ["CREATE", "UPDATE"]
+        scope: Cluster
+    clientConfig:
+      service: {name: ssp-core, namespace: {{ .Release.Namespace }}, path: /admission/applications, port: 443}
   # Module sections and module status ownership (ADR-013 contracts 1 and 4).
   - name: extensions.ssp.io
     admissionReviewVersions: ["v1"]

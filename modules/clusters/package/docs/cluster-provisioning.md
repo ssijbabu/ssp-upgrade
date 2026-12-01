@@ -1,6 +1,6 @@
 # How a cluster request becomes a cluster
 
-1. **Request.** A pull request adds `clusters/<name>.yaml` (a `KubernetesCluster`) to `fleet-np`. A platform engineer approves it.
+1. **Request.** A pull request adds `np/clusters/<name>.yaml` (a `KubernetesCluster`) to the `fleet` repository (`pr/clusters/` for production). A platform engineer approves it.
 2. **Apply.** Flux applies the folder to the hub as the `flux-fleet` service account. The admission webhook refuses requests from anyone else, and requests that do not fit their `ClusterType`: unknown type, environment or stack the type does not allow, unknown size, version the type does not offer, or a name that is not `<team>-<env>`.
 3. **Create.** The SSP cluster controller creates a namespace named after the cluster and, in it, a Cluster API `Cluster` of the same name using the type's `ClusterClass`. For local clusters it also copies the type's `clusterResources` (the kindnet CNI) and adds a `ClusterResourceSet` that applies them once.
 4. **Provision.** Cluster API's Docker provider starts the containers: a load balancer, the control plane node and the workers.

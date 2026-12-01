@@ -7,7 +7,7 @@ provisioned. Both are scripted and can be repeated on the local hub (`hack/kind-
 ## Fan-out: `ManifestWorkReplicaSet` through a `Placement`
 
 `hack/fanout-demo.sh` commits [hack/demo/fanout-nginx](../../hack/demo/fanout-nginx) to
-`fleet-np/demo/fanout-nginx`; a Flux `Kustomization` (`hack/manifests/flux-demo.yaml`) applies it:
+`fleet/np/demo/fanout-nginx`; a Flux `Kustomization` (`hack/manifests/flux-demo.yaml`) applies it:
 
 | Object | Namespace | Does |
 |---|---|---|

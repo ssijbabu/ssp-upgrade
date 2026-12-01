@@ -1,0 +1,18 @@
+# A second Git host (ADR-015 decision 4): the labs organisation of the same Gitea, for teams that
+# keep their applications apart from the ssp organisation. Locally it stands in for a team's own
+# GitHub, GitLab or Azure DevOps organisation, so more than one host is always in use.
+apiVersion: ssp.io/v1alpha1
+kind: GitHost
+metadata:
+  name: gitea-labs
+spec:
+  provider: gitea
+  url: http://hub-control-plane:30300/labs
+  aliases:
+    - http://gitea-http.gitea.svc.cluster.local:3000/labs
+  webUrl: http://localhost:3000/labs
+  auth:
+    secretRef: {name: gitea-ssp-bot}
+  identity: email
+  applications:
+    teams: ["*"]

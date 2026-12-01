@@ -27,9 +27,9 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 /**
  * Plan weeks 5 and 6 on the local hub with the development clusters (hack/dev-clusters.sh): an
- * application onboarded through fleet-np gets its hub namespace, team access, cluster set bindings
- * and its namespace on every cluster of its sets; the hub's admission policy and Flux's scoped
- * writers hold; removing the file removes everything, but not while release bindings exist.
+ * application onboarded through fleet (np/) gets its hub namespace, team access, cluster set
+ * bindings and its namespace on every cluster of its sets; the hub's admission policy and Flux's
+ * scoped writers hold; removing the file removes everything, but not while release bindings exist.
  */
 @Tag("pr")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -98,8 +98,8 @@ class ApplicationOnboardingIT {
   @AfterAll
   static void cleanUp() {
     if (hub != null) {
-      hub.deleteFile("fleet-np", FILE, "e2e: remove " + APP);
-      hub.deleteFile("fleet-np", "applications/zz-e2e-escape.yaml", "e2e: remove escape attempt");
+      hub.deleteFile("fleet", "np/" + FILE, "e2e: remove " + APP);
+      hub.deleteFile("fleet", "np/applications/zz-e2e-escape.yaml", "e2e: remove escape attempt");
     }
     if (client != null) {
       client.resources(io.ssp.api.v1alpha1.ReleaseBinding.class).inNamespace(NS).delete();
@@ -140,8 +140,8 @@ class ApplicationOnboardingIT {
   @Order(1)
   void onboardingThroughGitCreatesTheNamespaceEverywhere() {
     hub.putFile(
-        "fleet-np",
-        FILE,
+        "fleet",
+        "np/" + FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -155,7 +155,7 @@ class ApplicationOnboardingIT {
           clusterSets: [team-payments, shared-te]
         """,
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
 
     await("application onboarded")
         .atMost(Duration.ofMinutes(5))
@@ -322,32 +322,32 @@ class ApplicationOnboardingIT {
   @Order(4)
   void fluxCannotWriteAnApplicationNamespaceFromFleetNp() {
     hub.putFile(
-        "fleet-np",
-        "applications/zz-e2e-escape.yaml",
+        "fleet",
+        "np/applications/zz-e2e-escape.yaml",
         """
         apiVersion: v1
         kind: ConfigMap
         metadata: {name: e2e-escape, namespace: app-e2e-shop}
-        data: {written-by: fleet-np}
+        data: {written-by: fleet}
         """,
-        "e2e: try to write app-e2e-shop from fleet-np");
-    hub.reconcileNow(client, "fleet-np");
-    await("fleet-np-applications refused")
+        "e2e: try to write app-e2e-shop from fleet");
+    hub.reconcileNow(client, "fleet");
+    await("fleet-applications refused")
         .atMost(Duration.ofMinutes(3))
         .pollInterval(Duration.ofSeconds(5))
         .untilAsserted(() -> {
-          String msg = readyMessage("fleet-np-applications");
+          String msg = readyMessage("fleet-applications");
           assertThat(msg).contains("forbidden").contains("flux-fleet");
         });
     assertThat(client.configMaps().inNamespace(NS).withName("e2e-escape").get()).isNull();
 
-    hub.deleteFile("fleet-np", "applications/zz-e2e-escape.yaml", "e2e: remove escape attempt");
-    hub.reconcileNow(client, "fleet-np");
-    await("fleet-np-applications healthy again")
+    hub.deleteFile("fleet", "np/applications/zz-e2e-escape.yaml", "e2e: remove escape attempt");
+    hub.reconcileNow(client, "fleet");
+    await("fleet-applications healthy again")
         .atMost(Duration.ofMinutes(3))
         .pollInterval(Duration.ofSeconds(5))
         .untilAsserted(
-            () -> assertThat(readyMessage("fleet-np-applications")).startsWith("Applied revision"));
+            () -> assertThat(readyMessage("fleet-applications")).startsWith("Applied revision"));
   }
 
   @SuppressWarnings("unchecked")
@@ -378,8 +378,8 @@ class ApplicationOnboardingIT {
                 + "\"},\"spec\":{\"environment\":\"dv\",\"release\":\"api-1\"}}",
             io.ssp.api.v1alpha1.ReleaseBinding.class);
     client.resource(binding).create();
-    hub.deleteFile("fleet-np", FILE, "e2e: remove " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/" + FILE, "e2e: remove " + APP);
+    hub.reconcileNow(client, "fleet");
 
     await("deletion waits for the release binding")
         .atMost(Duration.ofMinutes(3))

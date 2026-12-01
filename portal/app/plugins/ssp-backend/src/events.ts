@@ -1,6 +1,6 @@
 /**
  * Change notices for the portal: the backend watches what its pages show (the hubs' SSP objects,
- * add-ons, Flux sources and incident events, and Gitea) and pushes a small notice to every open
+ * add-ons, Flux sources and incident events, and the Git hosts) and pushes a small notice to every open
  * page, which then reloads what it shows. Notices say what changed, never the object itself: the
  * page reads it again through the usual routes and their access checks.
  */
@@ -8,7 +8,6 @@ import https from 'node:https';
 import express from 'express';
 import { KubeConfig, Watch } from '@kubernetes/client-node';
 import { LoggerService } from '@backstage/backend-plugin-api';
-import { GiteaClient } from './gitea';
 
 export type Notice = {
   /** hub (non-production), production, or git. */
@@ -67,7 +66,7 @@ export function noticeOf(source: Notice['source'], kind: string, type: string, o
   return { source, kind, type, namespace, name, application };
 }
 
-/** What differs between two Gitea activity stamps, as notices. */
+/** What differs between two Git activity stamps (every Git host, ADR-015), as notices. */
 export function gitNotices(before: Map<string, string>, after: Map<string, string>): Notice[] {
   const out: Notice[] = [];
   for (const [key, stamp] of after) {
@@ -251,8 +250,8 @@ export class KubeWatcher {
 }
 
 /**
- * Notices from Gitea. Its webhooks only reach hosts inside the hub (ALLOWED_HOST_LIST), so the
- * backend checks Gitea's recent activity itself, once for every open page.
+ * Notices from the Git hosts (ADR-015). The backend asks each host's provider for its recent
+ * activity, once for every open page, instead of relying on webhooks reaching it.
  */
 export class GitWatcher {
   private timer?: ReturnType<typeof setInterval>;
@@ -260,7 +259,7 @@ export class GitWatcher {
   private busy = false;
 
   constructor(
-    private readonly gitea: Pick<GiteaClient, 'activity'>,
+    private readonly git: { allActivity(): Promise<Map<string, string>> },
     private readonly bus: NoticeBus,
     private readonly logger: LoggerService,
     private readonly intervalMs = 5000,
@@ -284,11 +283,11 @@ export class GitWatcher {
     }
     this.busy = true;
     try {
-      const now = await this.gitea.activity();
+      const now = await this.git.allActivity();
       if (this.last) for (const n of gitNotices(this.last, now)) this.bus.publish(n);
       this.last = now;
     } catch (e: any) {
-      this.logger.debug(`ssp events: Gitea activity check failed: ${e?.message ?? e}`);
+      this.logger.debug(`ssp events: Git activity check failed: ${e?.message ?? e}`);
     } finally {
       this.busy = false;
     }

@@ -72,6 +72,8 @@ if [[ $STACK == np ]]; then
 else
   [[ -f $ROOT/.local/gitea.env ]] || die "create the np hub first (its Gitea holds the repositories)"
 fi
+# The token the Git provider module uses on this hub (ADR-015).
+"$ROOT/hack/git-hosts.sh"
 # Identity roots (Secrets in ssp-identity, public halves in flux-system/ssp-trust-roots): the
 # identity module and the add-ons of identity and supply-chain use them.
 "$ROOT/hack/identity.sh"
@@ -88,7 +90,7 @@ if $deploy_ssp; then
   # Fetch now: otherwise the wait below can pass on the previous revision, before the module
   # selection just pushed is applied, and the module wait finds only the modules already there.
   flux --context "$HUB_CONTEXT" reconcile kustomization platform -n flux-system --with-source --timeout=10m >/dev/null
-  # The production hub's Flux sources (platform, fleet-pr, releases-pr): a hub bootstrap step.
+  # The production hub's Flux sources (platform, fleet/pr/, releases-pr): a hub bootstrap step.
   [[ $STACK == pr ]] && "$ROOT/hack/pr-stack.sh"
   log "Waiting for the modules"
   hub wait module --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m >/dev/null || \

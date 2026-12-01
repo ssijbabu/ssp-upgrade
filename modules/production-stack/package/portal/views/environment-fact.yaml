@@ -1,0 +1,24 @@
+# The production environment's card on a component's Deploy tab: what runs there and what waits,
+# read from production through the ProductionLink (the card is only drawn for production).
+apiVersion: portal.ssp.io/v1
+kind: View
+metadata: {name: production-stack.environment-fact}
+spec:
+  slot: environment.card.fact@v1
+  order: 10
+  when: "production == true"
+  data:
+    rows: {api: "/view?application={application}", live: {interval: 30}}
+  layout:
+    - type: facts
+      from: rows
+      filter: "component == '{component}' && environment == '{environment}'"
+      empty: Not in production yet. Export te's release with the arrow on the left.
+      items:
+        - {label: Release, value: "{release}", format: code}
+        - {label: Waiting, value: "{pendingRelease}", format: code}
+        - {label: Previous, value: "{previousRelease}", format: code}
+        - {label: State, value: "{state}", format: status}
+    - type: actions
+      items:
+        - {label: Roll back, icon: undo, confirm: "Open a pull request to releases-pr that rolls production back to the previous release? An Operator approves it.", action: {method: POST, api: "/applications/{application}/components/{component}/rollback"}}

@@ -79,9 +79,9 @@ spec:
 {indent(example(folder, fixture), 12)}  steps:
     - id: pr
       name: Open a pull request to the platform repository
-      action: ssp:gitea:pull-request
+      action: ssp:git:pull-request
       input:
-        repo: platform
+        repository: platform
         branch: {key}-${{{{ parameters.name }}}}
         title: Add {title.lower()} ${{{{ parameters.name }}}}
         description: Adds the {kind} ${{{{ parameters.name }}}}. Requested through Backstage; a platform engineer reviews and merges it.

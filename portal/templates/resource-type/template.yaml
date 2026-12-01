@@ -101,9 +101,9 @@ spec:
   steps:
     - id: pr
       name: Open a pull request to the platform repository
-      action: ssp:gitea:pull-request
+      action: ssp:git:pull-request
       input:
-        repo: platform
+        repository: platform
         branch: resource-type-${{ parameters.name }}
         title: Add resource type ${{ parameters.name }}
         description: Adds the ClusterResourceType ${{ parameters.name }}. Requested through Backstage; a platform engineer reviews and merges it.

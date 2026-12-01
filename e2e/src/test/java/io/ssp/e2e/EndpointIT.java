@@ -71,8 +71,8 @@ class EndpointIT {
         """,
         "web in dv");
     hub.putFile(
-        "fleet-np",
-        APP_FILE,
+        "fleet",
+        "np/" + APP_FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -84,7 +84,7 @@ class EndpointIT {
         """
             .formatted(APP, APP),
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
     await("web Ready in dv")
         .atMost(Duration.ofMinutes(8))
         .pollInterval(Duration.ofSeconds(5))
@@ -110,8 +110,8 @@ class EndpointIT {
           client.resources(ReleaseBinding.class).inNamespace(NS).delete();
           return client.resources(ReleaseBinding.class).inNamespace(NS).list().getItems().isEmpty();
         });
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
+    hub.reconcileNow(client, "fleet");
     await()
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))

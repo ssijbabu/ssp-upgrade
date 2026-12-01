@@ -1,9 +1,8 @@
 import { coreServices, createBackendModule } from '@backstage/backend-plugin-api';
 import { createTemplateAction, scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
-import { FileChange, GiteaClient } from './gitea';
+import { FileChange, GitClient, RepoRef, Role } from './git';
 import { HubClient } from './hub';
 import { withResource } from './platform';
-import { repoName } from './promotion';
 import { parseDocument } from 'yaml';
 
 /** "checkout" from "checkout", "system:default/checkout" or "default/checkout". */
@@ -49,20 +48,61 @@ export function edits(list: { path: string; set: Record<string, unknown> }[]): F
   }));
 }
 
+/** Repository names from before ADR-015, as roles. */
+const LEGACY: Record<string, { role: Role; stack?: string }> = {
+  'fleet-np': { role: 'fleet', stack: 'np' },
+  'fleet-pr': { role: 'fleet', stack: 'pr' },
+  'releases-pr': { role: 'releases' },
+};
+
 /**
- * `ssp:gitea:pull-request`: opens a pull request in the SSP Gitea with one or more files, in a
- * named repository (fleet-np, platform) or in an application's own repository. Every template of
- * the portal ends here: nothing is applied until someone reviews and merges.
+ * Where a template's pull request goes (ADR-015): a repository role, whose files are in the
+ * stack's folder for fleet; or an application's own repository, on its host. Answers the
+ * repository and the folder to put in front of each path.
  */
-export function giteaPullRequestAction(gitea: () => GiteaClient, hub: () => HubClient) {
+export async function target(
+  git: GitClient,
+  hub: HubClient,
+  input: { repository?: string; repo?: string; application?: string; stack?: string },
+): Promise<{ repo: RepoRef; folder: string }> {
+  if (input.application) {
+    const app = applicationName(input.application);
+    const a = await hub.getApplication(app);
+    if (!a?.spec?.repository?.url) {
+      throw new Error(`application ${app} has no repository (spec.repository)`);
+    }
+    return { repo: await git.application(a), folder: '' };
+  }
+  const named = input.repository ?? input.repo;
+  if (!named) {
+    throw new Error('give repository (fleet, platform, releases) or application');
+  }
+  const legacy = LEGACY[named];
+  const role = (legacy?.role ?? named) as Role;
+  if (!['fleet', 'platform', 'releases'].includes(role)) {
+    throw new Error(`repository ${named}: give a role, fleet, platform or releases`);
+  }
+  const stack = input.stack ?? legacy?.stack ?? git.stack;
+  return { repo: await git.role(role), folder: role === 'fleet' ? `${stack}/` : '' };
+}
+
+/**
+ * `ssp:git:pull-request` (was `ssp:gitea:pull-request`, still accepted): opens a pull request
+ * with one or more files in a repository by role (fleet, platform, releases) or in an
+ * application's own repository, on whichever Git host it is (ADR-015). Every template of the
+ * portal ends here: nothing is applied until someone reviews and merges.
+ */
+export function gitPullRequestAction(git: () => GitClient, hub: () => HubClient, id = 'ssp:git:pull-request') {
   return createTemplateAction({
-    id: 'ssp:gitea:pull-request',
-    description: 'Opens a pull request with files in a repository of the SSP Gitea, or in an application\'s repository.',
+    id,
+    description: 'Opens a pull request with files in one of SSP\'s repositories (by role) or in an application\'s repository, on its Git host.',
     schema: {
       input: {
-        repo: z => z.string().optional().describe('Repository in the SSP organisation, for example fleet-np'),
-        application: z => z.string().optional().describe('Instead of repo: the application (name or system entity ref) whose repository gets the pull request'),
-        path: z => z.string().optional().describe('File path in the repository (one file)'),
+        repository: z => z.string().optional().describe('Repository role: fleet (this stack\'s folder), platform or releases'),
+        repo: z => z.string().optional().describe('Before ADR-015: fleet-np, fleet-pr, platform or releases-pr (use repository)'),
+        stack: z => z.string().optional().describe('For fleet: the stack\'s folder (np, pr). Default: this hub\'s stack'),
+        application: z => z.string().optional().describe('Instead of repository: the application (name or system entity ref) whose repository gets the pull request'),
+        path: z => z.string().optional().describe('File path in the repository, or in the stack\'s folder for fleet (one file)'),
         content: z => z.string().optional().describe('File content (one file)'),
         files: z => z.array(z.object({ path: z.string(), content: z.string() })).optional().describe('Several files'),
         edits: z => z.array(z.object({ path: z.string(), set: z.record(z.string(), z.any()) })).optional().describe('Changes to existing YAML files: dotted path to value, for example {spec.accepted: true}'),
@@ -77,19 +117,7 @@ export function giteaPullRequestAction(gitea: () => GiteaClient, hub: () => HubC
       },
     },
     async handler(ctx) {
-      let repo = ctx.input.repo;
-      if (!repo && ctx.input.application) {
-        const app = applicationName(ctx.input.application);
-        const a = await hub().getApplication(app);
-        const url = a?.spec?.repository?.url;
-        if (!url) {
-          throw new Error(`application ${app} has no repository (spec.repository)`);
-        }
-        repo = repoName(url);
-      }
-      if (!repo) {
-        throw new Error('give repo or application');
-      }
+      const { repo, folder } = await target(git(), hub(), ctx.input);
       const files = [...(ctx.input.files ?? [])];
       if (ctx.input.path) {
         files.push({ path: ctx.input.path, content: ctx.input.content ?? '' });
@@ -97,42 +125,39 @@ export function giteaPullRequestAction(gitea: () => GiteaClient, hub: () => HubC
       if (files.length === 0 && !ctx.input.edits?.length) {
         throw new Error('give path and content, files, or edits');
       }
-      const pr = await gitea().pullRequest({
+      const inFolder = (p: string) => folder + p.replace(/^\//, '');
+      const pr = await git().pullRequest({
         repo,
         branch: ctx.input.branch,
-        files: [...changes(files, ctx.input.kustomize ?? false), ...edits(ctx.input.edits ?? [])],
+        files: [
+          ...changes(files.map(f => ({ ...f, path: inFolder(f.path) })), ctx.input.kustomize ?? false),
+          ...edits((ctx.input.edits ?? []).map(e => ({ ...e, path: inFolder(e.path) }))),
+        ],
         title: ctx.input.title,
         body: ctx.input.description ?? '',
       });
-      ctx.logger.info(`opened pull request #${pr.number} in ${repo}: ${pr.url}`);
+      ctx.logger.info(`opened pull request #${pr.number} in ${repo.host}/${repo.name}: ${pr.url}`);
       ctx.output('remoteUrl', pr.url);
       ctx.output('pullRequestNumber', pr.number);
     },
   });
 }
 
-export function giteaFromConfig(config: { getString(k: string): string; getOptionalString(k: string): string | undefined }): GiteaClient {
-  return new GiteaClient({
-    baseUrl: config.getString('ssp.gitea.baseUrl'),
-    org: config.getOptionalString('ssp.gitea.org') ?? 'ssp',
-    token: config.getString('ssp.gitea.token'),
-    publicUrl: config.getOptionalString('ssp.gitea.publicUrl') || undefined,
-  });
-}
-
 export const scaffolderModuleSsp = createBackendModule({
   pluginId: 'scaffolder',
-  moduleId: 'ssp-gitea',
+  moduleId: 'ssp-git',
   register(env) {
     env.registerInit({
       deps: { scaffolder: scaffolderActionsExtensionPoint, config: coreServices.rootConfig },
       async init({ scaffolder, config }) {
         let hub: HubClient | undefined;
+        let git: GitClient | undefined;
+        const hubOf = () => (hub ??= new HubClient({ context: config.getOptionalString('ssp.kubeconfigContext'), impersonateUsers: false }));
+        const gitOf = () => (git ??= new GitClient(hubOf(), config.getOptionalString('ssp.stack') ?? 'np', process.env.SSP_MODULES_DIRECT === 'true'));
         scaffolder.addActions(
-          giteaPullRequestAction(
-            () => giteaFromConfig(config),
-            () => (hub ??= new HubClient({ context: config.getOptionalString('ssp.kubeconfigContext'), impersonateUsers: false })),
-          ),
+          gitPullRequestAction(gitOf, hubOf),
+          // Module forms written before ADR-015.
+          gitPullRequestAction(gitOf, hubOf, 'ssp:gitea:pull-request'),
         );
       },
     });

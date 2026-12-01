@@ -8,13 +8,10 @@ backend:
 ssp:
   kubeconfigContext: kind-hub
   impersonateUsers: false
-  fleetRepoUrl: http://localhost:3000/ssp/fleet-np
-  # Every change the portal proposes (templates, deploy, promote, export) is a pull request with
-  # the local Gitea developer's token (GITEA_DEVELOPER_TOKEN in .local/gitea.env); start.sh sets it.
-  gitea:
-    baseUrl: http://localhost:3000
-    org: ssp
-    token: ${SSP_GITEA_TOKEN}
+  # This hub's stack: its folder in the fleet repository (np/). Every change the portal proposes
+  # (templates, deploy, promote, export) is a pull request that the Git host's provider module
+  # opens (ADR-015); the portal holds no Git credential.
+  stack: np
   # The production hub, read-only (plan week 12): what runs in pr and what waits.
   production:
     kubeconfigContext: kind-pr-hub

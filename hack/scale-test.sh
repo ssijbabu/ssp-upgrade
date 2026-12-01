@@ -3,7 +3,7 @@
 #
 # Real clusters do not fit on one machine, so the clusters are simulated: ManagedClusters with no
 # agent, kept Available by renewing their leases from this script (OCM's own scale tests do the
-# same). Everything else is real: an application in fleet-np, COMPONENTS components with a binding
+# same). Everything else is real: an application in fleet (np/), COMPONENTS components with a binding
 # to the environment "scale" in its own Gitea repository, SSP rendering and OCM fanning out one
 # ManifestWork per component and cluster. The works are never applied (no agent); the test measures
 # the hub: time to deliver, SSP's memory, and the number of works.
@@ -35,8 +35,8 @@ names() { for i in $(seq -w 1 "$CLUSTERS"); do echo "scale-$i"; done; }
 
 if [[ ${1:-} == --clean ]]; then
   log "Removing the scale test"
-  delete_file fleet-np "applications/$APP.yaml"
-  delete_file fleet-np "environments/scale.yaml"
+  delete_file fleet "np/applications/$APP.yaml"
+  delete_file fleet "np/environments/scale.yaml"
   call -X DELETE "$api/repos/${GITEA_ORG}/$APP" >/dev/null || true
   hub get managedclusters -o name | grep '/scale-' | xargs -r kubectl --context "$HUB_CONTEXT" delete --wait=false >/dev/null
   hub delete managedclusterset "$SET" --ignore-not-found >/dev/null
@@ -76,7 +76,7 @@ trap 'kill $renewer 2>/dev/null' EXIT
 renew
 
 log "Application $APP with $COMPONENTS components bound to scale"
-put_file fleet-np environments/scale.yaml "apiVersion: ssp.io/v1alpha1
+put_file fleet np/environments/scale.yaml "apiVersion: ssp.io/v1alpha1
 kind: Environment
 metadata: {name: scale}
 spec: {stack: np, production: false}
@@ -112,7 +112,7 @@ git -C "$work" -c user.name=scale -c user.email=scale@ssp.local commit -q -m "sc
 git -C "$work" push -q origin main
 rm -rf "$work"
 start=$SECONDS
-put_file fleet-np "applications/$APP.yaml" "apiVersion: ssp.io/v1alpha1
+put_file fleet "np/applications/$APP.yaml" "apiVersion: ssp.io/v1alpha1
 kind: Application
 metadata: {name: $APP}
 spec:

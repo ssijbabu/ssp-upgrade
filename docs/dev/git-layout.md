@@ -1,37 +1,42 @@
 # Git layout of the repositories
 
-As in the KEP's "Git, Flux and Promotion". The `platform` and `fleet-np` fixtures are loaded into
-the local Gitea by `hack/gitea.sh` (`hack/sync-fixtures.sh` pushes changes to a running hub).
-The application repository and `releases-pr` are used from plan weeks 7 and 9; their layout is
-fixed here so that the tooling (`kubectl ssp scaffold`, templates) writes the right paths.
+As in the KEP's "Git, Flux and Promotion", with ADR-015: SSP's own repositories are known by role
+(`fleet`, `platform`, `releases`) through `PlatformRepositories`, each on a `GitHost`, and both stacks
+read one `fleet` repository, each from its own folder. The fixtures are loaded into the local Gitea
+by `hack/gitea.sh` (`hack/gitea-repos.sh`); `hack/sync-fixtures.sh` sends changes to a running hub.
 
 ```
-platform/                         Flux Kustomization "platform", as flux-platform
+platform/                         Flux Kustomization "platform", as flux-platform (both hubs)
 ├── kustomization.yaml
-├── cluster-classes/              namespace ssp-cluster-classes: ClusterClass + templates, CNI
-├── cluster-types/                ClusterType local-small, local-medium
+├── addons/                       ClusterManagementAddOn + AddOnTemplate ssp-baseline, Placement in ssp-addons
 ├── component-types/              ClusterComponentType web-service (KEP: types/)
 ├── traits/                       ClusterTrait autoscaler, set-replicas-annotation
 ├── application-types/            ApplicationType standard
-├── build-templates/              BuildTemplate (plan week 10)
-└── addons/                       ClusterManagementAddOn + AddOnTemplate ssp-baseline, Placement in ssp-addons
+├── git-hosts/                    GitHost per Git host, PlatformRepositories "default" (ADR-015)
+└── modules/                      Module per enabled module, ModuleTrust
 
-fleet-np/                         one Flux Kustomization per folder, as flux-fleet
-├── CODEOWNERS                    platform engineers approve every change (OQ 10)
-├── clusters/                     KubernetesCluster, one file per cluster   -> fleet-np-clusters
-├── environments/                 Environment dv, te                        -> fleet-np-environments
-├── promotion-paths/              PromotionPath dv-to-te                    -> fleet-np-promotion-paths
-├── applications/                 Application, one file per application     -> fleet-np-applications
-└── cluster-sets/                 extra ManagedClusterSets (plan week 14; team-* and shared-* are created by SSP)
+fleet/                            both hubs; one Flux Kustomization per folder, as flux-fleet
+├── CODEOWNERS                    np/: platform engineers; pr/: Operators or platform engineers
+├── README.md
+├── np/                           the non-production hub
+│   ├── clusters/                 KubernetesCluster, one file per cluster   -> fleet-clusters
+│   ├── environments/             Environment dv, te                        -> fleet-environments
+│   ├── promotion-paths/          PromotionPath dv-to-te                    -> fleet-promotion-paths
+│   └── applications/             Application, one file per application     -> fleet-applications
+└── pr/                           the production hub (only commits Gitea signed)
+    ├── clusters/                 pr-build and the teams' production clusters
+    ├── environments/             Environment pr
+    ├── applications/             Applications that run in production (no repository)
+    └── ssp-version.yaml          the SSP version and export schemas production runs
 
-<application>/                    the team's repository (plan week 7), Kustomization per application,
-└── deploy/                       as a service account that may write only app-<application>
-    ├── components/               Component + Workload, one file per component (kubectl ssp scaffold component)
+<application>/                    the team's repository, on any GitHost open to its team (ADR-015);
+└── deploy/                       a Kustomization per application, as a service account that may
+    ├── components/               write only app-<application>; Component + Workload per component
     └── bindings/
         ├── dv/                   ReleaseBinding for dv
         └── te/                   ReleaseBinding for te (allowed by PromotionPath dv-to-te)
 
-releases-pr/                      pr-hub only; Operators are code owners (plan week 9)
+releases-pr/                      production hub only, separate from fleet: production's only entry
 └── apps/<application>/           exported ComponentReleases, pr ReleaseBindings, evidence
 ```
 
@@ -40,9 +45,45 @@ a new request only needs a new file. **Remove requests by deleting files, never 
 Kustomization whose path disappears reports an error and prunes nothing
 ([ocm-fanout](ocm-fanout.md)).
 
-Flux's service accounts (`hack/manifests/flux-tenants.yaml`):
+## Who approves what
+
+`PlatformRepositories.spec.approvals` (in `platform/git-hosts/`) states the rules once; the provider
+of the fleet's Git host checks that the host enforces each of them and reports it in
+`status.approvals` and the condition `PolicyEnforced`:
+
+| Repository | Folder | Approved by | Locally (Gitea) |
+|---|---|---|---|
+| `fleet` | `/np/` | platform engineers | the `ssp/approval` status check (Gitea has one approver list per branch) |
+| `fleet` | `/pr/` | Operators or platform engineers | the `ssp/approval` status check |
+| `platform` | `/` | platform engineers | Gitea's approvers (team `platform-engineers`) |
+| `releases-pr` | `/` | Operators | Gitea's approvers (team `operators`) |
+
+The git-gitea provider posts `ssp/approval` on every open pull request of `fleet`: failure until a
+member of each touched folder's groups approved, success after. The branch requires the check, so
+an Operator's approval cannot merge a non-production change and nobody merges a change without
+the right approval. On the production hub, while `PolicyEnforced` is false, the production-stack
+module suspends the Kustomizations that apply `fleet/pr/` and `releases-pr` and raises an incident.
+
+The production hub applies `fleet` and `releases-pr` only at commits signed by Gitea (merges and
+commits through its API). Scripts therefore never push to them: `hack/sync-fixtures.sh` and
+`hack/gitea-commit.py` commit through the API, which Gitea signs.
+
+## Flux's service accounts
+
+`hack/manifests/flux-tenants.yaml`:
 
 | Service account | May write |
 |---|---|
-| `flux-platform` | `ClusterType`, `ClusterComponentType`, `ClusterTrait`, `ApplicationType`, OCM add-on definitions; Cluster API objects and ConfigMaps in `ssp-cluster-classes`; the Placement and set binding in `ssp-addons` |
+| `flux-platform` | `ClusterType`, `ClusterComponentType`, `ClusterTrait`, `ApplicationType`, `GitHost`, `PlatformRepositories`, modules, OCM add-on definitions; Cluster API objects and ConfigMaps in `ssp-cluster-classes`; the Placement and set binding in `ssp-addons` |
 | `flux-fleet` | `KubernetesCluster`, `Application`, `Environment`, `PromotionPath` (all cluster-scoped: it cannot write any `app-*` namespace) |
+| `flux-releases` | exported releases and pr bindings in `app-*` (production hub) |
+
+## Git hosts
+
+| GitHost | Locally | Used for |
+|---|---|---|
+| `gitea` | organisation `ssp` (`http://hub-control-plane:30300/ssp`; alias `http://gitea-http.gitea.svc.cluster.local:3000/ssp`) | `platform`, `fleet`, `releases-pr`, the fixture applications |
+| `gitea-labs` | organisation `labs` of the same Gitea | a second host for team applications, so more than one host is always in use |
+
+Both are served by the git-gitea module with the `ssp-bot` user's token (`ssp-system/gitea-ssp-bot`
+on each hub, `hack/git-hosts.sh`). `kubectl get githosts` shows each host's state and capabilities.

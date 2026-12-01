@@ -15,11 +15,11 @@ spec:
 apiVersion: notification.toolkit.fluxcd.io/v1beta3
 kind: Provider
 metadata:
-  name: gitea-fleet-np
+  name: gitea-fleet
   namespace: flux-system
 spec:
   type: gitea
-  address: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet-np
+  address: http://gitea-http.gitea.svc.cluster.local:3000/ssp/fleet
   secretRef: {name: gitea-commit-status}
 ---
 apiVersion: notification.toolkit.fluxcd.io/v1beta3
@@ -36,13 +36,13 @@ spec:
 apiVersion: notification.toolkit.fluxcd.io/v1beta3
 kind: Alert
 metadata:
-  name: fleet-np-commit-status
+  name: fleet-commit-status
   namespace: flux-system
 spec:
-  providerRef: {name: gitea-fleet-np}
+  providerRef: {name: gitea-fleet}
   eventSeverity: info
   eventSources:
-    - {kind: Kustomization, name: fleet-np-clusters}
-    - {kind: Kustomization, name: fleet-np-environments}
-    - {kind: Kustomization, name: fleet-np-promotion-paths}
-    - {kind: Kustomization, name: fleet-np-applications}
+    - {kind: Kustomization, name: fleet-clusters}
+    - {kind: Kustomization, name: fleet-environments}
+    - {kind: Kustomization, name: fleet-promotion-paths}
+    - {kind: Kustomization, name: fleet-applications}

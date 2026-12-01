@@ -15,7 +15,7 @@ into it comes next (plan week 7).
 | Application type | `standard` | How the namespace is set up on each cluster (below) |
 
 Ask through **Backstage → Create → "Onboard application"**: the form checks every field and opens a
-pull request to `fleet-np` with `applications/<name>.yaml`. Without Backstage, open the same
+pull request to the `fleet` repository with `np/applications/<name>.yaml`. Without Backstage, open the same
 pull request yourself:
 
 ```yaml
@@ -40,7 +40,7 @@ A platform engineer approves every request (KEP open question 10). Check that:
 - the owner groups exist and belong to that team;
 - the name is not taken by another team's application.
 
-Merge the pull request. Flux applies `fleet-np/applications/` within a minute.
+Merge the pull request. Flux applies `fleet/np/applications/` within a minute.
 
 ## 3. What appears
 

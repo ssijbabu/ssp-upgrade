@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates an application's repository in the local Gitea from fixtures/apps/<application> (or
-# pushes the fixture again), with main protected like fleet-np: developer opens pull requests,
+# pushes the fixture again), with main protected like fleet: developer opens pull requests,
 # ssp-admin approves.
 #   hack/app-repo.sh checkout
 # The Application's spec.repository.url is then http://gitea-http.gitea.svc.cluster.local:3000/ssp/<application>.git

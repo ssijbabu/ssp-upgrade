@@ -103,4 +103,4 @@ Decided on 2026-11-22 as recommended here; recorded in the KEP and plan.
   federation pulls from ACR with no stored pull secret; a registry per stack adds a component to
   run and mirror.
 - **OQ 6, SR-9 scope.** Nothing built in weeks 9–11 depends on it; the design's assumption (SR-9
-  covers `fleet-pr` and `platform` tag changes) stays until decided.
+  covers `fleet/pr/` and `platform` tag changes) stays until decided.

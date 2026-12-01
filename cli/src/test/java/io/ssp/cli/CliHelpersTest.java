@@ -51,19 +51,47 @@ class CliHelpersTest {
 
   @Test
   void parsesRemotes() {
-    assertThat(GitRepo.RemoteRef.parse("http://localhost:3000/ssp/fleet-np.git"))
+    assertThat(GitRepo.RemoteRef.parse("http://localhost:3000/ssp/fleet.git"))
         .get()
         .satisfies(r -> {
           assertThat(r.webBase()).isEqualTo("http://localhost:3000");
           assertThat(r.owner()).isEqualTo("ssp");
-          assertThat(r.repo()).isEqualTo("fleet-np");
+          assertThat(r.repo()).isEqualTo("fleet");
         });
-    assertThat(GitRepo.RemoteRef.parse("git@github.com:acme/fleet-np.git"))
+    assertThat(GitRepo.RemoteRef.parse("git@github.com:acme/fleet.git"))
         .get()
         .satisfies(r -> assertThat(r.host()).isEqualTo("github.com"));
-    assertThat(GitRepo.RemoteRef.parse("https://user@github.com/acme/fleet-np"))
+    assertThat(GitRepo.RemoteRef.parse("https://user@github.com/acme/fleet"))
         .get()
-        .satisfies(r -> assertThat(r.repo()).isEqualTo("fleet-np"));
+        .satisfies(r -> assertThat(r.repo()).isEqualTo("fleet"));
+  }
+
+  static io.ssp.api.git.GitHost host(String provider, String url, String web) {
+    var h = new io.ssp.api.git.GitHost();
+    h.setMetadata(
+        new io.fabric8.kubernetes.api.model.ObjectMetaBuilder().withName(provider).build());
+    var s = new io.ssp.api.git.GitHostSpec();
+    s.provider = provider;
+    s.url = url;
+    s.webUrl = web;
+    h.setSpec(s);
+    return h;
+  }
+
+  @Test
+  void thePullRequestToolFollowsTheRemotesGitHost() {
+    var hosts =
+        List.of(
+            host("gitea", "http://hub-control-plane:30300/ssp", "http://localhost:3000/ssp"),
+            host("gitlab", "https://gitlab.contoso.internal", null),
+            host("azure-devops", "https://dev.azure.com/contoso", null));
+    // A checkout of the local Gitea, cloned from its web address.
+    assertThat(GitRepo.provider("http://localhost:3000/ssp/fleet.git", hosts)).isEqualTo("gitea");
+    assertThat(GitRepo.provider("https://token@gitlab.contoso.internal/payments/api", hosts))
+        .isEqualTo("gitlab");
+    assertThat(GitRepo.provider("https://dev.azure.com/contoso/ssp/_git/fleet", hosts))
+        .isEqualTo("azure-devops");
+    assertThat(GitRepo.provider("https://github.com/acme/x.git", hosts)).isNull();
   }
 
   @Test

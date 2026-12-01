@@ -5,7 +5,7 @@ pins it in the `te` binding. SSP accepts the binding only for a release that run
 
 ## The rule
 
-The platform's `PromotionPath`s (in `fleet-np/promotion-paths/`) say which environment leads to
+The platform's `PromotionPath`s (in `fleet/np/promotion-paths/`) say which environment leads to
 which: `dv-to-te` means `te` takes releases from `dv`. For a binding to an environment a path leads
 to, SSP's admission webhook requires:
 

@@ -1,11 +1,11 @@
 # Cluster lifecycle
 
-For application teams and platform engineers. Every change is a pull request to the file that defines the cluster; SSP applies it when it is merged. In production (`fleet-pr`) every change also needs an Operator's approval.
+For application teams and platform engineers. Every change is a pull request to the file that defines the cluster; SSP applies it when it is merged. In production (`fleet/pr/`) every change needs an Operator's or a platform engineer's approval.
 
 ## Scale
 
 ```bash
-kubectl ssp cluster scale payments-dv --size medium --repo fleet-np
+kubectl ssp cluster scale payments-dv --size medium --repo fleet
 ```
 
 Changes `spec.size` to another size the cluster's type defines. Cluster API adds or removes workers (and control plane nodes, if the size changes them). The cluster stays `Ready`; `kubectl ssp cluster get` shows the node counts.
@@ -13,7 +13,7 @@ Changes `spec.size` to another size the cluster's type defines. Cluster API adds
 ## Upgrade
 
 ```bash
-kubectl ssp cluster upgrade payments-dv --version v1.36.4 --repo fleet-np
+kubectl ssp cluster upgrade payments-dv --version v1.36.4 --repo fleet
 ```
 
 Changes `spec.version` to a newer version the type allows. Versions cannot go down. Cluster API replaces the control plane nodes first, then the workers. While it rolls, the cluster stays `Ready` and the message reads, for example, `Ready; rolling to v1.36.4 (2/4 nodes up to date)`. `status.kubernetesVersion` changes once every node runs the new version.

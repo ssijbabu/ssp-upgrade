@@ -1,5 +1,8 @@
 # What Flux on the production hub (pr-hub) applies (plan week 12). @GITEA@ is the np hub's Gitea,
-# reached through its node: Git is the only link between the stacks (SR-3).
+# reached through its node: Git is the only link between the stacks (SR-3). This hub applies the
+# pr/ folder of the fleet repository and releases-pr (ADR-015). Kustomizations labelled
+# production.ssp.io/guarded are suspended by the production-stack module while
+# PlatformRepositories says the Git host does not enforce the approval rules.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -13,12 +16,17 @@ spec:
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
-  name: fleet-pr
+  name: fleet
   namespace: flux-system
 spec:
   interval: 30s
-  url: @GITEA@/ssp/fleet-pr.git
+  url: @GITEA@/ssp/fleet.git
   ref: {branch: main}
+  # The same repository as the np hub reads (ADR-015); production applies only commits Gitea signed
+  # (merges and changes through its API), never a push around the approval rules.
+  verify:
+    mode: HEAD
+    secretRef: {name: gitea-merge-key}
 ---
 # Releases reach production only through here: merged pull requests that an Operator approved
 # (code owners), as commits signed by Gitea's merge key. A commit pushed around branch protection
@@ -51,42 +59,45 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: fleet-pr-clusters
+  name: fleet-clusters
   namespace: flux-system
+  labels: {production.ssp.io/guarded: "true"}
 spec:
   interval: 1m
   dependsOn:
     - name: platform
-  sourceRef: {kind: GitRepository, name: fleet-pr}
-  path: ./clusters
+  sourceRef: {kind: GitRepository, name: fleet}
+  path: ./pr/clusters
   prune: true
   serviceAccountName: flux-fleet
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: fleet-pr-environments
+  name: fleet-environments
   namespace: flux-system
+  labels: {production.ssp.io/guarded: "true"}
 spec:
   interval: 1m
   dependsOn:
     - name: platform
-  sourceRef: {kind: GitRepository, name: fleet-pr}
-  path: ./environments
+  sourceRef: {kind: GitRepository, name: fleet}
+  path: ./pr/environments
   prune: true
   serviceAccountName: flux-fleet
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: fleet-pr-applications
+  name: fleet-applications
   namespace: flux-system
+  labels: {production.ssp.io/guarded: "true"}
 spec:
   interval: 1m
   dependsOn:
     - name: platform
-  sourceRef: {kind: GitRepository, name: fleet-pr}
-  path: ./applications
+  sourceRef: {kind: GitRepository, name: fleet}
+  path: ./pr/applications
   prune: true
   serviceAccountName: flux-fleet
 ---
@@ -97,10 +108,11 @@ kind: Kustomization
 metadata:
   name: releases-pr
   namespace: flux-system
+  labels: {production.ssp.io/guarded: "true"}
 spec:
   interval: 1m
   dependsOn:
-    - name: fleet-pr-applications
+    - name: fleet-applications
   sourceRef: {kind: GitRepository, name: releases-pr}
   path: ./apps
   prune: true

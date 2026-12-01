@@ -48,10 +48,10 @@ class SharedClusterIT {
   static void twoTeams() {
     hub = new LocalHub();
     client = hub.client();
-    hub.putFile("fleet-np", "applications/" + A + ".yaml", application(A, "payments"), "e2e: " + A);
+    hub.putFile("fleet", "np/applications/" + A + ".yaml", application(A, "payments"), "e2e: " + A);
     hub.putFile(
-        "fleet-np", "applications/" + B + ".yaml", application(B, "logistics"), "e2e: " + B);
-    hub.reconcileNow(client, "fleet-np");
+        "fleet", "np/applications/" + B + ".yaml", application(B, "logistics"), "e2e: " + B);
+    hub.reconcileNow(client, "fleet");
     try (KubernetesClient c = hub.cluster(CLUSTER)) {
       await("both namespaces on " + CLUSTER)
           .atMost(Duration.ofMinutes(5))
@@ -66,9 +66,9 @@ class SharedClusterIT {
     if (hub == null) {
       return;
     }
-    hub.deleteFile("fleet-np", "applications/" + A + ".yaml", "e2e: remove");
-    hub.deleteFile("fleet-np", "applications/" + B + ".yaml", "e2e: remove");
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/applications/" + A + ".yaml", "e2e: remove");
+    hub.deleteFile("fleet", "np/applications/" + B + ".yaml", "e2e: remove");
+    hub.reconcileNow(client, "fleet");
     await()
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))

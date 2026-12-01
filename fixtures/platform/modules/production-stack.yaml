@@ -11,4 +11,3 @@ spec:
   enabled: true
   secretRefs:
     pr-hub-reader: {name: pr-hub-reader, namespace: ssp-system}
-    git-token: {name: gitea-operator-token, namespace: ssp-system}

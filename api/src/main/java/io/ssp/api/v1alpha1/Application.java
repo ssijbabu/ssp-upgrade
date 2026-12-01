@@ -12,7 +12,7 @@ import io.fabric8.kubernetes.model.annotation.Version;
 /**
  * Onboards an application: its owning team, its {@link ApplicationType} and the cluster sets it may
  * run on. SSP creates the hub namespace {@code app-<name>} for it. Written by platform engineers in
- * {@code fleet-np} or {@code fleet-pr}.
+ * the stack's folder of the {@code fleet} repository ({@code np/} or {@code pr/}, ADR-015).
  *
  * <p>Cluster-scoped. OpenChoreo equivalent: {@code Project}.
  */

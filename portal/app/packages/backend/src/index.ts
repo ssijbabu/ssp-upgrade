@@ -70,7 +70,7 @@ backend.add(import('@backstage/plugin-signals-backend'));
 // mcp actions plugin
 backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
-// SSP: views of the hub, the hub's objects in the catalog, and the Gitea pull-request action.
+// SSP: views of the hub, the hub's objects in the catalog, and the Git pull-request action (ADR-015).
 backend.add(import('@internal/plugin-ssp-backend'));
 backend.add(catalogModuleSsp);
 backend.add(scaffolderModuleSsp);

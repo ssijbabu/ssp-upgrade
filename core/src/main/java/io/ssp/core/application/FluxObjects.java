@@ -86,11 +86,33 @@ public final class FluxObjects {
   }
 
   public static GenericKubernetesResource gitRepository(Application app) {
+    return gitRepository(app, null, false);
+  }
+
+  /** Secret in app-<application> with the Flux credentials of the application's Git host. */
+  public static final String AUTH_SECRET = "git-host";
+
+  /**
+   * The application's GitRepository, authenticated as its Git host says (ADR-015): Azure workload
+   * identity ({@code provider: azure}), a GitHub App ({@code provider: github}), or the username
+   * and password in {@link #AUTH_SECRET} ({@code withSecret}). Without a host: anonymous.
+   */
+  public static GenericKubernetesResource gitRepository(
+      Application app, io.ssp.api.git.GitHost host, boolean withSecret) {
     ApplicationSpec.Repository repo = app.getSpec().repository;
     Map<String, Object> spec = new LinkedHashMap<>();
     spec.put("interval", "30s");
     spec.put("url", repo.url);
     spec.put("ref", Map.of("branch", repo.branch == null ? "main" : repo.branch));
+    var auth = host == null || host.getSpec() == null ? null : host.getSpec().auth;
+    if (auth != null && auth.workloadIdentity != null) {
+      spec.put("provider", "azure");
+    } else if (auth != null && auth.githubApp != null) {
+      spec.put("provider", "github");
+      spec.put("secretRef", Map.of("name", AUTH_SECRET));
+    } else if (withSecret) {
+      spec.put("secretRef", Map.of("name", AUTH_SECRET));
+    }
     return generic(app, "source.toolkit.fluxcd.io/v1", "GitRepository", spec);
   }
 

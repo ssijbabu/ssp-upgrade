@@ -1,4 +1,4 @@
-import type { PullRequest } from './gitea';
+import type { PullRequest } from './git';
 
 /** Where a cluster or application request is, from pull request to Ready (plan week 4, day 18). */
 export type RequestStatus = {
@@ -12,16 +12,21 @@ export type RequestStatus = {
 
 const FOLDERS: Record<string, RequestStatus['kind']> = { 'clusters/': 'cluster', 'applications/': 'application' };
 
-/** Pure: combines open pull requests with what the hub reports. */
-export function requestStatus(prs: PullRequest[], clusters: any[], applications: any[]): RequestStatus[] {
+/**
+ * Pure: combines open pull requests with what the hub reports. `folder` is the stack's folder in
+ * the fleet repository (np/, ADR-015): requests in another stack's folder are not this hub's.
+ */
+export function requestStatus(prs: PullRequest[], clusters: any[], applications: any[], folder = ''): RequestStatus[] {
   const out: RequestStatus[] = [];
   const seen = new Set<string>();
   for (const pr of prs) {
-    for (const file of pr.files) {
-      const folder = Object.keys(FOLDERS).find(f => file.startsWith(f) && file.endsWith('.yaml'));
-      if (!folder) continue;
-      const kind = FOLDERS[folder];
-      const name = file.substring(folder.length, file.length - '.yaml'.length);
+    for (const path of pr.files) {
+      if (!path.startsWith(folder)) continue;
+      const file = path.substring(folder.length);
+      const sub = Object.keys(FOLDERS).find(f => file.startsWith(f) && file.endsWith('.yaml'));
+      if (!sub) continue;
+      const kind = FOLDERS[sub];
+      const name = file.substring(sub.length, file.length - '.yaml'.length);
       seen.add(`${kind}/${name}`);
       out.push({
         kind, name, stage: 'PullRequestOpen', message: 'waiting for a platform engineer to review and merge',

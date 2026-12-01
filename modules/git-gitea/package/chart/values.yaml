@@ -1,0 +1,31 @@
+# Defaults of the git-gitea module. The module manager adds `ssp.*` and the Module's spec.config.
+ssp:
+  module: git-gitea
+  version: "1.0.0"
+  namespace: ssp-module-git-gitea
+  modules: ""
+image:
+  repository: ssp/ssp-module-git-gitea
+  tag: ""
+replicas: 1
+controller:
+  enabled: true
+# Callers of the Git host contract besides core and the portal (ADR-015 decision 6).
+network:
+  allowFrom: [ssp-module-production-stack, ssp-module-progressive-delivery, ssp-module-build]
+env: {}
+rbac:
+  rules:
+    - apiGroups: [ssp.io]
+      resources: [githosts, platformrepositories]
+      verbs: [get, list, watch]
+    - apiGroups: [ssp.io]
+      resources: [githosts/status, platformrepositories/status]
+      verbs: [get, patch, update]
+    - apiGroups: [ssp.io]
+      resources: [gitproviderregistrations]
+      verbs: [get, list, create, update, patch]
+    # The GitHosts' tokens (GitHost.spec.auth.secretRef), in ssp-system.
+    - apiGroups: [""]
+      resources: [secrets]
+      verbs: [get]

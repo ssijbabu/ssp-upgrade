@@ -2,6 +2,7 @@ import { coreServices, createBackendModule, LoggerService, SchedulerServiceTaskR
 import { ANNOTATION_LOCATION, ANNOTATION_ORIGIN_LOCATION, Entity } from '@backstage/catalog-model';
 import { catalogProcessingExtensionPoint, EntityProvider, EntityProviderConnection } from '@backstage/plugin-catalog-node';
 import { HubClient } from './hub';
+import { fillLink, GitClient } from './git';
 
 const LOCATION = 'ssp-hub:kind-hub';
 
@@ -23,8 +24,20 @@ export class SspEntityProvider implements EntityProvider {
     private readonly hub: HubClient,
     private readonly logger: LoggerService,
     private readonly runner: SchedulerServiceTaskRunner,
-    private readonly fleetRepoUrl?: string,
+    private readonly git?: GitClient,
   ) {}
+
+  /** Links to files in this stack's folder of the fleet repository, when its host says how. */
+  private async fleetLink(): Promise<((path: string) => string | undefined) | undefined> {
+    if (!this.git) return undefined;
+    try {
+      const fleet = await this.git.role('fleet');
+      const template = (await this.git.links(fleet.host)).file;
+      return path => fillLink(template, fleet.name, fleet.branch, this.git!.fleetPath(path));
+    } catch {
+      return undefined;
+    }
+  }
 
   getProviderName(): string {
     return 'ssp-hub';
@@ -44,7 +57,7 @@ export class SspEntityProvider implements EntityProvider {
       this.hub.listApplications(),
       this.hub.listComponents(),
     ]);
-    const entities = toEntities(clusters, applications, components, this.fleetRepoUrl);
+    const entities = toEntities(clusters, applications, components, await this.fleetLink());
     await this.connection.applyMutation({
       type: 'full',
       entities: entities.map(entity => ({ entity, locationKey: this.getProviderName() })),
@@ -70,7 +83,7 @@ function base(kind: string, apiVersion = 'backstage.io/v1alpha1') {
 }
 
 /** Pure mapping from hub objects to catalog entities (tested on its own). */
-export function toEntities(clusters: any[], applications: any[], components: any[], fleetRepoUrl?: string): Entity[] {
+export function toEntities(clusters: any[], applications: any[], components: any[], fleetLink?: (path: string) => string | undefined): Entity[] {
   const out: Entity[] = [];
   const teams = new Set<string>(['platform-engineers']);
   for (const c of clusters) {
@@ -83,8 +96,9 @@ export function toEntities(clusters: any[], applications: any[], components: any
     e.metadata.tags = ['ssp', 'kubernetes-cluster', c.spec?.environment].filter(Boolean);
     e.metadata.annotations['ssp.io/cluster'] = c.metadata.name;
     e.metadata.annotations['ssp.io/phase'] = c.status?.phase ?? 'Pending';
-    if (fleetRepoUrl) {
-      e.metadata.links = [{ url: `${fleetRepoUrl}/src/branch/main/clusters/${c.metadata.name}.yaml`, title: 'Defined in fleet-np' }];
+    const clusterLink = fleetLink?.(`clusters/${c.metadata.name}.yaml`);
+    if (clusterLink) {
+      e.metadata.links = [{ url: clusterLink, title: 'Defined in fleet' }];
     }
     e.spec = { type: 'kubernetes-cluster', owner: owner(team), lifecycle: c.spec?.stack === 'pr' ? 'production' : 'experimental' };
     out.push(e);
@@ -98,8 +112,9 @@ export function toEntities(clusters: any[], applications: any[], components: any
     e.metadata.tags = ['ssp', 'application'];
     e.metadata.annotations['ssp.io/application'] = a.metadata.name;
     e.metadata.annotations['ssp.io/cluster-sets'] = (a.spec?.clusterSets ?? []).join(',');
-    if (fleetRepoUrl) {
-      e.metadata.links = [{ url: `${fleetRepoUrl}/src/branch/main/applications/${a.metadata.name}.yaml`, title: 'Defined in fleet-np' }];
+    const appLink = fleetLink?.(`applications/${a.metadata.name}.yaml`);
+    if (appLink) {
+      e.metadata.links = [{ url: appLink, title: 'Defined in fleet' }];
     }
     e.spec = { owner: owner(team ?? 'platform') };
     out.push(e);
@@ -152,7 +167,7 @@ export const catalogModuleSsp = createBackendModule({
             hub,
             logger,
             scheduler.createScheduledTaskRunner({ frequency: { seconds: 30 }, timeout: { seconds: 20 } }),
-            config.getOptionalString('ssp.fleetRepoUrl'),
+            new GitClient(hub, config.getOptionalString('ssp.stack') ?? 'np', process.env.SSP_MODULES_DIRECT === 'true'),
           ),
         );
       },

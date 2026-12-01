@@ -1,5 +1,8 @@
 package io.ssp.cli;
 
+import io.fabric8.kubernetes.client.KubernetesClient;
+import io.ssp.api.git.GitHost;
+import io.ssp.api.git.GitHostSpec;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,18 +20,35 @@ import java.util.regex.Pattern;
 
 /**
  * Proposes a file change as a pull request, using the user's own Git login. No platform bot
- * credential is involved.
+ * credential is involved (ADR-015 decision 6).
  *
- * <p>Pull requests are opened with {@code gh} for GitHub remotes, and with the Gitea API (token in
- * {@code GITEA_TOKEN}) for Gitea remotes such as the local fixture. Otherwise the branch is pushed
- * and the user opens the pull request.
+ * <p>The checkout's remote names its Git host: the hub's {@link GitHost} whose url, alias or web
+ * URL it is under. The pull request is opened with that host's tool: {@code gh} (GitHub), {@code
+ * glab} (GitLab), {@code az repos} (Azure DevOps), or the Gitea API with the token in {@code
+ * GITEA_TOKEN}. Without a matching host, github.com remotes use {@code gh} and others Gitea when
+ * {@code GITEA_TOKEN} is set. Otherwise the branch is pushed and the user opens the pull request.
  */
 public class GitRepo {
 
   private final Path dir;
+  private final List<GitHost> hosts;
 
   public GitRepo(Path dir) {
+    this(dir, List.of());
+  }
+
+  public GitRepo(Path dir, List<GitHost> hosts) {
     this.dir = dir.toAbsolutePath().normalize();
+    this.hosts = hosts == null ? List.of() : hosts;
+  }
+
+  /** A checkout, with the Git hosts of the current hub (none when the hub cannot be read). */
+  public static GitRepo on(Path dir, KubernetesClient client) {
+    try {
+      return new GitRepo(dir, client.resources(GitHost.class).list().getItems());
+    } catch (RuntimeException e) {
+      return new GitRepo(dir);
+    }
   }
 
   /** Writes a new file (or replaces one) on a branch from {@code base} and proposes it. */
@@ -112,23 +132,125 @@ public class GitRepo {
 
     String remote = git("remote", "get-url", "origin").trim();
     Optional<RemoteRef> ref = RemoteRef.parse(remote);
-    if (ref.isPresent() && ref.get().host().equals("github.com") && onPath("gh")) {
-      return run(List.of(
-              "gh", "pr", "create", "--base", base, "--head", branch, "--title", title, "--body",
-              body))
-          .trim();
+    String provider = provider(remote, hosts);
+    if (provider == null && ref.isPresent() && ref.get().host().equals("github.com")) {
+      provider = GitHostSpec.GITHUB;
     }
     String token = System.getenv("GITEA_TOKEN");
-    if (ref.isPresent() && token != null && !token.isBlank()) {
-      return openGiteaPullRequest(ref.get(), token, branch, base, title, body);
+    if (provider == null && token != null && !token.isBlank()) {
+      provider = GitHostSpec.GITEA;
     }
-    return "Pushed branch "
-        + branch
-        + ". Open a pull request against "
-        + base
-        + " in "
-        + remote
-        + ".";
+    String pushed =
+        "Pushed branch " + branch + ". Open a pull request against " + base + " in " + remote;
+    if (provider == null) {
+      return pushed + ".";
+    }
+    switch (provider) {
+      case GitHostSpec.GITHUB -> {
+        if (!onPath("gh")) {
+          return pushed + ", or install the GitHub CLI and run gh auth login to have it opened.";
+        }
+        return run(List.of(
+                "gh", "pr", "create", "--base", base, "--head", branch, "--title", title, "--body",
+                body))
+            .trim();
+      }
+      case GitHostSpec.GITLAB -> {
+        if (!onPath("glab")) {
+          return pushed + ", or install the GitLab CLI and run glab auth login to have it opened.";
+        }
+        return run(List.of(
+                "glab",
+                "mr",
+                "create",
+                "--source-branch",
+                branch,
+                "--target-branch",
+                base,
+                "--title",
+                title,
+                "--description",
+                body,
+                "--yes"))
+            .trim();
+      }
+      case GitHostSpec.AZURE_DEVOPS -> {
+        if (!onPath("az")) {
+          return pushed
+              + ", or install the Azure CLI with the azure-devops extension and run az login to"
+              + " have it opened.";
+        }
+        return run(List.of(
+                "az",
+                "repos",
+                "pr",
+                "create",
+                "--detect",
+                "true",
+                "--source-branch",
+                branch,
+                "--target-branch",
+                base,
+                "--title",
+                title,
+                "--description",
+                body,
+                "--query",
+                "url",
+                "--output",
+                "tsv"))
+            .trim();
+      }
+      default -> {
+        if (ref.isEmpty() || token == null || token.isBlank()) {
+          return pushed + ", or set GITEA_TOKEN (a Gitea token) to have it opened.";
+        }
+        return openGiteaPullRequest(ref.get(), token, branch, base, title, body);
+      }
+    }
+  }
+
+  /** The provider of the GitHost the remote is on (url, alias or web URL), or null. */
+  static String provider(String remote, List<GitHost> hosts) {
+    String r = normalise(remote);
+    String best = null;
+    int length = -1;
+    for (GitHost h : hosts) {
+      if (h.getSpec() == null) {
+        continue;
+      }
+      List<String> bases = new ArrayList<>();
+      if (h.getSpec().url != null) {
+        bases.add(h.getSpec().url);
+      }
+      if (h.getSpec().webUrl != null) {
+        bases.add(h.getSpec().webUrl);
+      }
+      if (h.getSpec().aliases != null) {
+        bases.addAll(h.getSpec().aliases);
+      }
+      for (String b : bases) {
+        String n = normalise(b);
+        if (r.startsWith(n + "/") && n.length() > length) {
+          length = n.length();
+          best = h.getSpec().provider;
+        }
+      }
+    }
+    return best;
+  }
+
+  /** Lower-case scheme and host, no credentials, no trailing slash or .git. */
+  static String normalise(String url) {
+    String u = url.trim().replaceFirst("^(https?://)[^@/]+@", "$1");
+    int scheme = u.indexOf("://");
+    if (scheme > 0) {
+      int slash = u.indexOf('/', scheme + 3);
+      String head = slash < 0 ? u : u.substring(0, slash);
+      u = head.toLowerCase(java.util.Locale.ROOT) + (slash < 0 ? "" : u.substring(slash));
+    }
+    u = u.replaceAll("/+$", "");
+    return u.endsWith(".git") ? u.substring(0, u.length() - 4) : u;
   }
 
   private String openGiteaPullRequest(
@@ -161,8 +283,9 @@ public class GitRepo {
     return run(cmd);
   }
 
-  private static String run(List<String> cmd) throws IOException, InterruptedException {
-    Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+  private String run(List<String> cmd) throws IOException, InterruptedException {
+    // In the checkout: gh, glab and az find the repository from it.
+    Process p = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true).start();
     String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
     if (p.waitFor() != 0) {
       throw new IOException(String.join(" ", cmd) + " failed:\n" + out);

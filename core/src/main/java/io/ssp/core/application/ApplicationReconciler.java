@@ -434,6 +434,88 @@ public class ApplicationReconciler implements Reconciler<Application>, Cleaner<A
     return DeleteControl.defaultDelete();
   }
 
+  /**
+   * The application's GitRepository with its Git host's credentials (ADR-015): the host is found by
+   * URL (or spec.repository.host); a host with a Secret of username and password, or a GitHub App,
+   * gets them copied into the application's namespace for Flux. Hosts that need nothing (the local
+   * Gitea's public repositories) or use workload identity get no Secret.
+   */
+  private void gitSource(Application app) {
+    var r = app.getSpec().repository;
+    String ns = ApplicationObjects.namespace(app.getMetadata().getName());
+    io.ssp.api.git.GitHost host = null;
+    try {
+      var hosts =
+          new io.ssp.sdk.git.GitHosts(
+              client.resources(io.ssp.api.git.GitHost.class).list().getItems(), null);
+      host =
+          hosts.forUrl(r.url, r.branch, r.host).flatMap(ref -> hosts.host(ref.host())).orElse(null);
+    } catch (io.fabric8.kubernetes.client.KubernetesClientException e) {
+      // No GitHost kind yet (a hub before ADR-015): anonymous, as before.
+    }
+    java.util.Map<String, String> data = host == null ? null : fluxSecret(host);
+    if (data != null) {
+      apply.apply(
+          client,
+          new io.fabric8.kubernetes.api.model.SecretBuilder()
+              .withNewMetadata()
+              .withName(FluxObjects.AUTH_SECRET)
+              .withNamespace(ns)
+              .withLabels(ApplicationObjects.labels(app))
+              .endMetadata()
+              .withData(data)
+              .build());
+    } else {
+      client.secrets().inNamespace(ns).withName(FluxObjects.AUTH_SECRET).delete();
+    }
+    apply.apply(client, FluxObjects.gitRepository(app, host, data != null));
+  }
+
+  /** Flux's keys for a host's credentials, or null when Flux reads without a Secret. */
+  java.util.Map<String, String> fluxSecret(io.ssp.api.git.GitHost host) {
+    var auth = host.getSpec().auth;
+    if (auth == null) {
+      return null;
+    }
+    String ref =
+        auth.githubApp != null
+            ? auth.githubApp.secretRef.name
+            : auth.secretRef == null ? null : auth.secretRef.name;
+    if (ref == null || auth.workloadIdentity != null) {
+      return null;
+    }
+    io.fabric8.kubernetes.api.model.Secret s =
+        client
+            .secrets()
+            .inNamespace(io.ssp.core.modules.Installer.SYSTEM_NAMESPACE)
+            .withName(ref)
+            .get();
+    if (s == null || s.getData() == null) {
+      return null;
+    }
+    java.util.Map<String, String> d = s.getData();
+    java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+    java.util.Base64.Encoder enc = java.util.Base64.getEncoder();
+    if (auth.githubApp != null) {
+      if (!d.containsKey("githubAppPrivateKey")) {
+        return null;
+      }
+      out.put("githubAppID", enc.encodeToString(String.valueOf(auth.githubApp.appId).getBytes()));
+      out.put(
+          "githubAppInstallationID",
+          enc.encodeToString(String.valueOf(auth.githubApp.installationId).getBytes()));
+      out.put("githubAppPrivateKey", d.get("githubAppPrivateKey"));
+      return out;
+    }
+    // Basic auth for Flux only when the Secret says so; a token alone is the provider's.
+    if (!d.containsKey("password")) {
+      return null;
+    }
+    out.put("username", d.getOrDefault("username", enc.encodeToString("git".getBytes())));
+    out.put("password", d.get("password"));
+    return out;
+  }
+
   /** Flux for the application's own repository, or none when it names none. */
   private void repository(Application app) {
     String ns = ApplicationObjects.namespace(app.getMetadata().getName());
@@ -461,7 +543,7 @@ public class ApplicationReconciler implements Reconciler<Application>, Cleaner<A
     }
     apply.apply(client, FluxObjects.serviceAccount(app));
     apply.apply(client, FluxObjects.roleBinding(app));
-    apply.apply(client, FluxObjects.gitRepository(app));
+    gitSource(app);
     List<String> environments =
         client.resources(io.ssp.api.v1alpha1.Environment.class).list().getItems().stream()
             .map(e -> e.getMetadata().getName())

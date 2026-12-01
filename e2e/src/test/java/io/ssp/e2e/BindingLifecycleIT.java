@@ -104,8 +104,8 @@ class BindingLifecycleIT {
     hub.putFile(APP, COMPONENT_FILE, component(GOOD_IMAGE), "Add web");
     hub.putFile(APP, DV_FILE, binding("Active", OK_OVERRIDES), "web to dv");
     hub.putFile(
-        "fleet-np",
-        APP_FILE,
+        "fleet",
+        "np/" + APP_FILE,
         """
         apiVersion: ssp.io/v1alpha1
         kind: Application
@@ -116,7 +116,7 @@ class BindingLifecycleIT {
           repository: {url: "http://gitea-http.gitea.svc.cluster.local:3000/ssp/e2e-life.git"}
         """,
         "e2e: onboard " + APP);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
     await("web-dv ready")
         .atMost(Duration.ofMinutes(5))
         .pollInterval(Duration.ofSeconds(5))
@@ -138,9 +138,9 @@ class BindingLifecycleIT {
           .until(() ->
               client.resources(ReleaseBinding.class).inNamespace(NS).list().getItems().isEmpty());
     }
-    hub.deleteFile("fleet-np", APP_FILE, "e2e: remove " + APP);
+    hub.deleteFile("fleet", "np/" + APP_FILE, "e2e: remove " + APP);
     if (client != null) {
-      hub.reconcileNow(client, "fleet-np");
+      hub.reconcileNow(client, "fleet");
       await()
           .atMost(Duration.ofMinutes(5))
           .pollInterval(Duration.ofSeconds(5))
@@ -251,7 +251,7 @@ class BindingLifecycleIT {
         .pollInterval(Duration.ofSeconds(5))
         .untilAsserted(() -> {
           assertThat(ready(binding())).isTrue();
-          hub.reconcileNow(client, "fleet-np");
+          hub.reconcileNow(client, "fleet");
           client
               .genericKubernetesResources(KUSTOMIZATIONS)
               .inNamespace(NS)

@@ -48,6 +48,12 @@ public class ApplicationSpec {
     @Default("./deploy")
     @JsonPropertyDescription("Folder with components/ and bindings/<env>/.")
     public String path = "./deploy";
+
+    @Pattern(Constants.DNS_LABEL)
+    @JsonPropertyDescription(
+        "The GitHost the repository is on (ADR-015). Default: the host whose url is the longest"
+            + " prefix of url; name it only when hosts' URLs overlap.")
+    public String host;
   }
 
   /** The team that owns the application and the groups that act for it. */

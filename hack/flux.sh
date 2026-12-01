@@ -27,14 +27,14 @@ if [[ $STACK == np ]]; then
   hub -n flux-system create secret generic gitea-commit-status --from-literal=token="$GITEA_ADMIN_TOKEN" \
     --dry-run=client -o yaml | hub apply -f - >/dev/null
   hub apply -f "$ROOT/hack/manifests/flux-notifications.yaml" >/dev/null
-  log "Flux applies platform and fleet-np (clusters, environments, promotion-paths, applications) from Gitea, each as a scoped service account"
+  log "Flux applies platform and fleet/np/ (clusters, environments, promotion-paths, applications) from Gitea, each as a scoped service account"
 else
-  # releases-pr: Flux applies only commits signed with Gitea's merge key (SR-9). Its public key is
-  # public information; Gitea serves it.
+  # fleet (pr/) and releases-pr: Flux applies only commits signed with Gitea's key (SR-9, ADR-015).
+  # Its public key is public information; Gitea serves it.
   key=$(curl -fsS "http://localhost:${GITEA_HOST_PORT}/api/v1/signing-key.gpg")
   [[ $key == *"BEGIN PGP PUBLIC KEY BLOCK"* ]] || die "Gitea has no signing key (hack/gitea.sh sets one up)"
   hub -n flux-system create secret generic gitea-merge-key --from-literal=gitea.asc="$key" \
     --dry-run=client -o yaml | hub apply -f - >/dev/null
   sed "s|@GITEA@|${GITEA_IN_CLUSTER_URL}|g" "$ROOT/hack/manifests/flux-sources-pr.yaml" | hub apply -f - >/dev/null
-  log "Flux applies platform, fleet-pr and releases-pr (signed merges only) from Gitea"
+  log "Flux applies platform, fleet/pr/ and releases-pr (signed commits only) from Gitea"
 fi

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The cluster-request smoke test for every pull request (plan week 6, day 29): a request committed
- * to fleet-np is accepted and SSP starts provisioning it with Cluster API; removing the file
+ * to fleet (np/) is accepted and SSP starts provisioning it with Cluster API; removing the file
  * removes everything. It does not wait for Ready (that is ClusterProvisioningIT, nightly).
  */
 @Tag("pr")
@@ -44,7 +44,7 @@ class ClusterRequestSmokeIT {
   @AfterAll
   static void cleanUp() {
     if (hub != null) {
-      hub.deleteFile("fleet-np", FILE, "e2e: remove " + NAME);
+      hub.deleteFile("fleet", "np/" + FILE, "e2e: remove " + NAME);
     }
     if (client != null) {
       client.close();
@@ -54,8 +54,8 @@ class ClusterRequestSmokeIT {
   @Test
   void aRequestFromGitStartsProvisioningAndItsRemovalCleansUp() {
     hub.putFile(
-        "fleet-np",
-        FILE,
+        "fleet",
+        "np/" + FILE,
         """
         apiVersion: clusters.ssp.io/v1beta2
         kind: KubernetesCluster
@@ -64,7 +64,7 @@ class ClusterRequestSmokeIT {
         spec: {type: local-small, team: e2e, environment: dv, size: small, version: v1.36.1}
         """,
         "e2e: smoke request " + NAME);
-    hub.reconcileNow(client, "fleet-np");
+    hub.reconcileNow(client, "fleet");
 
     await("provisioning started")
         .atMost(Duration.ofMinutes(3))
@@ -84,8 +84,8 @@ class ClusterRequestSmokeIT {
               .isNotNull();
         });
 
-    hub.deleteFile("fleet-np", FILE, "e2e: remove " + NAME);
-    hub.reconcileNow(client, "fleet-np");
+    hub.deleteFile("fleet", "np/" + FILE, "e2e: remove " + NAME);
+    hub.reconcileNow(client, "fleet");
     await("request, Cluster API cluster and namespace removed")
         .atMost(Duration.ofMinutes(10))
         .pollInterval(Duration.ofSeconds(10))

@@ -14,8 +14,8 @@ import io.ssp.modules.production.api.ProductionLink;
 import io.ssp.sdk.Access;
 import io.ssp.sdk.Caller;
 import io.ssp.sdk.Extensions;
-import io.ssp.sdk.GitHost;
 import io.ssp.sdk.ModuleApiFilter;
+import io.ssp.sdk.git.Git;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -105,6 +105,37 @@ public class ProductionResource {
             .thenComparing(Row::application)
             .thenComparing(Row::component));
     return out;
+  }
+
+  /** A production environment, as the portal's pipeline needs it. */
+  public record ProductionEnvironment(String name, String stack, boolean production) {}
+
+  /**
+   * Production's environments (ADR-009), so the portal on the np hub can show them in the
+   * pipeline: on the np hub those of the linked production hub (read-only), on the production hub
+   * its own. Readable by whoever may read environments on this hub.
+   */
+  @GET
+  @Path("/environments")
+  public List<ProductionEnvironment> environments() {
+    Access.require(client, ModuleApiFilter.caller(request), "list", "ssp.io", "environments", null);
+    ProductionLink link = client.resources(ProductionLink.class).withName("production").get();
+    List<io.ssp.api.v1alpha1.Environment> envs;
+    if (link == null && "pr".equals(stack)) {
+      envs = client.resources(io.ssp.api.v1alpha1.Environment.class).list().getItems();
+    } else {
+      if (link == null) {
+        link(); // 503: this hub is not linked to production
+      }
+      try (KubernetesClient pr = productionHub(link)) {
+        envs = pr.resources(io.ssp.api.v1alpha1.Environment.class).list().getItems();
+      }
+    }
+    return envs.stream()
+        .filter(e -> e.getSpec() != null && e.getSpec().production)
+        .map(e -> new ProductionEnvironment(e.getMetadata().getName(), e.getSpec().stack, true))
+        .sorted(java.util.Comparator.comparing(ProductionEnvironment::name))
+        .toList();
   }
 
   /** Bindings of the hub in these environments that the caller may read on this hub. */
@@ -223,24 +254,24 @@ public class ProductionResource {
     String dir = "apps/" + application + "/";
     String releaseYaml = exportedRelease(r);
     try {
-      GitHost git = git(link);
+      Git git = git();
       var pr =
           git.pullRequest(
-              link.getSpec().git.releasesRepository,
+              git.role(Git.RELEASES),
               "export/" + component + "-" + release,
               List.of(
-                  new GitHost.Change(
+                  new Git.Change(
                       dir + "releases/" + release + ".yaml",
                       existing -> existing != null ? existing : releaseYaml),
-                  new GitHost.Change(
+                  new Git.Change(
                       dir + "bindings/" + component + "-" + env + ".yaml",
                       existing -> binding(existing, ns, component, env, release)),
-                  new GitHost.Change(
+                  new Git.Change(
                       dir + "evidence/" + release + ".md",
                       existing -> evidence(r, source, application, from, env))),
               "Export " + release + " to " + env,
               evidence(r, source, application, from, env));
-      return new Result(release, pr.url());
+      return new Result(release, pr.url);
     } catch (java.io.IOException e) {
       throw new BadRequestException(e.getMessage());
     }
@@ -268,18 +299,17 @@ public class ProductionResource {
     }
     String dir = "apps/" + application + "/";
     try {
-      GitHost git = git(link);
-      if (git.file(link.getSpec().git.releasesRepository, dir + "releases/" + prev + ".yaml")
-          == null) {
-        throw new BadRequestException(
-            "release " + prev + " is not in " + link.getSpec().git.releasesRepository);
+      Git git = git();
+      var releases = git.role(Git.RELEASES);
+      if (git.file(releases, dir + "releases/" + prev + ".yaml") == null) {
+        throw new BadRequestException("release " + prev + " is not in " + releases.name());
       }
       var pr =
           git.pullRequest(
-              link.getSpec().git.releasesRepository,
+              releases,
               "rollback/" + component + "-" + env + "-" + prev,
               List.of(
-                  new GitHost.Change(
+                  new Git.Change(
                       dir + "bindings/" + component + "-" + env + ".yaml",
                       existing -> binding(existing, ns, component, env, prev))),
               "Roll back " + component + " in " + env + " to " + prev,
@@ -290,7 +320,7 @@ public class ProductionResource {
                   + "` back to `"
                   + prev
                   + "`, the release it ran before.");
-      return new Result(prev, pr.url());
+      return new Result(prev, pr.url);
     } catch (java.io.IOException e) {
       throw new BadRequestException(e.getMessage());
     }
@@ -384,11 +414,9 @@ public class ProductionResource {
     return new KubernetesClientBuilder().withConfig(Config.fromKubeconfig(kubeconfig)).build();
   }
 
-  GitHost git(ProductionLink link) {
-    return new GitHost(
-        link.getSpec().git.url,
-        link.getSpec().git.org,
-        secretValue(link.getSpec().git.tokenSecret, "token"));
+  /** The releases repository is PlatformRepositories' releases role, on its host (ADR-015). */
+  Git git() {
+    return new Git(client);
   }
 
   private String secretValue(String ref, String key) {
