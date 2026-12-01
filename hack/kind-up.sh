@@ -127,8 +127,15 @@ if $deploy_ssp; then
   log "Waiting for the modules"
   # Poll the modules there are now (kubectl wait --all keeps waiting for one removed meanwhile).
   deadline=$((SECONDS + 900))
+  clusters_applied=false
   while pending=$(hub get modules --no-headers -o custom-columns=N:.metadata.name,P:.status.phase |
     awk '$2 != "Ready" {print $1}' | paste -sd, -); [[ -n $pending ]]; do
+    # The development clusters were requested before the clusters module defined KubernetesCluster:
+    # have Flux apply them as soon as it is Ready, so they provision while other modules install.
+    if $dev_clusters && ! $clusters_applied && [[ $STACK == np ]] && ! grep -qw clusters <<<"${pending//,/ }"; then
+      hub -n flux-system annotate kustomization fleet-clusters reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite >/dev/null
+      clusters_applied=true
+    fi
     if (( SECONDS > deadline )); then
       warn "not every module is Ready ($pending):"
       hub get modules >&2 || true
@@ -137,8 +144,7 @@ if $deploy_ssp; then
     sleep 10
   done
   if $dev_clusters && [[ $STACK == np ]]; then
-    # Requested before the clusters module defined KubernetesCluster: apply them now, not at Flux's
-    # next retry.
+    # Again, in case the early request above came before the module's kinds were served.
     log "Applying the development cluster requests"
     flux --context "$HUB_CONTEXT" reconcile kustomization fleet-clusters -n flux-system --with-source --timeout=5m >/dev/null ||
       warn "fleet-clusters did not apply: kubectl -n flux-system get kustomization fleet-clusters"
