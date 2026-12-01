@@ -1,6 +1,6 @@
 # The out-of-tree autoscaling module (repository ssp-module-autoscaling, its own key; ADR-012): the
-# autoscaler trait that applications such as checkout use. Publish it with that repository's
-# hack/publish-local.sh before enabling it here.
+# autoscaler trait. No fixture application depends on it, so CI runs without it. Publish it with
+# that repository's hack/publish-local.sh before enabling it here.
 apiVersion: ssp.io/v1alpha1
 kind: Module
 metadata:

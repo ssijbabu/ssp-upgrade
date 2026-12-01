@@ -6,11 +6,6 @@ spec:
   type: web-service
   parameters:
     port: 8080
-  traits:
-  - name: autoscaler
-    parameters:
-      minReplicas: 1
-      maxReplicas: 3
   extensions:
     build:
       template: dockerfile
