@@ -12,8 +12,10 @@ for c in "${contexts[@]}"; do
     section "$c: module $m (not Ready)"
     k get module "$m" -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
     k -n "ssp-module-$m" get pods -o wide
-    k -n "ssp-module-$m" logs deploy -l "app.kubernetes.io/name=ssp-$m" --tail=150 --all-containers
+    k -n "ssp-module-$m" logs "deploy/ssp-$m" --tail=150 --all-containers
   done
+  section "$c: node capacity"
+  k describe nodes | grep -A8 'Allocated resources'
   section "$c: pods not running"
   k get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded -o wide
   section "$c: warning events"
