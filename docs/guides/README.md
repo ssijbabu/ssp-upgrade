@@ -11,6 +11,7 @@
 - [Production releases](production-releases.md) (application teams, Operators)
 - [Cluster types: local, AKS, VKS](cluster-types.md) (application teams, platform engineers)
 - [Walkthrough: first commit to production](walkthrough.md) (application teams)
+- [The portal, page by page](portal-walkthrough.pdf) (PDF, screenshots of every page and how each object is created; everyone)
 - [Endpoints](endpoints.md) (application teams, platform engineers)
 - [Canary releases](canary.md) (application teams)
 - [Dependencies](dependencies.md) (application teams)
