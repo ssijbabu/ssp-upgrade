@@ -19,6 +19,12 @@ fi
 hub -n ssp-system create secret generic ssp-module-signing --from-file=cosign.pub=.local/module-signing.pub \
   --dry-run=client -o yaml | hub apply -f - >/dev/null
 
+# Each module builds on its own (-f its pom), so the SSP libraries it uses must be in the local
+# Maven repository; on a fresh machine (CI) nothing is there yet.
+log "Installing the SSP libraries modules build on"
+./mvnw -q -B install -DskipTests -Dspotless.check.skip=true -Dquarkus.container-image.build=false \
+  -pl api,template,sdk,modules/clusters/api,modules/build/api,modules/clusters-local,modules/clusters-vks -am
+
 # hack/publish-modules.sh [module...]: only these (default: every module).
 pkgs=(modules/*/package)
 [[ $# -gt 0 ]] && pkgs=("${@/#/modules/}") && pkgs=("${pkgs[@]/%//package}")

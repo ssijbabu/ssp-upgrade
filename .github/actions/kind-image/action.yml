@@ -8,7 +8,7 @@ runs:
     - id: image
       shell: bash
       run: echo "name=$(sed -n 's/^KIND_NODE_IMAGE=//p' hack/versions.env)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v4
+    - uses: actions/cache@v5
       with:
         path: ~/kind-image.tar
         key: kind-node-${{ steps.image.outputs.name }}

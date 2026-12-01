@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Builds the controllers and copies the generated CRDs to config/crd for review.
+# Builds core and writes its CRDs (v1alpha1 and v1beta1 served; v1beta2) to charts/ssp-core/crds.
 source "$(dirname "$0")/lib.sh"
 cd "$ROOT"
-./mvnw -q -pl controllers -am -DskipTests -Dspotless.check.skip=true package
-cp controllers/target/kubernetes/*.ssp.io-v1.yml config/crd/
-python3 hack/beta-crds.py config/crd/*.ssp.io-v1.yml
-log "CRDs updated in config/crd"
+./mvnw -q -pl core -am -DskipTests -Dspotless.check.skip=true package
+tools/ssp-module/ssp-module core-chart >/dev/null
+log "CRDs updated in charts/ssp-core/crds"

@@ -40,13 +40,14 @@ public final class ClusterRegistrations {
    * OCM's ManagedClusterAutoApproval accepts a cluster the first time it joins unless this
    * annotation is already there; only its presence counts.
    */
-  static final String AUTO_ACCEPTED_ANNOTATION = "open-cluster-management.io/automatically-accepted-on";
+  static final String AUTO_ACCEPTED_ANNOTATION =
+      "open-cluster-management.io/automatically-accepted-on";
 
   /**
-   * The {@code ManagedCluster}. Its name matches the Cluster API cluster, so OCM imports it.
-   * {@code hubAcceptsClient} follows {@code spec.accepted}: a requested cluster joins only after
-   * the pull request that accepts it is merged. Clusters whose spec says nothing about acceptance
-   * (made before the field) stay accepted and are left to OCM, as before.
+   * The {@code ManagedCluster}. Its name matches the Cluster API cluster, so OCM imports it. {@code
+   * hubAcceptsClient} follows {@code spec.accepted}: a requested cluster joins only after the pull
+   * request that accepts it is merged. Clusters whose spec says nothing about acceptance (made
+   * before the field) stay accepted and are left to OCM, as before.
    */
   public static GenericKubernetesResource managedCluster(KubernetesCluster cluster) {
     Map<String, String> labels = new LinkedHashMap<>(CapiObjects.labels(cluster));

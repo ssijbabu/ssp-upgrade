@@ -37,7 +37,12 @@ BLOCKS = {'facts', 'table', 'status', 'logs', 'chart', 'graph', 'actions', 'call
 
 def run(*cmd, cwd=None):
     print('+', ' '.join(cmd), file=sys.stderr)
-    return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    if r.returncode != 0:
+        # Show why it failed: the output is captured, so it would otherwise be lost.
+        sys.stderr.write(r.stdout[-20000:] + r.stderr[-20000:])
+        raise subprocess.CalledProcessError(r.returncode, cmd, r.stdout, r.stderr)
+    return r.stdout
 
 
 def load(pkg):

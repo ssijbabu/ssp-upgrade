@@ -111,9 +111,9 @@ public class ProductionResource {
   public record ProductionEnvironment(String name, String stack, boolean production) {}
 
   /**
-   * Production's environments (ADR-009), so the portal on the np hub can show them in the
-   * pipeline: on the np hub those of the linked production hub (read-only), on the production hub
-   * its own. Readable by whoever may read environments on this hub.
+   * Production's environments (ADR-009), so the portal on the np hub can show them in the pipeline:
+   * on the np hub those of the linked production hub (read-only), on the production hub its own.
+   * Readable by whoever may read environments on this hub.
    */
   @GET
   @Path("/environments")

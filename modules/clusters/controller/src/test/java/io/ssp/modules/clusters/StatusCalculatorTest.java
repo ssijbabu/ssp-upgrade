@@ -107,8 +107,7 @@ class StatusCalculatorTest {
         .contains("clusters/payments-te.yaml");
     assertThat(Conditions.find(kc.getStatus().getConditions(), Conditions.REGISTERED))
         .get()
-        .satisfies(
-            c -> assertThat(c.getReason()).isEqualTo(StatusCalculator.AWAITING_ACCEPTANCE));
+        .satisfies(c -> assertThat(c.getReason()).isEqualTo(StatusCalculator.AWAITING_ACCEPTANCE));
   }
 
   @Test
