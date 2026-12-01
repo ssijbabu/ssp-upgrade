@@ -19,19 +19,30 @@ fi
 hub -n ssp-system create secret generic ssp-module-signing --from-file=cosign.pub=.local/module-signing.pub \
   --dry-run=client -o yaml | hub apply -f - >/dev/null
 
-# Each module builds on its own (-f its pom), so the SSP libraries it uses must be in the local
-# Maven repository; on a fresh machine (CI) nothing is there yet.
-log "Installing the SSP libraries modules build on"
-./mvnw -q -B install -DskipTests -Dspotless.check.skip=true -Dquarkus.container-image.build=false \
-  -pl api,template,sdk,modules/clusters/api,modules/build/api,modules/clusters-local,modules/clusters-vks -am
+# hack/publish-modules.sh [module...]: only these (default: every module). Empty names are skipped.
+pkgs=()
+for m in "$@"; do
+  if [[ -n $m ]]; then pkgs+=("modules/$m/package"); fi
+done
+if [[ ${#pkgs[@]} -eq 0 ]]; then pkgs=(modules/*/package); fi
 
-# hack/publish-modules.sh [module...]: only these (default: every module).
-pkgs=(modules/*/package)
-[[ $# -gt 0 ]] && pkgs=("${@/#/modules/}") && pkgs=("${pkgs[@]/%//package}")
+# Build every module's image in one parallel Maven run (with the SSP libraries they use), rather
+# than one Maven run per module.
+projects=()
+for pkg in "${pkgs[@]}"; do
+  d=$(dirname "$pkg")
+  if [[ -f $d/pom.xml ]]; then projects+=("$d"); elif [[ -f $d/controller/pom.xml ]]; then projects+=("$d/controller"); fi
+done
+if [[ ${#projects[@]} -gt 0 ]]; then
+  log "Building ${#projects[@]} module images"
+  ./mvnw -q -B -T 1C package -DskipTests -Dspotless.check.skip=true -Dquarkus.container-image.build=true \
+    -pl "$(IFS=,; echo "${projects[*]}")" -am
+fi
+
 for pkg in "${pkgs[@]}"; do
   name=$(basename "$(dirname "$pkg")")
   log "Module $name"
-  tools/ssp-module/ssp-module package "$pkg" --build >/dev/null
+  tools/ssp-module/ssp-module package "$pkg" >/dev/null
   # Builds tag the image :dev; the module's chart runs ssp/ssp-module-<name>:<module version>.
   image=ssp/ssp-module-$name:dev
   if docker image inspect "$image" >/dev/null 2>&1; then

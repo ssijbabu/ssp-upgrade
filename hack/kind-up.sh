@@ -10,6 +10,8 @@
 #   --modules a,b,c     enable only these modules (core-only: --modules core)
 #   --without a,b       every module the platform fixture lists except these (CI: --without portal,
 #                       whose image hack/portal-image.sh builds separately)
+#   --dev-clusters      also request the development clusters (hack/dev-clusters.sh) as soon as
+#                       Flux runs, so Cluster API provisions them while the modules build
 # SSP_STACK=pr hack/kind-up.sh creates the production hub pr-hub instead (plan week 12); the np hub
 # must exist, because its Gitea holds every repository.
 source "$(dirname "$0")/lib.sh"
@@ -25,9 +27,11 @@ fi
 
 deploy_ssp=true
 modules=""
+dev_clusters=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --no-ssp) deploy_ssp=false ;;
+    --dev-clusters) dev_clusters=true ;;
     --modules) modules=$2; shift ;;
     --without)
       modules=$(sed -n 's/^  - \(.*\)\.yaml$/\1/p' "$ROOT/fixtures/platform/modules/kustomization.yaml" |
@@ -93,10 +97,21 @@ fi
 log "Local image registry (builds push here; clusters pull it as localhost:5000)"
 hub apply -f "$ROOT/hack/manifests/registry.yaml" >/dev/null
 "$ROOT/hack/flux.sh"
+# Select the modules first: Flux has already applied every module the fixture lists, and a module
+# left out (CI: the portal, whose image is not built) must not be installed, nor waited for.
+if [[ -n $modules ]] && $deploy_ssp; then "$ROOT/hack/select-modules.sh" "$modules"; fi
+# The clusters wait for the clusters module (Flux retries), and provisioning overlaps the builds.
+if $dev_clusters && [[ $STACK == np ]]; then "$ROOT/hack/dev-clusters.sh"; fi
 if $deploy_ssp; then
   "$ROOT/hack/deploy-core.sh"
-  "$ROOT/hack/publish-modules.sh"
-  [[ -n $modules ]] && "$ROOT/hack/select-modules.sh" "$modules"
+  # Only the enabled modules (default: every module; --modules core: none).
+  publish=()
+  for m in ${modules//,/ }; do
+    if [[ $m != core ]]; then publish+=("$m"); fi
+  done
+  if [[ -z $modules || ${#publish[@]} -gt 0 ]]; then
+    "$ROOT/hack/publish-modules.sh" "${publish[@]}"
+  fi
   # Flux applies the platform repository (core's kinds and modules/*.yaml) on its own schedule;
   # wait for it and for every enabled module, so the end-to-end tests can start right away.
   log "Waiting for Flux to apply the platform repository"
@@ -106,10 +121,17 @@ if $deploy_ssp; then
   # The production hub's Flux sources (platform, fleet/pr/, releases-pr): a hub bootstrap step.
   [[ $STACK == pr ]] && "$ROOT/hack/pr-stack.sh"
   log "Waiting for the modules"
-  if ! hub wait module --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m >/dev/null; then
-    warn "not every module is Ready:"
-    hub get modules >&2 || true
-  fi
+  # Poll the modules there are now (kubectl wait --all keeps waiting for one removed meanwhile).
+  deadline=$((SECONDS + 900))
+  while pending=$(hub get modules --no-headers -o custom-columns=N:.metadata.name,P:.status.phase |
+    awk '$2 != "Ready" {print $1}' | paste -sd, -); [[ -n $pending ]]; do
+    if (( SECONDS > deadline )); then
+      warn "not every module is Ready ($pending):"
+      hub get modules >&2 || true
+      break
+    fi
+    sleep 10
+  done
 fi
 
 log "Local $STACK hub ready (context $HUB_CONTEXT). Gitea: http://localhost:${GITEA_HOST_PORT} (credentials in .local/gitea.env)"

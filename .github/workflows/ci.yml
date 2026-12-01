@@ -45,10 +45,9 @@ jobs:
       - name: Kind node image (cached)
         uses: ./.github/actions/kind-image
       - name: Local hub
-        run: hack/kind-up.sh --without portal
+        run: hack/kind-up.sh --without portal --dev-clusters
       - name: Development clusters
         run: |
-          hack/dev-clusters.sh
           kubectl --context kind-hub wait kubernetescluster --all --for=jsonpath='{.status.phase}'=Ready --timeout=15m
       - name: End-to-end tests (pull request suite)
         run: ./mvnw -B -Pe2e verify -pl e2e -am -Dspotless.check.skip=true -De2e.groups=pr
